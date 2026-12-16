@@ -16,9 +16,11 @@ const OPTIONS: { id: Carburant; nom: string; code: string; forme: "carre" | "ron
 export const nomCarburant = (c: Carburant) => OPTIONS.find((o) => o.id === c)?.nom ?? c;
 
 export default function ChoixCarburant({
+  groupe,
   valeur,
   changer,
 }: {
+  groupe: string; // nom du groupe de boutons, unique sur la page
   valeur: Carburant;
   changer: (c: Carburant) => void;
 }) {
@@ -37,7 +39,7 @@ export default function ChoixCarburant({
             >
               <input
                 type="radio"
-                name="carburant"
+                name={groupe}
                 value={o.id}
                 checked={choisi}
                 onChange={() => changer(o.id)}

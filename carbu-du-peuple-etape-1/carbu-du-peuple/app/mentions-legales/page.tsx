@@ -22,7 +22,7 @@ export default function Page() {
         Enseignes :{" "}
         <a href="https://www.data.gouv.fr/datasets/referentiel-des-noms-et-enseignes-de-stations-service-enrichi-par-openstreetmap">référentiel Chiffrex</a>,
         d'après OpenStreetMap, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Les marques citées
-        appartiennent à leurs propriétaires. Communes : API Géo, geo.api.gouv.fr. {config.nom} est une application indépendante, sans lien avec l'administration.
+        appartiennent à leurs propriétaires. Communes : API Géo, geo.api.gouv.fr. Itinéraires : IGN, Géoplateforme. {config.nom} est une application indépendante, sans lien avec l'administration.
       </p>
       <p>
         Les prix sont déclarés par les stations et peuvent contenir des erreurs. Le prix affiché à la pompe fait foi. Les

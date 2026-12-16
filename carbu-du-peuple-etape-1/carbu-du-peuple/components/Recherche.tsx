@@ -1,14 +1,15 @@
 "use client";
 
-import { type FormEvent, Fragment, useMemo, useRef, useState } from "react";
+import { type FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Annonce, { annonceApres } from "@/components/Annonce";
 import type { Brouillon } from "@/components/Carnet";
 import CarteStation from "@/components/CarteStation";
 import ChoixCarburant, { nomCarburant } from "@/components/ChoixCarburant";
 import { economieNette, type Vehicule } from "@/lib/economie";
 import { deVille, enDecimal, joliNom, lireNombre } from "@/lib/format";
+import { arrondi, chercherVille, type Commune, demanderPosition, lireReponse } from "@/lib/lieux";
 import { useStocke } from "@/lib/stockage";
-import type { Carburant, Centre, ReponseStations, StationResultat } from "@/lib/types";
+import type { Carburant, ReponseStations, StationResultat } from "@/lib/types";
 
 const VEHICULE: Vehicule = { reservoir: 50, conso: 6 };
 const AUCUN: string[] = [];
@@ -17,13 +18,6 @@ const RAYONS = [5, 10, 20, 50];
 type Lieu = { type: "gps" | "ville"; lat: number; lng: number; nom: string } | { type: "cp"; cp: string };
 type Tri = "prix" | "economie" | "distance";
 
-interface Commune {
-  code: string;
-  nom: string;
-  departement?: { nom: string };
-  centre?: { coordinates: [number, number] };
-}
-
 async function appeler(lieu: Lieu, carburant: Carburant, rayon: number): Promise<ReponseStations> {
   const q = new URLSearchParams({ carburant, rayon: String(rayon), limite: "100" });
   if (lieu.type === "cp") q.set("cp", lieu.cp);
@@ -31,40 +25,7 @@ async function appeler(lieu: Lieu, carburant: Carburant, rayon: number): Promise
     q.set("lat", String(lieu.lat));
     q.set("lng", String(lieu.lng));
   }
-  let rep: Response;
-  try {
-    rep = await fetch(`/api/stations?${q}`);
-  } catch {
-    throw new Error("Pas de connexion internet. Vérifiez votre réseau, puis réessayez.");
-  }
-  const corps = await rep.json().catch(() => null);
-  if (!rep.ok || !corps) throw new Error(corps?.erreur ?? "Le service ne répond pas. Réessayez dans une minute.");
-  return corps;
-}
-
-async function chercherVille(nom: string): Promise<Commune[]> {
-  const q = new URLSearchParams({ nom, fields: "nom,code,centre,departement", boost: "population", limit: "6" });
-  const rep = await fetch(`https://geo.api.gouv.fr/communes?${q}`);
-  if (!rep.ok) throw new Error();
-  return ((await rep.json()) as Commune[]).filter((c) => c.centre);
-}
-
-function demanderPosition(): Promise<GeolocationPosition> {
-  return new Promise((ok, ko) => {
-    if (!("geolocation" in navigator)) return ko(new Error("Cet appareil ne donne pas sa position. Cherchez votre ville."));
-    navigator.geolocation.getCurrentPosition(
-      ok,
-      (e) =>
-        ko(
-          new Error(
-            e.code === e.PERMISSION_DENIED
-              ? "La localisation est refusée. Autorisez-la dans les réglages du téléphone, ou cherchez votre ville."
-              : "Position introuvable. Réessayez dehors, ou cherchez votre ville.",
-          ),
-        ),
-      { enableHighAccuracy: false, timeout: 12_000, maximumAge: 120_000 },
-    );
-  });
+  return lireReponse<ReponseStations>(`/api/stations?${q}`);
 }
 
 /** Champ numérique qui accepte la virgule et ignore les valeurs absurdes. */
@@ -147,12 +108,16 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
     });
   }
 
+  // Le carburant est partagé avec la recherche sur un trajet.
+  useEffect(() => {
+    if (lieu) charger(lieu);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carburant]);
+
   function autourDeMoi() {
     lancer("Recherche de votre position…", async (aJour) => {
-      const { coords } = await demanderPosition();
+      const { coords } = await demanderPosition("cherchez votre ville");
       if (!aJour()) return;
-      // Position arrondie à 100 m environ avant de quitter le téléphone.
-      const arrondi = (x: number) => Math.round(x * 1000) / 1000;
       setSaisie("");
       await charger({ type: "gps", lat: arrondi(coords.latitude), lng: arrondi(coords.longitude), nom: "vous" });
     });
@@ -228,11 +193,9 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
     <>
       <section aria-label="Recherche" className="space-y-4 bg-route px-4 pb-5">
         <ChoixCarburant
+          groupe="carburant"
           valeur={carburant}
-          changer={(c) => {
-            setCarburant(c);
-            if (lieu) charger(lieu, c);
-          }}
+          changer={setCarburant}
         />
         <button
           type="button"

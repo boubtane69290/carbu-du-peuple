@@ -2,6 +2,7 @@
 // GET /api/stations?lat=48.85&lng=2.35&carburant=Gazole&rayon=10&limite=40
 // GET /api/stations?cp=33000&carburant=E10
 // GET /api/stations?ids=45000001,45000002   (stations favorites)
+import { AGE_MAX_JOURS, erreur, INDISPONIBLE, lireCarburant, nombre } from "@/lib/api";
 import { cleStation, getEnseignes } from "@/lib/enseignes";
 import {
   type Flux,
@@ -19,23 +20,6 @@ import {
   type Station,
   type StationResultat,
 } from "@/lib/types";
-
-const AGE_MAX_JOURS = 30; // un prix plus ancien n'est plus crédible
-
-function erreur(message: string, status: number) {
-  return Response.json(
-    { erreur: message },
-    { status, headers: { "Cache-Control": "no-store" } },
-  );
-}
-
-/** Lit un nombre : undefined si absent, NaN si illisible. */
-function nombre(params: URLSearchParams, cle: string): number | undefined {
-  const brut = params.get(cle)?.trim();
-  return brut ? Number(brut.replace(",", ".")) : undefined;
-}
-
-const INDISPONIBLE = "Les prix officiels sont momentanément indisponibles. Réessayez dans une minute.";
 
 /** Tous les prix des stations demandées, sans notion de distance. */
 async function favoris(ids: string) {
@@ -75,8 +59,7 @@ export async function GET(request: Request) {
   if (ids !== null) return favoris(ids);
 
   /* 1. Validation */
-  const demande = (params.get("carburant") ?? "Gazole").toLowerCase();
-  const carburant = CARBURANTS.find((c) => c.toLowerCase() === demande);
+  const carburant = lireCarburant(params);
   if (!carburant) {
     return erreur(`Carburant inconnu. Valeurs possibles : ${CARBURANTS.join(", ")}`, 400);
   }

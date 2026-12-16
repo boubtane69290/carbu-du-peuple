@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Carnet, { type Brouillon } from "@/components/Carnet";
 import Favoris from "@/components/Favoris";
-import Recherche from "@/components/Recherche";
 import Reglages from "@/components/Reglages";
+import Stations from "@/components/Stations";
 import config from "@/data/config.json";
 
 const ONGLETS = [
@@ -49,7 +49,7 @@ export default function App() {
       <main>
         {/* La recherche reste montée : on retrouve sa liste en revenant dessus. */}
         <div hidden={onglet !== "stations"}>
-          <Recherche noterPlein={noterPlein} />
+          <Stations noterPlein={noterPlein} />
         </div>
         {onglet === "favoris" && <Favoris noterPlein={noterPlein} chercher={() => aller("stations")} />}
         {onglet === "carnet" && (

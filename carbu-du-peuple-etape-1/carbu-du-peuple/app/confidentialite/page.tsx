@@ -10,7 +10,8 @@ export default function Page() {
       <p>{config.nom} fonctionne sans compte, sans cookie publicitaire et sans outil de suivi.</p>
       <h2>Votre position</h2>
       <p>
-        Elle est demandée seulement quand vous touchez « Trouver autour de moi », et jamais en arrière-plan. Elle est
+        Elle est demandée seulement quand vous touchez « Trouver autour de moi », ou quand vous cherchez un trajet sans écrire de
+        ville de départ, et jamais en arrière-plan. Elle est
         arrondie à une centaine de mètres sur votre téléphone, puis envoyée à notre serveur pour calculer la distance des
         stations. Nous ne l'enregistrons pas dans une base de données. Vous pouvez refuser et chercher une ville à la place.
       </p>
@@ -26,7 +27,11 @@ export default function Page() {
         conserver temporairement dans ses journaux techniques, y compris hors de l'Union européenne.
       </p>
       <p>
-        Quand vous cherchez une ville par son nom, ce nom est envoyé à l'API Géo de l'État (geo.api.gouv.fr). Quand vous
+        Quand vous cherchez un trajet, notre serveur transmet les coordonnées du départ (arrondies si c'est votre position)
+        et de l'arrivée au service d'itinéraire de l'IGN (data.geopf.fr), sans votre adresse IP.
+      </p>
+      <p>
+        Quand vous écrivez le nom ou le code postal d'une ville, il est envoyé à l'API Géo de l'État (geo.api.gouv.fr). Quand vous
         ouvrez Waze, Google Maps ou une publicité, ce sont les règles de ces sites qui s'appliquent.
       </p>
       <h2>Publicités</h2>

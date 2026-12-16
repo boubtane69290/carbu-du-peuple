@@ -46,7 +46,11 @@ export function NomStation({ station }: { station: Pick<StationResultat, "enseig
   );
 }
 
-export function Itineraire({ lat, lng }: { lat: number; lng: number }) {
+/** `vers` : destination finale, pour que Google Maps passe par la station puis continue. */
+export function Itineraire({ lat, lng, vers }: { lat: number; lng: number; vers?: { lat: number; lng: number } }) {
+  const google = vers
+    ? `destination=${vers.lat},${vers.lng}&waypoints=${lat},${lng}`
+    : `destination=${lat},${lng}`;
   const style =
     "flex h-12 flex-1 items-center justify-center rounded-lg bg-route font-semibold text-white active:bg-route-fonce";
   return (
@@ -54,7 +58,7 @@ export function Itineraire({ lat, lng }: { lat: number; lng: number }) {
       <a className={style} target="_blank" rel="noopener noreferrer" href={`https://www.waze.com/ul?ll=${lat},${lng}&navigate=yes`}>
         Waze
       </a>
-      <a className={style} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}>
+      <a className={style} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&${google}`}>
         Google Maps
       </a>
     </div>
@@ -85,18 +89,21 @@ function Economie({ station, reference, vehicule }: { station: StationResultat; 
 
 export default function CarteStation({
   station,
-  reference,
+  reference = null,
   vehicule,
-  meilleure,
+  meilleure = false,
+  trajet,
   favori,
   basculerFavori,
   noterPlein,
 }: {
   station: StationResultat;
   /** Station la plus proche, ou null quand le calculateur d'économie est replié. */
-  reference: StationResultat | null;
-  vehicule: Vehicule;
-  meilleure: boolean;
+  reference?: StationResultat | null;
+  vehicule?: Vehicule;
+  meilleure?: boolean;
+  /** En mode trajet : km parcourus avant la station, et destination finale. */
+  trajet?: { km: number; vers: { lat: number; lng: number } };
   favori: boolean;
   basculerFavori: () => void;
   noterPlein: () => void;
@@ -113,7 +120,16 @@ export default function CarteStation({
             <p className="mt-1.5 text-sm text-gris">Prix mis à jour {ilYA(station.maj)}</p>
           </div>
           <div className="flex items-start gap-1">
-            <p className="pt-0.5 text-xl font-semibold whitespace-nowrap">{enKm(station.distanceKm)}</p>
+            {trajet ? (
+              <p className="pt-0.5 text-right leading-tight">
+                <span className="block text-xl font-semibold whitespace-nowrap">au km {trajet.km}</span>
+                <span className="text-sm text-gris">
+                  {station.distanceKm < 0.1 ? "au bord de la route" : `à ${enKm(station.distanceKm)} de la route`}
+                </span>
+              </p>
+            ) : (
+              <p className="pt-0.5 text-xl font-semibold whitespace-nowrap">{enKm(station.distanceKm)}</p>
+            )}
             <Etoile active={favori} basculer={basculerFavori} />
           </div>
         </div>
@@ -122,13 +138,13 @@ export default function CarteStation({
           <NomStation station={station} />
           {(station.autoroute || station.automate24h) && (
             <p className="text-sm text-gris">
-              {[station.autoroute && "Sur autoroute", station.automate24h && "Automate 24h/24"].filter(Boolean).join(", ")}
+              {[station.autoroute && (trajet ? "Sur autoroute, vérifiez le sens" : "Sur autoroute"), station.automate24h && "Automate 24h/24"].filter(Boolean).join(", ")}
             </p>
           )}
         </div>
 
-        {reference && <Economie station={station} reference={reference} vehicule={vehicule} />}
-        <Itineraire lat={station.lat} lng={station.lng} />
+        {reference && vehicule && <Economie station={station} reference={reference} vehicule={vehicule} />}
+        <Itineraire lat={station.lat} lng={station.lng} vers={trajet?.vers} />
         <button type="button" onClick={noterPlein} className="-my-1 h-11 w-full font-semibold text-route underline underline-offset-4">
           Noter un plein ici
         </button>
