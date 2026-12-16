@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Carbu du Peuple : carburant moins cher",
+  "short_name": "Carbu Peuple",
+  "description": "Le carburant le moins cher autour de vous, avec les prix officiels.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eaeef4",
+  "theme_color": "#12459b",
+  "categories": ["navigation", "travel", "utilities"],
+  "shortcuts": [{ "name": "Trouver une station", "url": "/particulier" }],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
