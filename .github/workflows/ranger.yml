@@ -1,0 +1,23 @@
+name: Ranger les fichiers
+on:
+  push:
+    branches: [main]
+    paths: ["ENVOI-*/**", ".github/workflows/ranger.yml"]
+permissions:
+  contents: write
+jobs:
+  ranger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          for d in ENVOI-*/carbu-v3; do
+            if [ -d "$d" ]; then cp -r "$d/." carbu-v3/; fi
+          done
+          rm -rf ENVOI-*
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name "boubtane69290"
+          git config user.email "boubtane69290@gmail.com"
+          git commit -m "FULLX : fichiers ranges"
+          git push
