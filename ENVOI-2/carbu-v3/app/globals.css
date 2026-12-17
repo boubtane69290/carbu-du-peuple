@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--police), "Fira Sans", system-ui, sans-serif;
+}
+
+/* Couleurs de la signalisation routière française */
+@theme {
+  --color-route: #12459b; /* panneau d'autoroute */
+  --color-route-fonce: #0c3276;
+  --color-signal: #ffd100; /* marquage jaune */
+  --color-asphalte: #1c2430;
+  --color-gris: #566173;
+  --color-brume: #eaeef4;
+  --color-trait: #cfd6e1;
+  --color-gain: #0a6b40;
+  --color-perte: #b3261e;
+  --color-orange: #b45309;
+}
+
+@layer base {
+  html { background: var(--color-brume); -webkit-text-size-adjust: 100%; }
+  body { color: var(--color-asphalte); -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-signal); outline-offset: 2px; box-shadow: 0 0 0 2px var(--color-asphalte); }
+  input, select { font-size: 16px; } /* évite le zoom automatique sur iPhone */
+}
+
+/* Rapport du mois de l'Espace Pro : seul sur la page à l'impression. */
+.rapport { display: none; }
+@media print {
+  @page { margin: 15mm; }
+  body:has(> .rapport) > :not(.rapport) { display: none; }
+  .rapport { display: block; }
+}

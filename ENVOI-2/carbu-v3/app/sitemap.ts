@@ -1,0 +1,13 @@
+import type { MetadataRoute } from "next";
+import config from "@/data/config.json";
+import { VILLES_FRANCE } from "@/lib/villes";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return [
+    { url: config.site, priority: 1 },
+    { url: `${config.site}/particulier`, priority: 0.9 },
+    { url: `${config.site}/pro`, priority: 0.6 },
+    { url: `${config.site}/prix-carburant`, priority: 0.8 },
+    ...VILLES_FRANCE.map((v) => ({ url: `${config.site}/prix-carburant/${v.slug}`, changeFrequency: "daily" as const, priority: 0.7 })),
+  ];
+}
