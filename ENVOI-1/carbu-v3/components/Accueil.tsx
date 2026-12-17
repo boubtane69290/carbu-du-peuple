@@ -1,0 +1,274 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import ChoixLangue from "@/components/ChoixLangue";
+import ChoixPays, { nomPays, phrasePrix, statutReel } from "@/components/ChoixPays";
+import PrixDuJour, { useTendance } from "@/components/PrixDuJour";
+import config from "@/data/config.json";
+import { langueCourante, t, useLangue } from "@/lib/langue";
+import { usePays } from "@/lib/ou";
+import { signalementsActifs } from "@/lib/signalements";
+import Urgence from "@/components/Urgence";
+import Installer from "@/components/Installer";
+import { AVEC_HORAIRES } from "@/components/Filtres";
+
+/** Une option de l'application. `limite` : ce qui change ou manque dans le pays choisi. */
+interface Option {
+  nom: string;
+  texte: string;
+  trace: string;
+  limite?: string | false;
+}
+
+const ICONES = {
+  station: "M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 7h5v4H7zM15 12h2a1 1 0 0 1 1 1v4a1.5 1.5 0 0 0 3 0V9l-3-3",
+  route: "M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 18h6a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6",
+  borne: "M13.5 2 5 13.5h5.5L9.5 22 19 9.8h-6z",
+  tendance: "M3 17l6-6 4 4 8-9M15 6h6v6",
+  economie: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15 8.5a4 4 0 1 0 0 7M7.5 11h5M7.5 13.5h5",
+  camion: "M2 5h12v11H2zM14 9h4l4 4v3h-8zM6.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  carte: "M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13",
+  alerte: "M6 10a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10zM10 20.5a2.2 2.2 0 0 0 4 0",
+  cout: "M3 17h18M5 17l1.5-5.5A2 2 0 0 1 8.4 10h7.2a2 2 0 0 1 1.9 1.5L19 17v3M5 17v3M8 14h.1M16 14h.1M12 3v4M10 5h4",
+  peage: "M6 19 9 5M18 19 15 5M12 5v2M12 10.5v3M12 17v2",
+  services: "M12 3v3M12 10a4 4 0 0 0-4 4v6h8v-6a4 4 0 0 0-4-4zM9 6h6M4 12l1.5 1.5M20 12l-1.5 1.5M8 16h8",
+  signaler: "M5 21V4M5 5h13l-3 4.5 3 4.5H5",
+  horloge: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2",
+  frontiere: "M12 2v3M12 8v3M12 14v3M12 20v2M8 12H2M5 9l-3 3 3 3M16 12h6M19 9l3 3-3 3",
+  ticket: "M6 2.5h12v19l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  carnet: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M11.5 8H16M11.5 12H16",
+};
+
+/** Tout ce qui n'est pas l'un des trois grands boutons. Chargé seulement quand on l'ouvre. */
+function ToutesLesOptions({ pays }: { pays: string }) {
+  const td = useTendance(pays);
+  const lu = td && td !== "panne" ? td : null;
+  const prix = statutReel(pays, td) === "stations";
+  const france = pays === "FR";
+
+  const options: Option[] = [
+    {
+      nom: t("La station la moins chère"),
+      texte: t("Les prix officiels, du moins cher au plus cher, autour de vous ou près d'une ville."),
+      trace: ICONES.station,
+      limite: !prix && t("Ici : les stations les plus proches, sans les prix."),
+    },
+    {
+      nom: t("Pénuries et signalements"),
+      texte: t("Les stations sans carburant sont indiquées. En un appui, prévenez les autres : rupture, station fermée, prix différent."),
+      trace: ICONES.signaler,
+      limite: !signalementsActifs && (france ? t("Pour le moment : les ruptures déclarées à l'État. Les signalements des conducteurs arrivent bientôt.") : t("Bientôt disponible.")),
+    },
+    {
+      nom: t("Ouvert maintenant"),
+      texte: t("Les stations ouvertes et les automates 24h/24, pour ne pas trouver porte close la nuit."),
+      trace: ICONES.horloge,
+      limite: !AVEC_HORAIRES.includes(pays) && t("Pas disponible ici, car les horaires ne sont pas publics."),
+    },
+    {
+      nom: t("Moins cher de l'autre côté de la frontière"),
+      texte: t("À moins de 40 km d'un autre pays, vous voyez combien vous gagnez en y faisant le plein, route comprise."),
+      trace: ICONES.frontiere,
+      limite: !["FR", "ES", "IT"].includes(pays) && t("Disponible en France, en Espagne et en Italie."),
+    },
+    {
+      nom: t("Les stations sur votre trajet"),
+      texte: t("Indiquez votre départ et votre arrivée : vous voyez où vous arrêter."),
+      trace: ICONES.route,
+      limite: !france && !!lu && !lu.capacites.trajetMonde && t("Ici : le trajet s'ouvre dans Google Maps pour le moment."),
+    },
+    {
+      nom: t("Les bornes électriques"),
+      texte: t("La puissance, les prises et les places libres, quand l'opérateur les donne."),
+      trace: ICONES.borne,
+      limite: !france && t("Ici : les bornes les plus proches, sans les places libres."),
+    },
+    {
+      nom: t("Le prix du jour et la tendance"),
+      texte: t("Savoir si le carburant monte ou descend, pour choisir le bon moment."),
+      trace: ICONES.tendance,
+      limite: !!lu && !lu.gazole && !lu.essence && t("Ici : la tendance mondiale seulement, sans le prix du pays."),
+    },
+    {
+      nom: t("La carte avec les prix"),
+      texte: t("Tous les prix d'un coup d'œil. Touchez celui qui vous va."),
+      trace: ICONES.carte,
+      limite: !prix && t("Pas disponible ici, car il faut les prix des stations."),
+    },
+    {
+      nom: t("L'alerte prix"),
+      texte: t("Vous fixez un prix, l'application vous prévient quand vos stations favorites y arrivent."),
+      trace: ICONES.alerte,
+      limite: !prix && t("Pas disponible ici, car il faut les prix des stations."),
+    },
+    {
+      nom: t("Le coût de votre trajet"),
+      texte: t("Le carburant et les péages, aller-retour, partagés entre passagers."),
+      trace: ICONES.peage,
+      limite: !prix && t("Pas disponible ici, car il faut les prix des stations."),
+    },
+    {
+      nom: t("Votre vraie économie"),
+      texte: t("Ce que vous gagnez sur un plein, une fois le détour payé. Et le total de l'année dans votre carnet."),
+      trace: ICONES.economie,
+      limite: !prix && t("Pas disponible ici, car il faut les prix des stations."),
+    },
+    {
+      nom: t("Les services des stations"),
+      texte: t("AdBlue, lavage, toilettes, douches, cartes pro acceptées : filtrez selon votre besoin."),
+      trace: ICONES.services,
+      limite: !france && t("Disponible en France seulement."),
+    },
+    {
+      nom: t("Le mode poids lourd"),
+      texte: t("Les stations avec une piste adaptée aux camions."),
+      trace: ICONES.camion,
+      limite: !france && t("Ici : l'accès des camions est à vérifier sur place."),
+    },
+    {
+      nom: t("Votre carnet et vos rappels"),
+      texte: t("Carburant, péages, assurance, amendes : toutes vos dépenses et votre budget du mois. Et la vidange à ne pas oublier."),
+      trace: ICONES.carnet,
+    },
+    {
+      nom: t("Ma voiture"),
+      texte: t("Votre consommation estimée, l'entretien à prévoir, et les garages ou lavages proches."),
+      trace: ICONES.cout,
+    },
+    {
+      nom: t("Les rappels constructeurs"),
+      texte: t("Airbags Takata, freins, risque d'incendie : vérifiez si votre modèle est rappelé."),
+      trace: "M12 3 4 6v6c0 4.5 3.3 7.7 8 9 4.7-1.3 8-4.5 8-9V6zM12 8v4.5M12 15.8v.1",
+      limite: !france && t("Base officielle française, textes en français."),
+    },
+    {
+      nom: t("Où est garée ma voiture ?"),
+      texte: t("Un appui en vous garant, un autre pour y revenir à pied."),
+      trace: "M12 21.5s7-6.3 7-11.5a7 7 0 1 0-14 0c0 5.2 7 11.5 7 11.5zM10 13V7h2.5a2 2 0 0 1 0 4H10",
+    },
+    {
+      nom: t("Le bouton Urgence"),
+      texte: t("Les numéros de secours du pays, votre position à envoyer et les consignes en cas de panne sur autoroute."),
+      trace: "M12 3 2.5 20h19zM12 10v4.5M12 17.2v.1",
+    },
+    {
+      nom: t("La lecture des tickets"),
+      texte: t("Prenez le ticket en photo : les litres, le prix et la date se remplissent tout seuls."),
+      trace: ICONES.ticket,
+    },
+  ];
+
+  const pro = [
+    t("Savoir qui a pris chaque véhicule, quand, et retrouver le conducteur en cas d'amende"),
+    t("Suivre les pannes et les entretiens à faire"),
+    t("Photographier les tickets et préparer la TVA et le rapport du mois pour le comptable"),
+    t("Donner à chaque personne les droits qu'il lui faut"),
+    t("Jamais de suivi GPS des salariés pendant la route"),
+  ];
+
+  return (
+    <>
+      <section className="bg-white px-4 pt-2 pb-7">
+        <PrixDuJour pays={pays} td={td} />
+        <p className="mt-4 rounded-lg bg-brume p-3">
+          <strong className="font-semibold">{nomPays(pays)}.</strong> {phrasePrix(pays, td)}
+        </p>
+        <ul className="mt-5 space-y-5">
+          {options.map((o) => (
+            <li key={o.trace} className="flex gap-4">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 size-8 shrink-0 text-route" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d={o.trace} />
+              </svg>
+              <div>
+                <h3 className="text-lg leading-snug font-semibold">{o.nom}</h3>
+                <p>{o.texte}</p>
+                {o.limite && <p className="mt-1 text-gris">{o.limite}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-6"><Installer /></div>
+      </section>
+
+      <section className="bg-asphalte px-4 py-7 text-white">
+        <h2 className="text-2xl leading-tight font-extrabold">{t("Vous êtes professionnel ?")}</h2>
+        <p className="mt-2">{t("Artisan, livreur, transporteur, taxi, auto-école ou loueur : gérez vos véhicules depuis le téléphone.")}</p>
+        <ul className="mt-4 space-y-2.5">
+          {pro.map((p) => (
+            <li key={p} className="flex gap-3">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-signal" fill="none" stroke="currentColor" strokeWidth="3.5">
+                <path d="m4 12.5 5.5 5.5L20 6.5" />
+              </svg>
+              {p}
+            </li>
+          ))}
+        </ul>
+        {(!france || langueCourante() !== "fr") && <p className="mt-4">{t("L'Espace Pro est pour l'instant en français, avec la TVA et les règles françaises.")}</p>}
+        <Link href="/pro" className="mt-5 flex h-14 items-center justify-center rounded-lg bg-white text-lg font-extrabold text-asphalte">
+          {t("Découvrir l'Espace Pro")}
+        </Link>
+      </section>
+    </>
+  );
+}
+
+const BOUTONS = [
+  { vers: "/particulier", nom: "Trouver du carburant", texte: "Les stations et les bornes autour de vous.", trace: ICONES.station },
+  { vers: "/particulier#trajet", nom: "Préparer un trajet", texte: "Où s'arrêter, et combien ça coûte.", trace: ICONES.route },
+  { vers: "/particulier#auto", nom: "Ma voiture", texte: "Entretien, rappels, place de parking.", trace: ICONES.cout },
+];
+
+export default function Accueil() {
+  const [langue, setLangue] = useLangue();
+  const [pays, setPays] = usePays();
+  const [ouvert, setOuvert] = useState(false);
+
+  return (
+    <main className="mx-auto min-h-dvh max-w-xl">
+      <div className="bg-route px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-6 text-white">
+        <div className="flex gap-2">
+          <ChoixLangue valeur={langue} changer={setLangue} style="border border-white/70 bg-route" />
+          <ChoixPays valeur={pays} changer={setPays} style="flex-1 border border-white/70 bg-route" />
+        </div>
+        <div className="mt-6 flex items-center justify-between gap-3">
+          <h1 className="text-5xl leading-[1.02] font-extrabold tracking-tight">{config.nom}</h1>
+          <Urgence />
+        </div>
+        <p className="mt-3 text-xl leading-snug">{t("Le carburant le moins cher autour de vous")}</p>
+
+        <nav aria-label={t("Choisir un mode")} className="mt-5 space-y-3">
+          {BOUTONS.map((b, i) => (
+            <Link key={b.vers} href={b.vers} className={`flex items-center gap-4 rounded-xl px-4 py-5 text-asphalte active:brightness-95 ${i === 0 ? "bg-signal" : "bg-white"}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-11 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d={b.trace} />
+              </svg>
+              <span className="min-w-0">
+                <span className="block text-2xl leading-tight font-extrabold wrap-anywhere">{t(b.nom)}</span>
+                <span className="mt-0.5 block text-lg leading-snug">{t(b.texte)}</span>
+              </span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="flex min-h-16 w-full items-center justify-between gap-3 bg-white px-4 py-3 text-start">
+        <span>
+          <span className="block text-lg font-extrabold">{t("Toutes les options")}</span>
+          <span className="block text-gris">{t("Prix du jour, alertes, installation, Espace Pro")}</span>
+        </span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={`size-7 shrink-0 text-route ${ouvert ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m5 9 7 7 7-7" />
+        </svg>
+      </button>
+      {ouvert && <ToutesLesOptions pays={pays} />}
+
+      <p className="px-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[0.95rem]">
+        {t("Gratuit, avec les prix officiels des États. Application indépendante.")}{" "}
+        <Link href="/prix-carburant" className="underline underline-offset-4">{t("Prix par ville en France")}</Link>,{" "}
+        <Link href="/confidentialite" className="underline underline-offset-4">{t("Confidentialité")}</Link>,{" "}
+        <Link href="/mentions-legales" className="underline underline-offset-4">{t("Mentions légales")}</Link>
+      </p>
+    </main>
+  );
+}
