@@ -1,3 +1,4 @@
+import { t } from "@/lib/langue";
 import donnees from "@/data/annonces.json";
 
 // Toutes les publicités se règlent dans data/annonces.json
@@ -22,7 +23,7 @@ export default function Annonce({ index }: { index: number }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={a.image} alt="" width={80} height={80} loading="lazy" className="size-20 shrink-0 rounded object-cover" />
       <span>
-        <span className="block text-sm text-signal">Sponsorisé</span>
+        <span className="block text-sm text-signal">{t("Sponsorisé")}</span>
         <span className="block text-lg leading-snug font-semibold">{a.titre}</span>
         <span className="block text-[0.95rem] leading-snug text-white/85">{a.texte}</span>
       </span>

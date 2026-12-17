@@ -1,4 +1,6 @@
 import Link from "next/link";
+import ProSavingsCalculator from "@/components/pro/ProSavingsCalculator";
+import config from "@/data/config.json";
 
 const PREVU = [
   ["Savoir qui conduit", "Chaque prise et chaque retour de véhicule sont datés. En cas d'amende, vous retrouvez le conducteur par date et heure."],
@@ -23,6 +25,12 @@ export default function Presentation() {
         <Link href="/particulier" className="mt-4 flex h-14 items-center justify-center rounded-lg bg-signal text-lg font-extrabold">
           Trouver une station
         </Link>
+        <div className="mt-8">
+          <ProSavingsCalculator
+            essayer={`mailto:${config.email}?subject=${encodeURIComponent(`${config.nom} : tester l'Espace Pro`)}&body=${encodeURIComponent("Bonjour, je veux tester l'Espace Pro.\n\nEntreprise :\nNombre de véhicules :\nTéléphone :\n")}`}
+            note="Les comptes ouvrent bientôt. Écrivez-nous : vous serez prévenu en premier."
+          />
+        </div>
         <h2 className="mt-8 text-xl font-extrabold">Ce que vous pourrez faire</h2>
         <dl className="mt-2 divide-y divide-trait">
           {PREVU.map(([titre, texte]) => (

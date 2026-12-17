@@ -9,7 +9,7 @@ const SANS_POSITION = { p_lat: null, p_lng: null, p_precision: null };
 
 /** Position lue une seule fois, au moment de l'appui. */
 async function position() {
-  const { coords } = await demanderPosition("demandez la clôture à votre responsable", true);
+  const { coords } = await demanderPosition("Vous pouvez aussi demander la clôture à votre responsable.", true);
   return { p_lat: coords.latitude, p_lng: coords.longitude, p_precision: coords.accuracy };
 }
 
@@ -24,7 +24,7 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
   };
 
   return (
-    <article className={`${carte} border-l-8 ${trajet.pause ? "border-l-signal" : "border-l-gain"}`}>
+    <article className={`${carte} border-s-8 ${trajet.pause ? "border-s-signal" : "border-s-gain"}`}>
       <div>
         <h3 className="text-xl font-semibold">{nomVehicule(v)}</h3>
         <p>
@@ -143,7 +143,7 @@ export default function MaJournee(p: PropsPro) {
       {consignes.length > 0 && (
         <Bloc titre="Messages pour vous">
           {consignes.map((m) => (
-            <article key={m.id} className={`${carte} border-l-8 border-l-route`}>
+            <article key={m.id} className={`${carte} border-s-8 border-s-route`}>
               <p className="whitespace-pre-line">{m.texte}</p>
               <p className="text-sm text-gris">
                 {m.de}, {dateHeure(m.quand)}

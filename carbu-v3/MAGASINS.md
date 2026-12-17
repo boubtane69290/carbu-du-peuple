@@ -4,7 +4,7 @@
 
 ## Textes à copier
 
-**Nom** (30 caractères maximum) : Carbu du Peuple : prix essence
+**Nom** (30 caractères maximum) : FULLX : prix essence
 
 **Sous-titre Apple** (30 maximum) : Gazole moins cher près de vous
 
@@ -14,7 +14,7 @@
 
 Trouvez où faire le plein sans perdre votre gain en route.
 
-Carbu du Peuple compare les prix des stations autour de vous et calcule ce que vous gagnez vraiment sur un plein, une fois retiré le carburant brûlé pour le détour.
+FULLX compare les prix des stations autour de vous et calcule ce que vous gagnez vraiment sur un plein, une fois retiré le carburant brûlé pour le détour.
 
 - Gazole, SP95, SP95-E10, E85, SP98 et GPL
 - Stations les moins chères sur votre trajet
@@ -26,7 +26,7 @@ Carbu du Peuple compare les prix des stations autour de vous et calcule ce que v
 - Carnet de pleins avec dépenses et consommation moyenne
 - Sans compte pour la recherche
 
-Source des prix : https://www.prix-carburants.gouv.fr/ (données publiques, Licence Ouverte 2.0). Noms d'enseignes : Chiffrex, d'après OpenStreetMap (ODbL). Carbu du Peuple est une application indépendante. Elle n'est ni éditée ni approuvée par l'administration française. Le prix affiché à la pompe fait foi.
+Source des prix : https://www.prix-carburants.gouv.fr/ (données publiques, Licence Ouverte 2.0). Autres pays : MITECO (Espagne), MIMIT (Italie), E-Control (Autriche), Tankerkönig (Allemagne), Régie de l'énergie du Québec, CNE (Mexique). Moyennes : Commission européenne, par fuel-prices.eu, et EIA (États-Unis). Lieux : TomTom, OpenStreetMap. Noms d'enseignes : Chiffrex, d'après OpenStreetMap (ODbL). FULLX est une application indépendante. Elle n'est ni éditée ni approuvée par l'administration française. Le prix affiché à la pompe fait foi.
 
 **Mots-clés Apple** (100 maximum) : essence,gasoil,diesel,station,sp95,e10,e85,sp98,gpl,pompe,plein,économie,route,voiture
 
@@ -45,6 +45,8 @@ Source des prix : https://www.prix-carburants.gouv.fr/ (données publiques, Lice
 | Liée à l'identité, ou utilisée pour le suivi ? | Non |
 | Données chiffrées pendant l'envoi ? | Oui (https) |
 | Suppression des données ? | Oui : onglet Infos, « Effacer mes données ». Espace Pro : dernier onglet, « Supprimer mon compte » |
+| Contenu créé par les utilisateurs ? | Oui, si les signalements sont ouverts : choix fermés et prix seulement, aucun texte, aucune photo, anonymes. Retrait sur demande par email |
+| Identifiant de l'appareil ? | Un numéro au hasard, gardé sous forme d'empreinte, contre les abus |
 | Compte obligatoire ? | Non pour la recherche, oui pour l'Espace Pro |
 | Espace Pro ouvert ? | Si oui, déclarez aussi : nom, email, téléphone, messages, dépenses de carburant |
 | Contient des publicités ? | **Oui**, dès qu'une bannière est active |

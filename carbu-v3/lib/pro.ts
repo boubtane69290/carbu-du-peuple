@@ -149,6 +149,14 @@ export function lireLienEmail(): "recovery" | "autre" | "erreur" | null {
   return p.get("type") === "recovery" ? "recovery" : "autre";
 }
 
+/** Fonction ouverte à tous, sans compte (signalements). */
+export async function appelPublic<T>(fonction: string, args: Record<string, unknown>): Promise<T> {
+  const r = await appeler(`/rest/v1/rpc/${fonction}`, args);
+  // P0001 : refus expliqué par nos propres fonctions ; le reste est technique.
+  if (!r.ok) throw new Error(r.donnees?.code === "P0001" ? r.donnees.message : "Le service ne répond pas. Réessayez dans une minute.");
+  return r.donnees as T;
+}
+
 let renouvellement: Promise<string> | null = null;
 
 async function jeton(): Promise<string> {
@@ -260,6 +268,7 @@ export interface Ticket {
   montant: number;
   km: number | null;
   tva_pct: number;
+  photo: boolean;
   a_verifier: string[];
 }
 export interface Tableau {

@@ -1,55 +1,25 @@
 // app/api/stations/route.ts
-// GET /api/stations?lat=48.85&lng=2.35&carburant=Gazole&rayon=10&limite=40
-// GET /api/stations?cp=33000&carburant=E10
-// GET /api/stations?ids=45000001,45000002   (stations favorites)
-import { AGE_MAX_JOURS, erreur, INDISPONIBLE, lireCarburant, nombre } from "@/lib/api";
-import { cleStation, getEnseignes } from "@/lib/enseignes";
-import {
-  type Flux,
-  distanceKm,
-  getFlux,
-  heureParis,
-  localiserCp,
-  parisVersIso,
-  secondesRestantes,
-} from "@/lib/stations";
-import {
-  CARBURANTS,
-  type ReponseFavoris,
-  type ReponseStations,
-  type Station,
-  type StationResultat,
-} from "@/lib/types";
+// GET /api/stations?lat=48.85&lng=2.35&carburant=Gazole&rayon=10&limite=40&pl=1
+// GET /api/stations?…&service=lavage,douches&carte=dkv    (France, voir lib/services.ts)
+// GET /api/stations?…&ouvert=1                            (stations ouvertes ou avec automate)
+// GET /api/stations?cp=33000&carburant=E10                (France)
+// GET /api/stations?ids=45000001,ES:1234                  (stations favorites)
+// La position suffit à savoir quels pays interroger : près d'une frontière, les deux côtés s'affichent.
+import { erreur, INDISPONIBLE, lireCarburant, lireFiltre, nombre } from "@/lib/api";
+import { chercherAutour, lireStations, moyenneDe, type Trouvailles } from "@/lib/recherche";
+import { getFlux, localiserCp, secondesRestantes } from "@/lib/stations";
+import { CARBURANTS, type Centre, type ReponseFavoris, type ReponseStations, type StationResultat } from "@/lib/types";
 
-/** Tous les prix des stations demandées, sans notion de distance. */
 async function favoris(ids: string) {
-  const liste = new Set(ids.split(",").filter((id) => /^\w{1,12}$/.test(id)).slice(0, 50));
-  if (liste.size === 0) return erreur("Aucune station demandée", 400);
-  let flux: Flux;
-  let enseignes: Map<string, string>;
+  const liste = ids.split(",").filter((id) => /^([A-Z]{2}:)?\w{1,20}$/.test(id)).slice(0, 50);
+  if (liste.length === 0) return erreur("Aucune station demandée", 400);
   try {
-    [flux, enseignes] = await Promise.all([getFlux(), getEnseignes()]);
+    const { stations, perime, recupereLe } = await lireStations(liste);
+    const reponse: ReponseFavoris = { perime, stations };
+    return Response.json(reponse, { headers: { "Cache-Control": `private, max-age=${secondesRestantes(recupereLe)}` } });
   } catch {
     return erreur(INDISPONIBLE, 503);
   }
-  const reponse: ReponseFavoris = {
-    perime: flux.perime,
-    stations: flux.stations
-      .filter((s) => liste.has(s.id))
-      .map((s): Station => ({
-        ...s,
-        enseigne: enseignes.get(cleStation(s.id)) ?? null,
-        prix: Object.fromEntries(
-          Object.entries(s.prix).map(([nom, p]) => [
-            nom,
-            { valeur: p.valeur, maj: p.maj && parisVersIso(p.maj) },
-          ]),
-        ),
-      })),
-  };
-  return Response.json(reponse, {
-    headers: { "Cache-Control": `private, max-age=${secondesRestantes(flux.recupereLe)}` },
-  });
 }
 
 export async function GET(request: Request) {
@@ -87,39 +57,19 @@ export async function GET(request: Request) {
     return erreur("Code postal invalide (5 chiffres attendus)", 400);
   }
 
-  /* 2. Données officielles (cache de 10 minutes) */
-  let flux: Flux;
-  let enseignes: Map<string, string>;
+  /* 2. Point de départ, puis prix officiels */
+  let trouve: Trouvailles;
+  let centre: Centre | null;
   try {
-    [flux, enseignes] = await Promise.all([getFlux(), getEnseignes()]);
+    centre = avecGps ? { lat: lat!, lng: lng!, nom: null } : await localiserCp(cp!, (await getFlux()).stations);
+    if (!centre) return erreur("Code postal introuvable", 404);
+    trouve = await chercherAutour(centre, rayonKm, carburant, params.get("pl") === "1", lireFiltre(params));
   } catch {
     return erreur(INDISPONIBLE, 503);
   }
 
-  /* 3. Point de départ */
-  const centre = avecGps
-    ? { lat: lat!, lng: lng!, nom: null }
-    : await localiserCp(cp!, flux.stations);
-  if (!centre) return erreur("Code postal introuvable", 404);
-
-  /* 4. Filtre par carburant, fraîcheur du prix et distance */
-  const majMin = heureParis(Date.now() - AGE_MAX_JOURS * 86_400_000);
-  const trouvees: StationResultat[] = [];
-  for (const station of flux.stations) {
-    const p = station.prix[carburant];
-    if (!p?.maj || p.maj < majMin) continue;
-    const distance = distanceKm(centre, station);
-    if (distance > rayonKm) continue;
-    trouvees.push({
-      ...station,
-      enseigne: enseignes.get(cleStation(station.id)) ?? null,
-      prix: p.valeur,
-      maj: parisVersIso(p.maj),
-      distanceKm: Math.round(distance * 100) / 100,
-    });
-  }
-
-  /* 5. Tri : prix croissant, puis distance */
+  /* 3. Tri : prix croissant, puis distance */
+  const trouvees = trouve.stations;
   // Une station d'autoroute n'est pas une référence utile : elle est rarement accessible.
   const horsAutoroute = trouvees.filter((s) => !s.autoroute);
   const plusProche = (horsAutoroute.length > 0 ? horsAutoroute : trouvees).reduce<
@@ -132,17 +82,21 @@ export async function GET(request: Request) {
     centre,
     rayonKm,
     total: trouvees.length,
-    recupereLe: new Date(flux.recupereLe).toISOString(),
-    perime: flux.perime,
+    recupereLe: new Date(trouve.recupereLe).toISOString(),
+    perime: trouve.perime,
+    manquants: trouve.manquants,
     plusProche,
+    moyenne: moyenneDe(trouvees),
     stations: trouvees.slice(0, limite),
+    ruptures: trouve.ruptures,
+    penurie: trouve.penurie,
   };
 
-  // Le navigateur ne garde jamais la réponse au-delà des 10 minutes du flux.
+  // Le navigateur ne garde jamais la réponse au-delà des 10 minutes du flux, ni une réponse incomplète.
   // "private" : l'URL peut contenir la position GPS de l'utilisateur.
   return Response.json(reponse, {
     headers: {
-      "Cache-Control": `private, max-age=${secondesRestantes(flux.recupereLe)}`,
+      "Cache-Control": `private, max-age=${trouve.manquants.length ? 0 : secondesRestantes(trouve.recupereLe)}`,
     },
   });
 }

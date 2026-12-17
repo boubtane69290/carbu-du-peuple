@@ -1,8 +1,9 @@
--- Carbu du Peuple : base de données de l'Espace Pro.
+-- FULLX : base de données de l'Espace Pro.
 -- À coller en entier dans Supabase > SQL Editor, puis « Run ». Peut être relancé sans perte de données.
 --
 -- Principe : les tables sont dans le schéma « carbu », invisible depuis internet.
--- L'application ne passe que par les fonctions pro_*, qui vérifient les droits à chaque appel.
+-- L'application ne passe que par les fonctions pro_* (Espace Pro, compte obligatoire) et fx_* (signalements, sans compte),
+-- qui vérifient les droits et les limites à chaque appel.
 
 create schema if not exists carbu;
 revoke all on schema carbu from public, anon, authenticated;
@@ -133,12 +134,43 @@ create table if not exists carbu.tickets (
   annule_le timestamptz,
   cree_le timestamptz not null default now()
 );
+-- La photo est à part : elle n'est lue que sur demande.
+create table if not exists carbu.ticket_photos (
+  ticket_id uuid primary key references carbu.tickets on delete cascade,
+  image text not null check (length(image) <= 400000 and image ~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'),
+  cree_le timestamptz not null default now()
+);
 create index if not exists tickets_recherche on carbu.tickets (structure_id, quand desc);
 create index if not exists tickets_vehicule on carbu.tickets (vehicule_id, quand);
 
+-- Signalements des conducteurs, sans compte. Aucun texte libre : rien à modérer, et aucune donnée sur la personne.
+-- « auteur » est un numéro tiré au hasard par le téléphone, gardé ici sous forme d'empreinte.
+create table if not exists carbu.signalements (
+  station text not null check (station ~ '^[A-Za-z0-9:_-]{1,40}$'),
+  sujet text not null check (sujet in ('carburant', 'station', 'prix', 'adblue', 'carte')),
+  objet text not null default '', -- le carburant ou la carte concernés
+  auteur text not null,
+  oui boolean not null, -- carburant : disponible ; station : ouverte ; adblue et carte : vrai
+  prix numeric(12, 3) check (prix > 0 and prix < 1000000),
+  devise text check (devise ~ '^[A-Z]{3}$'),
+  quand timestamptz not null default now(),
+  primary key (station, sujet, objet, auteur) -- une seule voix par personne, la dernière compte
+);
+create index if not exists signalements_quand on carbu.signalements (quand);
+-- Compteurs contre les abus, effacés au bout d'un jour.
+create table if not exists carbu.envois (
+  cle text not null,
+  heure timestamptz not null default date_trunc('hour', now()),
+  n int not null default 1,
+  primary key (cle, heure)
+);
+-- Clé secrète des empreintes : elle empêche de retrouver une adresse IP à partir de son empreinte.
+create table if not exists carbu.secret (un boolean primary key default true check (un), sel text not null);
+insert into carbu.secret (sel) values (gen_random_uuid()::text || gen_random_uuid()::text) on conflict do nothing;
+
 -- Deuxième barrière : même si une table était exposée par erreur, rien ne sortirait.
 do $$ declare t text; begin
-  foreach t in array array['structures','membres','depots','vehicules','attributions','evenements','messages','entretiens','tickets'] loop
+  foreach t in array array['structures','membres','depots','vehicules','attributions','evenements','messages','entretiens','tickets','ticket_photos','signalements','envois','secret'] loop
     execute format('alter table carbu.%I enable row level security', t);
   end loop;
 end $$;
@@ -542,14 +574,20 @@ end $$;
 
 /* ------------------------------ Tickets de carburant ------------------------ */
 
+-- Ancienne version, sans photo.
+drop function if exists public.pro_ticket(uuid, timestamptz, text, text, numeric, numeric, int);
+
 create or replace function public.pro_ticket(p_vehicule uuid, p_quand timestamptz, p_station text, p_carburant text,
-  p_litres numeric, p_montant numeric, p_km int)
+  p_litres numeric, p_montant numeric, p_km int, p_photo text default null)
 returns text[] language plpgsql security definer set search_path = '' as $$
 declare
-  v carbu.vehicules; moi carbu.membres; prec carbu.tickets; w text[] := '{}'; conso numeric; moyenne numeric; n int;
+  v carbu.vehicules; moi carbu.membres; prec carbu.tickets; w text[] := '{}'; conso numeric; moyenne numeric; n int; v_id uuid;
 begin
   select * into v from carbu.vehicules where id = p_vehicule for update;
   moi := carbu.moi(v.structure_id);
+  if p_photo is not null and (length(p_photo) > 400000 or p_photo !~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$') then
+    raise exception 'Cette photo ne peut pas être enregistrée.';
+  end if;
   if p_quand is null or p_quand > now() + interval '5 minutes' then raise exception 'La date du ticket n''est pas valable.'; end if;
   if p_litres is null or p_litres <= 0 or p_litres > 3000 then raise exception 'Indiquez le nombre de litres.'; end if;
   if p_montant is null or p_montant <= 0 or p_montant > 10000 then raise exception 'Indiquez le montant payé.'; end if;
@@ -585,9 +623,24 @@ begin
   end if;
 
   insert into carbu.tickets (structure_id, vehicule_id, membre_id, quand, station, carburant, litres, montant, km, tva_pct, a_verifier)
-    values (v.structure_id, v.id, moi.id, p_quand, left(trim(coalesce(p_station, '')), 120), p_carburant, p_litres, p_montant, p_km, v.tva_pct, w);
+    values (v.structure_id, v.id, moi.id, p_quand, left(trim(coalesce(p_station, '')), 120), p_carburant, p_litres, p_montant, p_km, v.tva_pct, w)
+    returning id into v_id;
+  if p_photo is not null then insert into carbu.ticket_photos (ticket_id, image) values (v_id, p_photo); end if;
   -- Le conducteur n'est pas informé des points à vérifier : seule la comptabilité les voit.
   return case when carbu.peut(moi, 'comptabilite') then w else '{}' end;
+end $$;
+
+-- La comptabilité voit toutes les photos, chacun voit les siennes.
+create or replace function public.pro_photo(p_ticket uuid) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare t carbu.tickets; moi carbu.membres;
+begin
+  select * into t from carbu.tickets where id = p_ticket;
+  moi := carbu.moi(t.structure_id);
+  if t.membre_id <> moi.id and not carbu.peut(moi, 'comptabilite') then
+    raise exception 'Vous n''avez pas le droit de voir cette photo.';
+  end if;
+  return (select image from carbu.ticket_photos where ticket_id = t.id);
 end $$;
 
 create or replace function public.pro_annuler_ticket(p_ticket uuid) returns void
@@ -644,6 +697,7 @@ begin
     'tickets', (select coalesce(jsonb_agg(x.j order by x.quand desc), '[]') from (
       select t.quand, jsonb_build_object('id', t.id, 'quand', t.quand, 'plaque', v.plaque, 'nom', m.nom, 'station', t.station, 'carburant', t.carburant,
           'litres', t.litres, 'montant', t.montant, 'km', t.km, 'tva_pct', t.tva_pct,
+          'photo', exists (select 1 from carbu.ticket_photos f where f.ticket_id = t.id),
           'a_verifier', case when compta then t.a_verifier else '{}' end) as j
       from carbu.tickets t join carbu.vehicules v on v.id = t.vehicule_id join carbu.membres m on m.id = t.membre_id
       where t.structure_id = p_structure and t.annule_le is null and (compta or t.membre_id = moi.id)
@@ -702,6 +756,7 @@ begin
   perform set_config('carbu.purge', 'oui', true);
   delete from carbu.attributions where fin < now() - interval '12 months';
   delete from carbu.messages where cree_le < now() - interval '12 months';
+  delete from carbu.ticket_photos where cree_le < now() - interval '13 months';
   perform set_config('carbu.purge', '', true);
 end $$;
 
@@ -716,15 +771,103 @@ drop trigger if exists attributions_purge on carbu.attributions;
 create trigger attributions_purge after insert on carbu.attributions
   for each statement execute function carbu.purge_occasionnelle();
 
+/* ------------------------------ Signalements des conducteurs --------------- */
+
+create or replace function carbu.empreinte(p text) returns text
+language sql stable security definer set search_path = '' as $$
+  select md5(p || (select sel from carbu.secret))
+$$;
+
+-- Durée de vie d'un signalement, selon son sujet.
+create or replace function carbu.duree(p_sujet text) returns interval
+language sql immutable set search_path = '' as $$
+  select case p_sujet when 'carburant' then interval '12 hours' when 'station' then interval '24 hours'
+    when 'prix' then interval '7 days' else interval '365 days' end
+$$;
+
+create or replace function carbu.compter(p_cle text, p_max_heure int, p_max_jour int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_heure int; v_jour int;
+begin
+  insert into carbu.envois as e (cle) values (p_cle)
+    on conflict (cle, heure) do update set n = e.n + 1 returning n into v_heure;
+  select sum(n) into v_jour from carbu.envois where cle = p_cle and heure > now() - interval '24 hours';
+  if v_heure > p_max_heure or v_jour > p_max_jour then
+    raise exception 'Trop de signalements en peu de temps. Réessayez plus tard.';
+  end if;
+end $$;
+
+create or replace function public.fx_signaler(p_station text, p_sujet text, p_objet text, p_oui boolean, p_auteur uuid,
+  p_prix numeric default null, p_devise text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_ip text; e json; v_auteur text;
+begin
+  if p_auteur is null or p_oui is null or coalesce(p_station, '') !~ '^[A-Za-z0-9:_-]{1,40}$' then raise exception 'Signalement invalide.'; end if;
+  if p_sujet in ('carburant', 'prix') then
+    if coalesce(p_objet, '') not in ('Gazole', 'SP95', 'E10', 'E85', 'SP98', 'GPLc') then raise exception 'Signalement invalide.'; end if;
+  elsif p_sujet = 'carte' then
+    if coalesce(p_objet, '') not in ('dkv', 'uta', 'total', 'esso', 'shell', 'routex', 'eurowag', 'as24', 'especes') then raise exception 'Signalement invalide.'; end if;
+  elsif p_sujet in ('station', 'adblue') then
+    if coalesce(p_objet, '') <> '' then raise exception 'Signalement invalide.'; end if;
+  else raise exception 'Signalement invalide.';
+  end if;
+  if p_sujet = 'prix' and (p_prix is null or p_devise is null or p_prix <= 0 or p_prix >= 1000000 or p_devise !~ '^[A-Z]{3}$'
+    or (p_devise = 'EUR' and p_prix not between 0.4 and 4)) then
+    raise exception 'Ce prix ne semble pas possible. Vérifiez-le.';
+  end if;
+
+  begin
+    e := nullif(current_setting('request.headers', true), '')::json;
+  exception when others then e := null;
+  end;
+  v_ip := coalesce(e->>'cf-connecting-ip', trim(split_part(e->>'x-forwarded-for', ',', 1)), '');
+  v_auteur := carbu.empreinte('a' || p_auteur::text);
+  perform carbu.compter('a' || v_auteur, 20, 60);
+  -- Un opérateur mobile partage une adresse entre beaucoup de clients : la limite par adresse est donc plus haute.
+  if v_ip <> '' then perform carbu.compter('i' || carbu.empreinte('i' || v_ip), 60, 200); end if;
+  perform carbu.compter('total', 3000, 20000);
+
+  insert into carbu.signalements (station, sujet, objet, auteur, oui, prix, devise)
+    values (p_station, p_sujet, coalesce(p_objet, ''), v_auteur, p_oui,
+      case when p_sujet = 'prix' then p_prix end, case when p_sujet = 'prix' then p_devise end)
+    on conflict (station, sujet, objet, auteur)
+    do update set oui = excluded.oui, prix = excluded.prix, devise = excluded.devise, quand = now();
+
+  if random() < 0.02 then perform carbu.purger_signalements(); end if;
+end $$;
+
+-- Résumé pour les stations affichées : jamais qui a signalé, seulement combien et quand.
+create or replace function public.fx_lire(p_stations text[]) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(x), '[]') from (
+    select station, sujet, objet,
+      count(*) filter (where oui)::int as pour,
+      count(*) filter (where not oui)::int as contre,
+      max(quand) as quand,
+      -- La médiane résiste à un prix farfelu dès qu'il y a 3 avis.
+      case when sujet = 'prix' then percentile_disc(0.5) within group (order by prix) end as prix,
+      case when sujet = 'prix' then mode() within group (order by devise) end as devise
+    from carbu.signalements
+    where station = any (p_stations[1:200]) and quand > now() - carbu.duree(sujet)
+    group by station, sujet, objet
+  ) x
+$$;
+
+create or replace function carbu.purger_signalements() returns void
+language sql security definer set search_path = '' as $$
+  delete from carbu.signalements where quand < now() - carbu.duree(sujet);
+  delete from carbu.envois where heure < now() - interval '25 hours';
+$$;
+
 /* ------------------------------ Droits d'appel ------------------------------ */
 
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'carbu' or (n.nspname = 'public' and p.proname like 'pro\_%') loop
+    where n.nspname = 'carbu' or (n.nspname = 'public' and (p.proname like 'pro\_%' or p.proname like 'fx\_%')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.nspname = 'public' then
       execute format('grant execute on function %s to authenticated', f.sig);
-      if f.proname = 'pro_voir_invitation' then execute format('grant execute on function %s to anon', f.sig); end if;
+      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire') then execute format('grant execute on function %s to anon', f.sig); end if;
     end if;
   end loop;
 end $$;

@@ -15,6 +15,7 @@
   --color-trait: #cfd6e1;
   --color-gain: #0a6b40;
   --color-perte: #b3261e;
+  --color-orange: #b45309;
 }
 
 @layer base {
@@ -23,4 +24,12 @@
   button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-signal); outline-offset: 2px; box-shadow: 0 0 0 2px var(--color-asphalte); }
   input, select { font-size: 16px; } /* évite le zoom automatique sur iPhone */
+}
+
+/* Rapport du mois de l'Espace Pro : seul sur la page à l'impression. */
+.rapport { display: none; }
+@media print {
+  @page { margin: 15mm; }
+  body:has(> .rapport) > :not(.rapport) { display: none; }
+  .rapport { display: block; }
 }

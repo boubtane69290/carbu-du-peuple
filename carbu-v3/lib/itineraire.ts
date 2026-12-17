@@ -1,4 +1,5 @@
 // Itinéraire routier : service public de la Géoplateforme (IGN), sans clé. Serveur uniquement.
+import { cleTomTom } from "@/lib/monde";
 import { distanceKm, type Position } from "@/lib/stations";
 
 const URL_IGN = "https://data.geopf.fr/navigation/itineraire";
@@ -7,6 +8,8 @@ const PAS_KM = 0.1; // un point tous les 100 m suffit et accélère le calcul
 const CACHE_MAX = 100;
 
 export interface Itineraire {
+  source: "IGN" | "TomTom";
+  camion: boolean;
   points: Position[];
   cumul: number[]; // km depuis le départ, pour chaque point
   distanceKm: number;
@@ -17,7 +20,56 @@ export class ItineraireIntrouvable extends Error {}
 
 const cache = new Map<string, Itineraire>();
 
-export async function calculerItineraire(de: Position, vers: Position): Promise<Itineraire> {
+const garder = (cle: string, i: Itineraire) => {
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
+  cache.set(cle, i);
+  return i;
+};
+
+/** Ne garde qu'un point tous les 100 m et mesure la distance parcourue. */
+function alleger(brut: Position[]) {
+  const points: Position[] = [];
+  const cumul: number[] = [];
+  let total = 0;
+  brut.forEach((p, i) => {
+    if (i > 0) total += distanceKm(brut[i - 1], p);
+    if (i === 0 || i === brut.length - 1 || total - cumul[cumul.length - 1] >= PAS_KM) {
+      points.push(p);
+      cumul.push(total);
+    }
+  });
+  return { points, cumul, total };
+}
+
+/**
+ * France : IGN. Ailleurs, et pour les poids lourds : TomTom, si une clé est installée.
+ * `null` : l'itinéraire sort de France et aucune clé n'est installée.
+ */
+export async function calculerItineraire(de: Position, vers: Position, options: { camion?: boolean; france?: boolean } = {}): Promise<Itineraire | null> {
+  const { camion = false, france = true } = options;
+  const tomtom = cleTomTom();
+  if (tomtom && (camion || !france)) {
+    const cle = `T${camion}${[de.lng, de.lat, vers.lng, vers.lat].join(",")}`;
+    const connu = cache.get(cle);
+    if (connu) return connu;
+    const q = new URLSearchParams({ key: tomtom, routeType: "fastest", traffic: "false", travelMode: camion ? "truck" : "car", ...(camion ? { vehicleCommercial: "true" } : {}) });
+    const rep = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${de.lat},${de.lng}:${vers.lat},${vers.lng}/json?${q}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (rep.status === 400) throw new ItineraireIntrouvable();
+    if (rep.ok) {
+      const r = (await rep.json()).routes?.[0];
+      const brut = (r?.legs ?? []).flatMap((l: any) => l.points.map((p: any) => ({ lat: p.latitude, lng: p.longitude }))) as Position[];
+      if (brut.length < 2) throw new ItineraireIntrouvable();
+      const { points, cumul, total } = alleger(brut);
+      return garder(cle, { points, cumul, distanceKm: r.summary.lengthInMeters / 1000 || total, dureeMin: r.summary.travelTimeInSeconds / 60, source: "TomTom", camion });
+    }
+    console.error("[itineraire] TomTom", rep.status);
+    if (!france) throw new Error(`Itinéraire : HTTP ${rep.status}`);
+  }
+  if (!france) return null;
+
   const cle = [de.lng, de.lat, vers.lng, vers.lat].join(",");
   const connu = cache.get(cle);
   if (connu) return connu;
@@ -45,29 +97,8 @@ export async function calculerItineraire(de: Position, vers: Position): Promise<
   const brut = corps?.geometry?.coordinates as [number, number][] | undefined;
   if (!Array.isArray(brut) || brut.length < 2) throw new ItineraireIntrouvable();
 
-  const points: Position[] = [];
-  const cumul: number[] = [];
-  let total = 0;
-  let precedent: Position | null = null;
-  brut.forEach(([lng, lat], i) => {
-    const p = { lat, lng };
-    if (precedent) total += distanceKm(precedent, p);
-    precedent = p;
-    if (i === 0 || i === brut.length - 1 || total - cumul[cumul.length - 1] >= PAS_KM) {
-      points.push(p);
-      cumul.push(total);
-    }
-  });
-
-  const resultat = {
-    points,
-    cumul,
-    distanceKm: Number(corps.distance) || total,
-    dureeMin: Number(corps.duration) || 0,
-  };
-  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
-  cache.set(cle, resultat);
-  return resultat;
+  const { points, cumul, total } = alleger(brut.map(([lng, lat]) => ({ lat, lng })));
+  return garder(cle, { points, cumul, distanceKm: Number(corps.distance) || total, dureeMin: Number(corps.duration) || 0, source: "IGN", camion: false });
 }
 
 /**

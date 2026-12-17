@@ -1,5 +1,5 @@
 // Permet d'ouvrir l'application sans réseau. Les prix ne sont jamais mis en cache ici.
-const CACHE = "carbu-du-peuple-v3";
+const CACHE = "fullx-v9";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/particulier", "/pro"])).then(() => self.skipWaiting()));
@@ -8,7 +8,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((cles) => Promise.all(cles.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((cles) => Promise.all(cles.filter((k) => k !== CACHE && k !== "fullx-alerte").map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -36,4 +36,32 @@ self.addEventListener("fetch", (e) => {
       ? reseau().catch(async () => (await caches.match(e.request)) ?? (await caches.match("/")) ?? Response.error())
       : caches.match(e.request).then((r) => r ?? reseau()),
   );
+});
+
+// Alerte prix : le navigateur nous réveille de temps en temps, quand l'application est installée sur Android.
+self.addEventListener("periodicsync", (e) => {
+  if (e.tag === "alerte-prix") e.waitUntil(verifierAlerte());
+});
+
+async function verifierAlerte() {
+  const cache = await caches.open("fullx-alerte");
+  const a = await (await cache.match("/alerte.json"))?.json();
+  if (!a) return;
+  const rep = await fetch(`/api/stations?ids=${a.ids}`);
+  if (!rep.ok) return;
+  const { stations } = await rep.json();
+  const s = stations
+    .filter((x) => x.prix[a.carburant]?.valeur <= a.seuil)
+    .sort((x, y) => x.prix[a.carburant].valeur - y.prix[a.carburant].valeur)[0];
+  const prix = s?.prix[a.carburant].valeur ?? null;
+  if (a.dernier === prix) return; // déjà annoncé
+  await cache.put("/alerte.json", Response.json({ ...a, dernier: prix }));
+  if (prix === null) return;
+  const texte = prix.toFixed(3).replace(".", a.langue === "en" || a.langue === "ar" ? "." : ",");
+  await self.registration.showNotification(a.titre, { body: `${texte} ${a.devise}/L, ${s.enseigne || s.adresse}`, icon: "/icons/icon-192.png", tag: "alerte-prix" });
+}
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.openWindow("/particulier"));
 });

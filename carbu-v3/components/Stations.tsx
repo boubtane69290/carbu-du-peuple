@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { t } from "@/lib/langue";
 import type { Brouillon } from "@/components/Carnet";
 import Recherche from "@/components/Recherche";
 import Trajet from "@/components/Trajet";
@@ -12,9 +13,12 @@ const MODES = [
 
 export default function Stations({ noterPlein }: { noterPlein: (b: Brouillon) => void }) {
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("autour");
+  useEffect(() => {
+    if (location.hash === "#trajet") setMode("trajet");
+  }, []);
   return (
     <>
-      <div role="group" aria-label="Type de recherche" className="flex bg-route px-4 pb-4">
+      <div role="group" aria-label={t("Type de recherche")} className="flex bg-route px-4 pb-4">
         {MODES.map((m) => (
           <button
             key={m.id}
@@ -23,7 +27,7 @@ export default function Stations({ noterPlein }: { noterPlein: (b: Brouillon) =>
             onClick={() => setMode(m.id)}
             className={`h-12 flex-1 border-b-4 text-lg text-white ${mode === m.id ? "border-signal font-extrabold" : "border-white/30"}`}
           >
-            {m.nom}
+            {t(m.nom)}
           </button>
         ))}
       </div>

@@ -1,9 +1,17 @@
-const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
-const un = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+import { langueCourante, locale, t } from "@/lib/langue";
 
-export const enEuros = (n: number) => euros.format(n);
-export const enDecimal = (n: number) => un.format(n);
-export const enKm = (n: number) => (n < 1 ? `${Math.round(n * 100) * 10} m` : `${un.format(n)} km`);
+export const enEuros = (n: number, devise = "EUR") =>
+  new Intl.NumberFormat(locale(), { style: "currency", currency: devise, currencyDisplay: "narrowSymbol" }).format(n);
+/** "€", "$", "MAD" : signe court de la monnaie. */
+export const symbole = (devise: string) =>
+  new Intl.NumberFormat(locale(), { style: "currency", currency: devise, currencyDisplay: "narrowSymbol" }).formatToParts(1).find((p) => p.type === "currency")?.value ?? devise;
+/** "1,950 €/L" */
+export const enPrixUnitaire = (n: number, devise: string, unite: string) => `${prixLitre(n)} ${symbole(devise)}/${unite}`;
+export const enDecimal = (n: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(n);
+export const enKm = (n: number) =>
+  n < 1 ? t("{n} m", { n: Math.round(n * 100) * 10 }) : t("{n} km", { n: enDecimal(n) });
+const separateur = () => (langueCourante() === "en" || langueCourante() === "ar" ? "." : ",");
+export const prixLitre = (n: number) => n.toFixed(3).replace(".", separateur());
 
 /** "6,5" ou "6.5" -> 6.5 ; NaN si ce n'est pas un nombre. */
 export const lireNombre = (s: string) =>
@@ -11,18 +19,18 @@ export const lireNombre = (s: string) =>
 
 /** 1.649 -> ["1,64", "9"], comme sur le totem d'une station. */
 export function prixTotem(prix: number): [string, string] {
-  const s = prix.toFixed(3).replace(".", ",");
+  const s = prixLitre(prix);
   return [s.slice(0, -1), s.slice(-1)];
 }
 
 export function ilYA(iso: string | null): string {
-  if (!iso) return "date inconnue";
+  if (!iso) return t("date inconnue");
   const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
-  if (minutes < 60) return `il y a ${minutes} min`;
+  if (minutes < 60) return t("il y a {n} min", { n: minutes });
   const heures = Math.round(minutes / 60);
-  if (heures < 24) return `il y a ${heures} h`;
+  if (heures < 24) return t("il y a {n} h", { n: heures });
   const jours = Math.round(heures / 24);
-  return jours === 1 ? "hier" : `il y a ${jours} jours`;
+  return jours === 1 ? t("hier") : t("il y a {n} jours", { n: jours });
 }
 
 const PETITS_MOTS = /^(de|du|des|d|l|le|la|les|lès|sur|sous|en|et|aux?)$/;

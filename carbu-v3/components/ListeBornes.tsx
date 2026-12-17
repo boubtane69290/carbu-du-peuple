@@ -2,20 +2,21 @@ import Annonce, { annonceApres } from "@/components/Annonce";
 import { Fragment } from "react";
 import { Itineraire } from "@/components/CarteStation";
 import { enKm, ilYA, joliNom } from "@/lib/format";
+import { t } from "@/lib/langue";
 import type { Borne, ReponseBornes } from "@/lib/types";
 
-const vitesse = (kw: number) => (kw >= 150 ? "Très rapide" : kw >= 50 ? "Rapide" : kw >= 11 ? "Moyenne" : "Lente");
+const vitesse = (kw: number) => t(kw >= 150 ? "Très rapide" : kw >= 50 ? "Rapide" : kw >= 11 ? "Moyenne" : "Lente");
 
 export function ChoixPuissance({ valeur, changer, minimum = 0 }: { valeur: number; changer: (n: number) => void; minimum?: number }) {
   const options: [number, string][] = [
-    [0, "toutes"],
-    [22, "22 kW et plus"],
-    [50, "50 kW et plus"],
-    [150, "150 kW et plus"],
+    [0, t("toutes")],
+    [22, t("{n} kW et plus", { n: 22 })],
+    [50, t("{n} kW et plus", { n: 50 })],
+    [150, t("{n} kW et plus", { n: 150 })],
   ];
   return (
     <label className="flex items-center gap-2">
-      Puissance
+      {t("Puissance")}
       <select
         value={Math.max(valeur, minimum)}
         onChange={(e) => changer(Number(e.currentTarget.value))}
@@ -32,21 +33,21 @@ export function ChoixPuissance({ valeur, changer, minimum = 0 }: { valeur: numbe
 }
 
 function Direct({ b }: { b: Borne }) {
-  if (!b.direct) return <p className="text-gris">Disponibilité non communiquée</p>;
+  if (!b.direct) return <p className="text-gris">{t("Disponibilité non communiquée")}</p>;
   const { libres, connus, enPanne, maj } = b.direct;
   return (
     <p>
       <strong className={`font-semibold ${libres > 0 ? "text-gain" : "text-perte"}`}>
-        {libres === 0 ? "Aucune place libre" : `${libres} ${libres > 1 ? "libres" : "libre"} sur ${connus}`}
+        {libres === 0 ? t("Aucune place libre") : t("{libres} sur {total} libres", { libres, total: connus })}
       </strong>
-      {enPanne > 0 && `, ${enPanne} en panne`}
-      <span className="block text-sm text-gris">Information {ilYA(maj)}</span>
+      {enPanne > 0 && t(", {n} en panne", { n: enPanne })}
+      <span className="block text-sm text-gris">{t("Information {quand}", { quand: ilYA(maj) })}</span>
     </p>
   );
 }
 
 function CarteBorne({ b, vers }: { b: Borne; vers?: { lat: number; lng: number } }) {
-  const tarif = b.gratuit ? "Gratuit" : (b.tarif ?? "Tarif à vérifier sur la borne");
+  const tarif = b.gratuit ? t("Gratuit") : (b.tarif ?? t("Tarif à vérifier sur la borne"));
   return (
     <article className="space-y-3 rounded-lg border border-trait bg-white p-4">
       <div className="flex items-start justify-between gap-3">
@@ -54,25 +55,25 @@ function CarteBorne({ b, vers }: { b: Borne; vers?: { lat: number; lng: number }
           <span className="text-[2.6rem] tabular-nums">{b.puissance || "?"}</span> <span className="text-base font-semibold">kW</span>
           <span className="mt-1.5 block text-base font-semibold">{vitesse(b.puissance)}</span>
         </p>
-        <p className="text-right leading-tight">
+        <p className="text-end leading-tight">
           <span className="block text-xl font-semibold whitespace-nowrap">
-            {b.kmTrajet === undefined ? enKm(b.distanceKm) : `au km ${b.kmTrajet}`}
+            {b.kmTrajet === undefined ? enKm(b.distanceKm) : t("au km {n}", { n: b.kmTrajet })}
           </span>
-          {b.kmTrajet !== undefined && <span className="text-sm text-gris">à {enKm(b.distanceKm)} de la route</span>}
+          {b.kmTrajet !== undefined && <span className="text-sm text-gris">{t("à {km} de la route", { km: enKm(b.distanceKm) })}</span>}
         </p>
       </div>
       <Direct b={b} />
       <div>
-        <h3 className="text-xl leading-snug font-semibold">{joliNom(b.nom) || "Borne de recharge"}</h3>
+        <h3 className="text-xl leading-snug font-semibold">{joliNom(b.nom) || t("Borne de recharge")}</h3>
         {b.adresse && <p>{joliNom(b.adresse)}</p>}
         <p className="text-gris">
-          {b.nombre} {b.nombre > 1 ? "points de charge" : "point de charge"}
-          {b.prises.length > 0 && `, ${b.prises.join(", ")}`}
+          {b.nombre > 1 ? t("{n} points de charge", { n: b.nombre }) : t("1 point de charge")}
+          {b.prises.length > 0 && `, ${b.prises.map((p) => t(p)).join(", ")}`}
         </p>
         <p className="break-words">{tarif}</p>
         {(b.carteBancaire || /réservé/i.test(b.acces)) && (
           <p className="text-sm text-gris">
-            {[b.carteBancaire && "Carte bancaire acceptée", /réservé/i.test(b.acces) && "Accès réservé"].filter(Boolean).join(", ")}
+            {[b.carteBancaire && t("Carte bancaire acceptée"), /réservé/i.test(b.acces) && t("Accès réservé")].filter(Boolean).join(", ")}
           </p>
         )}
       </div>
@@ -86,7 +87,7 @@ export default function ListeBornes({ r, vers }: { r: ReponseBornes; vers?: { la
     <>
       {r.total > r.bornes.length && (
         <p className="px-1 text-gris">
-          {r.total} stations de recharge trouvées. Voici les {r.bornes.length} {r.trajet ? "plus puissantes" : "plus proches"}.
+          {t(r.trajet ? "{total} stations de recharge trouvées. Voici les {n} plus puissantes." : "{total} stations de recharge trouvées. Voici les {n} plus proches.", { total: r.total, n: r.bornes.length })}
         </p>
       )}
       <ul className="space-y-3">
@@ -105,8 +106,7 @@ export default function ListeBornes({ r, vers }: { r: ReponseBornes; vers?: { la
       </ul>
       {r.bornes.length > 0 && (
         <p className="px-1 text-sm text-gris">
-          Base nationale des bornes (IRVE), transport.data.gouv.fr. Les opérateurs déclarent eux-mêmes ces informations : elles
-          peuvent être incomplètes. Le prix dépend souvent de votre carte ou de votre abonnement.
+          {t("Base nationale des bornes (IRVE), transport.data.gouv.fr. Les opérateurs déclarent eux-mêmes ces informations : elles peuvent être incomplètes. Le prix dépend souvent de votre carte ou de votre abonnement.")}
         </p>
       )}
     </>

@@ -38,7 +38,7 @@ function Invitation({ m, structure }: { m: Membre; structure: string }) {
   if (m.inscrit) return null;
   if (!m.code) return <p>Invitation expirée. Retirez cette personne, puis invitez-la à nouveau.</p>;
   const lien = `${location.origin}/pro?invitation=${m.code}`;
-  const texte = `Bonjour ${m.nom}, ${structure} vous invite sur Carbu du Peuple. Ouvrez ce lien pour créer votre compte (valable 7 jours) : ${lien}`;
+  const texte = `Bonjour ${m.nom}, ${structure} vous invite sur FULLX. Ouvrez ce lien pour créer votre compte (valable 7 jours) : ${lien}`;
   return (
     <div className="space-y-2">
       <p>Invitation en attente. Envoyez ce lien seulement à cette personne :</p>
@@ -253,7 +253,7 @@ function FicheDepot({ d, t, faire, fermer }: PropsPro & { d?: Depot; fermer: () 
               onClick={async () => {
                 setInfo(null);
                 try {
-                  const { coords } = await demanderPosition("cherchez l'adresse", true);
+                  const { coords } = await demanderPosition("Vous pouvez aussi chercher l'adresse.", true);
                   setPoint({ lat: coords.latitude, lng: coords.longitude });
                 } catch (e) {
                   setInfo((e as Error).message);
@@ -271,7 +271,7 @@ function FicheDepot({ d, t, faire, fermer }: PropsPro & { d?: Depot; fermer: () 
               <li key={c.nom}>
                 <button
                   type="button"
-                  className="min-h-12 w-full px-3 py-2 text-left"
+                  className="min-h-12 w-full px-3 py-2 text-start"
                   onClick={() => {
                     setAdresse(c.nom);
                     setPoint(c);

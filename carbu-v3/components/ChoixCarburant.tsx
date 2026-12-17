@@ -1,3 +1,4 @@
+import { t } from "@/lib/langue";
 import type { Carburant } from "@/lib/types";
 
 /**
@@ -16,22 +17,31 @@ const OPTIONS: { id: Energie; nom: string; code: string; forme: "carre" | "rond"
   { id: "Electrique", nom: "Borne", code: "⚡", forme: "carre" },
 ];
 
-export const nomCarburant = (c: Energie) => OPTIONS.find((o) => o.id === c)?.nom ?? c;
+/** En Amérique, les pompes portent d'autres noms : ordinaire et super. */
+const AMERIQUE: Partial<Record<Energie, string>> = { SP95: "Ordinaire", SP98: "Super" };
+export const enAmerique = (pays: string) => pays === "CA" || pays === "MX" || pays === "US";
+
+export const nomCarburant = (c: Energie, pays = "FR") => t((enAmerique(pays) && AMERIQUE[c]) || (c === "Gazole" && enAmerique(pays) ? "Diesel" : null) || nomEurope(c));
+const nomEurope = (c: Energie) => (OPTIONS.find((o) => o.id === c)?.nom ?? c);
 
 export default function ChoixCarburant({
   groupe,
   valeur,
   changer,
+  poidsLourd,
+  pays = "FR",
 }: {
   groupe: string; // nom du groupe de boutons, unique sur la page
   valeur: Energie;
   changer: (c: Energie) => void;
+  poidsLourd: [boolean, (b: boolean) => void];
+  pays?: string;
 }) {
   return (
     <fieldset>
-      <legend className="sr-only">Votre carburant</legend>
-      <div className="grid grid-cols-7 gap-0.5">
-        {OPTIONS.map((o) => {
+      <legend className="sr-only">{t("Votre carburant")}</legend>
+      <div className={`grid gap-0.5 ${enAmerique(pays) ? "grid-cols-4" : "grid-cols-7"}`}>
+        {OPTIONS.filter((o) => !enAmerique(pays) || ["Gazole", "SP95", "SP98", "Electrique"].includes(o.id)).map((o) => {
           const choisi = o.id === valeur;
           const forme =
             o.forme === "rond" ? "rounded-full" : o.forme === "losange" ? "rotate-45 scale-[.8]" : "";
@@ -60,18 +70,24 @@ export default function ChoixCarburant({
                       <path d="M13.5 2 5 13.5h5.5L9.5 22 19 9.8h-6z" />
                     </svg>
                   ) : (
-                    o.code
+                    enAmerique(pays) ? ({ Gazole: "D", SP95: "87", SP98: "91+" } as Record<string, string>)[o.id] : o.code
                   )}
                 </span>
               </span>
               <span className={choisi ? "font-semibold" : ""}>
-                {o.nom}
-                {o.id === "Electrique" && <span className="sr-only"> électrique</span>}
+                {nomCarburant(o.id, pays)}
+                {o.id === "Electrique" && <span className="sr-only"> {t("électrique")}</span>}
               </span>
             </label>
           );
         })}
       </div>
+      {valeur !== "Electrique" && (
+        <label className="mt-2 flex min-h-11 items-center gap-3 text-white">
+          <input type="checkbox" className="size-6 accent-signal" checked={poidsLourd[0]} onChange={(e) => poidsLourd[1](e.currentTarget.checked)} />
+          {t("Poids lourd : stations avec piste adaptée")}
+        </label>
+      )}
     </fieldset>
   );
 }

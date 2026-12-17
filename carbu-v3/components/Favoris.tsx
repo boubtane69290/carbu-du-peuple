@@ -1,10 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import OuvertureStation from "@/components/Ouverture";
+import { AvisStation } from "@/components/Signaler";
+import ActionsStation from "@/components/ActionsStation";
+import Alerte from "@/components/Alerte";
 import type { Brouillon } from "@/components/Carnet";
 import { Etoile, Itineraire, NomStation, Totem } from "@/components/CarteStation";
 import { nomCarburant } from "@/components/ChoixCarburant";
 import { ilYA, joliNom } from "@/lib/format";
+import { t } from "@/lib/langue";
+import { deviseDe, paysDeId } from "@/lib/pays";
+import { useChargerAvis } from "@/lib/signalements";
 import { useStocke } from "@/lib/stockage";
 import type { Carburant, ReponseFavoris } from "@/lib/types";
 
@@ -17,6 +24,7 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
   const [erreur, setErreur] = useState(false);
   const [essai, setEssai] = useState(0);
   const cle = favoris.join(",");
+  useChargerAvis(favoris);
 
   useEffect(() => {
     if (!cle) return;
@@ -38,10 +46,10 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
   if (favoris.length === 0) {
     return (
       <section className="px-4 py-6">
-        <h2 className="text-xl font-extrabold">Vos stations favorites</h2>
-        <p className="mt-1">Touchez l'étoile d'une station pour retrouver son prix ici, sans refaire de recherche.</p>
+        <h2 className="text-xl font-extrabold">{t("Vos stations favorites")}</h2>
+        <p className="mt-1">{t("Touchez l'étoile d'une station pour retrouver son prix ici, sans refaire de recherche.")}</p>
         <button type="button" onClick={chercher} className="mt-4 h-12 w-full rounded-lg bg-route font-semibold text-white">
-          Chercher une station
+          {t("Chercher une station")}
         </button>
       </section>
     );
@@ -54,16 +62,17 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
 
   return (
     <section className="space-y-3 px-3 py-4">
-      <h2 className="px-1 text-xl font-extrabold">{nomCarburant(carburant)} dans vos favoris</h2>
-      {!donnees && !erreur && <p role="status" className="py-6 text-center text-lg">Recherche des prix…</p>}
+      <h2 className="px-1 text-xl font-extrabold">{t("{carburant} dans vos favoris", { carburant: nomCarburant(carburant) })}</h2>
+      {!donnees && !erreur && <p role="status" className="py-6 text-center text-lg">{t("Recherche des prix…")}</p>}
       {erreur && (
-        <div role="alert" className="rounded-lg border-l-8 border-perte bg-white p-4">
-          <p>Les prix n'ont pas pu être chargés. Vérifiez votre réseau.</p>
+        <div role="alert" className="rounded-lg border-s-8 border-perte bg-white p-4">
+          <p>{t("Les prix n'ont pas pu être chargés. Vérifiez votre réseau.")}</p>
           <button type="button" onClick={() => setEssai(essai + 1)} className="mt-2 h-11 font-semibold text-route underline underline-offset-4">
-            Réessayer
+            {t("Réessayer")}
           </button>
         </div>
       )}
+      <Alerte favoris={favoris} carburant={carburant} />
       <ul className="space-y-3">
         {stations.map((s) => {
           const p = s.prix[carburant];
@@ -72,27 +81,33 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
               <div className="flex items-start justify-between gap-2">
                 {p ? (
                   <div>
-                    <Totem prix={p.valeur} />
-                    <p className="mt-1.5 text-sm text-gris">Prix mis à jour {ilYA(p.maj)}</p>
+                    <Totem prix={p.valeur} devise={deviseDe(paysDeId(s.id))} />
+                    <p className="mt-1.5 text-sm text-gris">{p.maj ? t("Prix mis à jour {quand}", { quand: ilYA(p.maj) }) : t("Prix officiel en vigueur")}</p>
                   </div>
                 ) : (
-                  <p className="font-semibold">Pas de {nomCarburant(carburant)} en ce moment</p>
+                  <div>
+                    <p className="font-semibold text-perte">{t("Pas de {carburant} en ce moment", { carburant: nomCarburant(carburant, paysDeId(s.id)) })}</p>
+                    {s.ruptures?.[carburant] && <p className="text-sm text-gris">{t("En rupture, déclaré {quand}", { quand: ilYA(s.ruptures[carburant]!) })}</p>}
+                  </div>
                 )}
                 <Etoile active basculer={() => retirer(s.id)} />
               </div>
               <div>
                 <NomStation station={s} />
+                <OuvertureStation station={s} />
               </div>
+              <AvisStation id={s.id} carburant={carburant} pays={paysDeId(s.id)} />
               <Itineraire lat={s.lat} lng={s.lng} />
               {p && (
                 <button
                   type="button"
-                  onClick={() => noterPlein({ prix: p.valeur, lieu: [s.enseigne, joliNom(s.ville)].filter(Boolean).join(", ") })}
+                  onClick={() => noterPlein({ prix: p.valeur, devise: deviseDe(paysDeId(s.id)), lieu: [s.enseigne, joliNom(s.ville)].filter(Boolean).join(", ") })}
                   className="-my-1 h-11 w-full font-semibold text-route underline underline-offset-4"
                 >
-                  Noter un plein ici
+                  {t("Noter un plein ici")}
                 </button>
               )}
+              {p && <ActionsStation station={s} carburant={carburant} prix={p.valeur} />}
             </li>
           );
         })}
@@ -101,11 +116,11 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
         <div className="rounded-lg bg-white p-4">
           <p>
             {absentes.length === 1
-              ? "Une station favorite ne publie plus de prix. Elle est peut-être fermée."
-              : `${absentes.length} stations favorites ne publient plus de prix. Elles sont peut-être fermées.`}
+              ? t("Une station favorite ne publie plus de prix. Elle est peut-être fermée.")
+              : t("{n} stations favorites ne publient plus de prix. Elles sont peut-être fermées.", { n: absentes.length })}
           </p>
           <button type="button" onClick={() => setFavoris(favoris.filter((f) => !absentes.includes(f)))} className="mt-2 h-11 font-semibold text-route underline underline-offset-4">
-            Retirer des favoris
+            {t("Retirer des favoris")}
           </button>
         </div>
       )}

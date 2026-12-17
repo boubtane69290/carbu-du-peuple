@@ -15,6 +15,7 @@ const police = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(config.site),
   title: `${config.nom} : ${config.slogan.toLowerCase()}`,
   description:
     "Comparez les prix officiels du gazole, SP95, E10 et E85 autour de vous et voyez ce que vous gagnez vraiment, détour déduit.",

@@ -1,16 +1,26 @@
+import ActionsStation from "@/components/ActionsStation";
+import OuvertureStation from "@/components/Ouverture";
+import { AvisStation } from "@/components/Signaler";
+import { t } from "@/lib/langue";
 import { economieNette, type Vehicule } from "@/lib/economie";
-import { enEuros, enKm, ilYA, joliNom, prixTotem } from "@/lib/format";
-import type { StationResultat } from "@/lib/types";
+import { enEuros, enKm, ilYA, joliNom, prixTotem, symbole } from "@/lib/format";
+import { nomPays } from "@/components/ChoixPays";
+import { deviseDe, paysDeId } from "@/lib/pays";
+import { CARTES, SERVICES } from "@/lib/services";
+import type { Carburant, StationResultat } from "@/lib/types";
 
-export function Totem({ prix, grand = false }: { prix: number; grand?: boolean }) {
+/** L'Autriche et l'Allemagne ne permettent pas de relire une station précise plus tard. */
+const FAVORISABLES = ["FR", "ES", "IT", "CA", "MX"];
+
+export function Totem({ prix, grand = false, devise = "EUR" }: { prix: number; grand?: boolean; devise?: string }) {
   const [debut, millieme] = prixTotem(prix);
   return (
-    <p className={`leading-none font-extrabold tabular-nums ${grand ? "text-5xl" : "text-[2.6rem]"}`}>
-      <span className="sr-only">{debut + millieme} euro le litre</span>
+    <p dir="ltr" className={`w-fit leading-none font-extrabold tabular-nums ${grand ? "text-5xl" : "text-[2.6rem]"}`}>
+      <span className="sr-only">{t("{prix} le litre", { prix: `${debut}${millieme} ${symbole(devise)}` })}</span>
       <span aria-hidden="true">
         {debut}
-        <sup className="relative -top-[0.1em] ml-px align-top text-[0.5em] leading-none">{millieme}</sup>
-        <span className="ml-1 text-base font-semibold">€/L</span>
+        <sup className="relative -top-[0.1em] ms-px align-top text-[0.5em] leading-none">{millieme}</sup>
+        <span className="ms-1 text-base font-semibold">{symbole(devise)}/L</span>
       </span>
     </p>
   );
@@ -22,8 +32,8 @@ export function Etoile({ active, basculer }: { active: boolean; basculer: () => 
       type="button"
       onClick={basculer}
       aria-pressed={active}
-      aria-label={active ? "Retirer des favoris" : "Ajouter aux favoris"}
-      className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center"
+      aria-label={active ? t("Retirer des favoris") : t("Ajouter aux favoris")}
+      className="-mt-2 -me-2 grid size-11 shrink-0 place-items-center"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" className={`size-7 stroke-asphalte ${active ? "fill-signal" : "fill-white"}`} strokeWidth="1.6" strokeLinejoin="round">
         <path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" />
@@ -37,7 +47,7 @@ export function NomStation({ station }: { station: Pick<StationResultat, "enseig
   const adresse = joliNom(station.adresse);
   return (
     <>
-      <h3 className="text-xl leading-snug font-semibold">{station.enseigne || adresse || "Station-service"}</h3>
+      <h3 className="text-xl leading-snug font-semibold">{station.enseigne || adresse || t("Station-service")}</h3>
       {station.enseigne && adresse && <p>{adresse}</p>}
       <p>
         {station.cp} {joliNom(station.ville)}
@@ -67,19 +77,19 @@ export function Itineraire({ lat, lng, vers }: { lat: number; lng: number; vers?
 
 function Economie({ station, reference, vehicule }: { station: StationResultat; reference: StationResultat; vehicule: Vehicule }) {
   if (station.id === reference.id) {
-    return <p className="text-gris">La plus proche de vous. Les économies sont calculées par rapport à elle.</p>;
+    return <p className="text-gris">{t("La plus proche de vous. Les économies sont calculées par rapport à elle.")}</p>;
   }
+  const devise = deviseDe(paysDeId(station.id));
   const { net, detourKm, coutDetour } = economieNette(station, reference, vehicule);
   const detail =
-    detourKm >= 0.1 ? `Détour de ${enKm(detourKm)} déduit (${enEuros(coutDetour)})` : "Aucun détour";
+    detourKm >= 0.1 ? t("Détour de {km} déduit ({cout})", { km: enKm(detourKm), cout: enEuros(coutDetour, devise) }) : t("Aucun détour");
   return (
     <p>
       {Math.abs(net) < 0.005 ? (
-        <strong className="font-semibold">Ni gain ni perte sur un plein</strong>
+        <strong className="font-semibold">{t("Ni gain ni perte sur un plein")}</strong>
       ) : (
         <strong className={`text-lg font-extrabold ${net > 0 ? "text-gain" : "text-perte"}`}>
-          {net > 0 ? "Vous gagnez " : "Vous perdez "}
-          {enEuros(Math.abs(net))}
+          {t(net > 0 ? "Vous gagnez {montant}" : "Vous perdez {montant}", { montant: enEuros(Math.abs(net), devise) })}
         </strong>
       )}
       <span className="block text-[0.95rem] text-gris">{detail}</span>
@@ -89,6 +99,7 @@ function Economie({ station, reference, vehicule }: { station: StationResultat; 
 
 export default function CarteStation({
   station,
+  carburant,
   reference = null,
   vehicule,
   meilleure = false,
@@ -96,8 +107,10 @@ export default function CarteStation({
   favori,
   basculerFavori,
   noterPlein,
+  poidsLourd = false,
 }: {
   station: StationResultat;
+  carburant: Carburant;
   /** Station la plus proche, ou null quand le calculateur d'économie est replié. */
   reference?: StationResultat | null;
   vehicule?: Vehicule;
@@ -107,47 +120,56 @@ export default function CarteStation({
   favori: boolean;
   basculerFavori: () => void;
   noterPlein: () => void;
+  poidsLourd?: boolean;
 }) {
+  const pays = paysDeId(station.id);
+  const details = [
+    pays !== "FR" && nomPays(pays),
+    station.autoroute && (trajet ? t("Sur autoroute, vérifiez le sens") : t("Sur autoroute")),
+    station.poidsLourds && t("Piste poids lourds"),
+    poidsLourd && pays !== "FR" && t("Accès poids lourd à vérifier"),
+  ].filter(Boolean).join(", ");
   return (
     <article className={`overflow-hidden bg-white ${meilleure ? "rounded-xl border-4 border-signal" : "rounded-lg border border-trait"}`}>
       {meilleure && (
-        <p className="bg-signal px-4 pt-0.5 pb-1.5 font-semibold">Le meilleur choix, détour compris</p>
+        <p className="bg-signal px-4 pt-0.5 pb-1.5 font-semibold">{t("Le meilleur choix, détour compris")}</p>
       )}
       <div className="space-y-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <Totem prix={station.prix} grand={meilleure} />
-            <p className="mt-1.5 text-sm text-gris">Prix mis à jour {ilYA(station.maj)}</p>
+            <Totem prix={station.prix} grand={meilleure} devise={deviseDe(pays)} />
+            <p className="mt-1.5 text-sm text-gris">{station.maj ? t("Prix mis à jour {quand}", { quand: ilYA(station.maj) }) : t("Prix officiel en vigueur")}</p>
           </div>
           <div className="flex items-start gap-1">
             {trajet ? (
-              <p className="pt-0.5 text-right leading-tight">
-                <span className="block text-xl font-semibold whitespace-nowrap">au km {trajet.km}</span>
+              <p className="pt-0.5 text-end leading-tight">
+                <span className="block text-xl font-semibold whitespace-nowrap">{t("au km {n}", { n: trajet.km })}</span>
                 <span className="text-sm text-gris">
-                  {station.distanceKm < 0.1 ? "au bord de la route" : `à ${enKm(station.distanceKm)} de la route`}
+                  {station.distanceKm < 0.1 ? t("au bord de la route") : t("à {km} de la route", { km: enKm(station.distanceKm) })}
                 </span>
               </p>
             ) : (
               <p className="pt-0.5 text-xl font-semibold whitespace-nowrap">{enKm(station.distanceKm)}</p>
             )}
-            <Etoile active={favori} basculer={basculerFavori} />
+            {FAVORISABLES.includes(pays) && <Etoile active={favori} basculer={basculerFavori} />}
           </div>
         </div>
 
         <div>
           <NomStation station={station} />
-          {(station.autoroute || station.automate24h) && (
-            <p className="text-sm text-gris">
-              {[station.autoroute && (trajet ? "Sur autoroute, vérifiez le sens" : "Sur autoroute"), station.automate24h && "Automate 24h/24"].filter(Boolean).join(", ")}
-            </p>
-          )}
+          <OuvertureStation station={station} />
+          {details && <p className="text-sm text-gris">{details}</p>}
+          {!!station.services?.length && <p className="text-sm text-gris">{t("Services :")} {station.services.map((s) => t(SERVICES[s][0])).join(", ")}</p>}
+          {!!station.cartes?.length && <p className="text-sm text-gris">{t("Accepte :")} {station.cartes.map((c) => t(CARTES[c][0])).join(", ")}</p>}
         </div>
+        <AvisStation id={station.id} carburant={carburant} pays={pays} />
 
         {reference && vehicule && <Economie station={station} reference={reference} vehicule={vehicule} />}
         <Itineraire lat={station.lat} lng={station.lng} vers={trajet?.vers} />
         <button type="button" onClick={noterPlein} className="-my-1 h-11 w-full font-semibold text-route underline underline-offset-4">
-          Noter un plein ici
+          {t("Noter un plein ici")}
         </button>
+        <ActionsStation station={station} carburant={carburant} prix={station.prix} />
       </div>
     </article>
   );

@@ -1,6 +1,6 @@
 {
-  "name": "carbu-du-peuple",
-  "version": "3.0.0",
+  "name": "fullx",
+  "version": "9.0.0",
   "private": true,
   "engines": { "node": ">=20.9.0" },
   "scripts": {

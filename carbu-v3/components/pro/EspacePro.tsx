@@ -7,10 +7,12 @@ import Flotte from "@/components/pro/Flotte";
 import Gestion from "@/components/pro/Gestion";
 import MaJournee from "@/components/pro/MaJournee";
 import Presentation from "@/components/pro/Presentation";
+import ProSavingsCalculator from "@/components/pro/ProSavingsCalculator";
 import Suivi, { urgence } from "@/components/pro/Suivi";
 import Tickets from "@/components/pro/Tickets";
 import { Bouton } from "@/components/pro/ui";
 import { base, deconnecter, type Droit, ErreurPro, estConnecte, lireLienEmail, proConfigure, type PropsPro, type Tableau } from "@/lib/pro";
+import { enFrancais } from "@/lib/langue";
 import { useStocke } from "@/lib/stockage";
 
 type Ecran = "chargement" | "connexion" | "motdepasse" | "creation" | "choix" | "tableau";
@@ -24,12 +26,14 @@ const codeInvitation = () => new URLSearchParams(location.search).get("invitatio
 const oublierInvitation = () => history.replaceState(null, "", location.pathname);
 
 export default function EspacePro() {
+  useState(() => typeof document !== "undefined" && enFrancais()); // écran en français seulement
   const [ecran, setEcran] = useState<Ecran>("chargement");
   const [espaces, setEspaces] = useState<Espace[]>([]);
   const [espace, setEspace] = useStocke<string>("pro-espace", "");
   const [t, setT] = useState<Tableau | null>(null);
   const [onglet, setOnglet] = useState<Onglet>("journee");
   const [invitation, setInvitation] = useState<{ structure: string; nom: string } | null>(null);
+  const [essai, setEssai] = useState(0);
   const [info, setInfo] = useState<{ texte: string; erreur: boolean } | null>(null);
 
   const echec = useCallback((e: unknown) => {
@@ -175,7 +179,7 @@ export default function EspacePro() {
         <h1 className="text-2xl leading-tight font-extrabold">{t && ecran === "tableau" ? t.structure.nom : "Espace Pro, Flottes & Locations"}</h1>
       </header>
 
-      <div role={info?.erreur ? "alert" : "status"} className={info ? `flex items-start gap-3 border-b border-trait border-l-8 bg-white px-4 py-3 ${info.erreur ? "border-l-perte" : "border-l-gain"}` : ""}>
+      <div role={info?.erreur ? "alert" : "status"} className={info ? `flex items-start gap-3 border-b border-trait border-s-8 bg-white px-4 py-3 ${info.erreur ? "border-s-perte" : "border-s-gain"}` : ""}>
         {info && (
           <>
             <p className="flex-1 pt-2">{info.texte}</p>
@@ -189,14 +193,27 @@ export default function EspacePro() {
       <main className="px-4 py-5">
         {ecran === "chargement" && <p role="status" className="py-8 text-center text-lg">Un instant…</p>}
         {ecran === "connexion" && (
+          <div id="compte">
           <Connexion
-            key={invitation?.structure}
+            key={`${invitation?.structure}${essai}`}
+            creer={essai > 0}
             invitation={invitation}
             suite={() => {
               setInfo(null);
               demarrer(espace);
             }}
           />
+          </div>
+        )}
+        {ecran === "connexion" && !invitation && (
+          <div className="mt-10">
+            <ProSavingsCalculator
+              essayer={() => {
+                setEssai(essai + 1);
+                document.getElementById("compte")?.scrollIntoView({ block: "start" });
+              }}
+            />
+          </div>
         )}
         {ecran === "motdepasse" && (
           <NouveauMotDePasse

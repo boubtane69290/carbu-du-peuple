@@ -1,9 +1,14 @@
 // lib/stations.ts : flux officiel des prix des carburants (serveur uniquement)
 import JSZip from "jszip";
 import sax from "sax";
+import { plage, type Semaine } from "@/lib/horaires";
+import { codeService } from "@/lib/services";
 import { CARBURANTS, type Carburant, type Station } from "@/lib/types";
 
-const FLUX_URL = "https://donnees.roulez-eco.fr/opendata/instantane";
+// Ce fichier contient aussi les ruptures de carburant, que « instantane » n'a pas.
+const FLUX_URL = "https://donnees.roulez-eco.fr/opendata/instantane_ruptures";
+const FLUX_SECOURS = "https://donnees.roulez-eco.fr/opendata/instantane";
+const RUPTURE_RECENTE_JOURS = 60; // beaucoup de ruptures « temporaires » durent depuis des années : le carburant n'est plus vendu
 const DUREE_CACHE_MS = 10 * 60 * 1000;
 const DELAI_APRES_ECHEC_MS = 60 * 1000; // évite de marteler l'État s'il est en panne
 const TIMEOUT_MS = 20_000;
@@ -45,6 +50,10 @@ function estCarburant(nom: string): nom is Carburant {
   return (CARBURANTS as readonly string[]).includes(nom);
 }
 
+/** "AAAA-MM-JJ HH:mm:ss" (Paris) d'il y a n jours. */
+const ilYaJours = (maintenant: string, n: number) =>
+  new Date(Date.parse(maintenant.replace(" ", "T") + "Z") - n * 86_400_000).toISOString().slice(0, 19).replace("T", " ");
+
 /** Vrai si la période (rupture ou fermeture) couvre l'instant présent. */
 function enCours(a: Record<string, string>, maintenant: string): boolean {
   const debut = (a.debut ?? "").replace("T", " ");
@@ -58,7 +67,10 @@ export function parserXml(xml: string, maintenant = heureParis(Date.now())): Sta
 
   let station: Station | null = null;
   let fermee = false;
-  let ruptures = new Set<string>();
+  let ruptures = new Map<string, string | null>(); // début si la rupture est récente et temporaire, sinon null
+  const recente = ilYaJours(maintenant, RUPTURE_RECENTE_JOURS);
+  let semaine: Semaine = [];
+  let jour = -1;
   let texte = "";
 
   parser.onopentag = (noeud) => {
@@ -79,17 +91,28 @@ export function parserXml(xml: string, maintenant = heureParis(Date.now())): Sta
         prix: {},
       };
       fermee = false;
-      ruptures = new Set();
+      ruptures = new Map();
+      semaine = [null, null, null, null, null, null, null];
+      jour = -1;
       return;
     }
     if (!station) return;
 
     if (noeud.name === "horaires") {
       station.automate24h = a["automate-24-24"] === "1";
+    } else if (noeud.name === "jour") {
+      jour = Number(a.id) - 1;
+      if (a.ferme === "1" && jour in semaine) semaine[jour] = [];
+    } else if (noeud.name === "horaire") {
+      const p = plage(a.ouverture, a.fermeture);
+      if (p && jour in semaine) semaine[jour] = [...(semaine[jour] ?? []), p];
     } else if (noeud.name === "fermeture") {
       fermee ||= enCours(a, maintenant);
     } else if (noeud.name === "rupture") {
-      if (enCours(a, maintenant)) ruptures.add(a.nom || a.fuel || "");
+      if (enCours(a, maintenant)) {
+        const debut = (a.debut ?? "").replace("T", " ");
+        ruptures.set(a.nom || a.fuel || "", /^temporaire/i.test(a.type ?? "") && debut >= recente ? debut : null);
+      }
     } else if (noeud.name === "prix" && estCarburant(a.nom ?? "")) {
       let valeur = Number(a.valeur);
       if (valeur > 100) valeur /= 1000; // ancien format : millièmes d'euro
@@ -109,16 +132,27 @@ export function parserXml(xml: string, maintenant = heureParis(Date.now())): Sta
   parser.onclosetag = (nom) => {
     if (!station) return;
     if (nom === "adresse") station.adresse = texte.replace(/\s+/g, " ").trim();
+    else if (nom === "service") {
+      if (/poids lourds/i.test(texte)) station.poidsLourds = true;
+      const s = codeService(texte);
+      if (s && !station.services?.includes(s)) (station.services ??= []).push(s);
+    }
     else if (nom === "ville") station.ville = texte.replace(/\s+/g, " ").trim();
     else if (nom === "pdv") {
-      for (const r of ruptures) if (estCarburant(r)) delete station.prix[r];
+      for (const [r, debut] of ruptures) {
+        if (!estCarburant(r)) continue;
+        delete station.prix[r];
+        if (debut) (station.ruptures ??= {})[r] = debut;
+      }
+      // Seuls les jours vraiment renseignés comptent : une semaine de « fermé » partout est un oubli.
+      if (semaine.some((j) => j?.length)) station.horaires = semaine;
       const positionValide =
         Number.isFinite(station.lat) &&
         Number.isFinite(station.lng) &&
         Math.abs(station.lat) <= 90 &&
         Math.abs(station.lng) <= 180 &&
         (station.lat !== 0 || station.lng !== 0);
-      if (!fermee && positionValide && Object.keys(station.prix).length > 0) {
+      if (!fermee && positionValide && (Object.keys(station.prix).length > 0 || station.ruptures)) {
         stations.push(station);
       }
       station = null;
@@ -144,8 +178,9 @@ function decoder(octets: Uint8Array): string {
 
 /* ------------------------------ Téléchargement ---------------------------- */
 
-async function telecharger(): Promise<Station[]> {
-  const rep = await fetch(FLUX_URL, {
+/** Le fichier XML contenu dans l'archive de l'État. */
+async function lireArchive(url: string): Promise<string> {
+  const rep = await fetch(url, {
     cache: "no-store", // le cache est géré ci-dessous
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -159,8 +194,43 @@ async function telecharger(): Promise<Station[]> {
     (f) => !f.dir && f.name.toLowerCase().endsWith(".xml"),
   );
   if (!fichier) throw new Error("Flux carburants : aucun XML dans le ZIP");
+  return decoder(await fichier.async("uint8array"));
+}
 
-  const stations = parserXml(decoder(await fichier.async("uint8array")));
+export interface PrixJour {
+  id: string;
+  cp: string;
+  prix: Partial<Record<Carburant, number>>;
+}
+
+/** Lecture rapide des seuls prix : environ 10 fois moins de calcul que parserXml, pour lire 28 jours d'un coup. */
+export function parserPrix(xml: string): PrixJour[] {
+  const sortie: PrixJour[] = [];
+  for (const bloc of xml.split("<pdv ").slice(1)) {
+    const id = /\bid="([^"]+)"/.exec(bloc)?.[1];
+    if (!id) continue;
+    const prix: PrixJour["prix"] = {};
+    for (let i = bloc.indexOf("<prix "); i >= 0; i = bloc.indexOf("<prix ", i + 6)) {
+      const balise = bloc.slice(i, bloc.indexOf(">", i));
+      const nom = /\bnom="([^"]+)"/.exec(balise)?.[1] ?? "";
+      let v = Number(/\bvaleur="([^"]+)"/.exec(balise)?.[1]);
+      if (v > 100) v /= 1000;
+      if (estCarburant(nom) && v > 0.2 && v < 5) prix[nom] = v;
+    }
+    sortie.push({ id, cp: /\bcp="([^"]*)"/.exec(bloc)?.[1] ?? "", prix });
+  }
+  return sortie;
+}
+
+export async function telechargerPrix(url: string): Promise<PrixJour[]> {
+  const stations = parserPrix(await lireArchive(url));
+  if (stations.length < MIN_STATIONS) throw new Error(`Flux carburants : ${stations.length} stations seulement`);
+  return stations;
+}
+
+/** `maintenant` : instant auquel juger les ruptures et les fermetures, pour les fichiers des jours passés. */
+export async function telecharger(url = FLUX_URL, maintenant?: string): Promise<Station[]> {
+  const stations = parserXml(await lireArchive(url), maintenant);
   if (stations.length < MIN_STATIONS) {
     throw new Error(`Flux carburants : ${stations.length} stations seulement`);
   }
@@ -192,6 +262,10 @@ export async function getFlux(): Promise<Flux> {
   if (expire && !enPause) {
     // Un seul téléchargement, même si 100 requêtes arrivent en même temps.
     cache.enCours ??= telecharger()
+      .catch((e) => {
+        console.error("[stations] fichier des ruptures", e);
+        return telecharger(FLUX_SECOURS);
+      })
       .then((stations) => {
         cache.stations = stations;
         cache.recupereLe = Date.now();

@@ -5,6 +5,8 @@
 import { erreur, nombre, position } from "@/lib/api";
 import { ajouterDirect, lireZone, mesurerDepuis, parGroupes, regrouper, type Zone, zoneAutour } from "@/lib/bornes";
 import { calculerItineraire, ItineraireIntrouvable, mesureur } from "@/lib/itineraire";
+import { lieuxLeLong } from "@/lib/monde";
+import { paysAutour } from "@/lib/pays";
 import { localiserCp, type Position } from "@/lib/stations";
 import type { Borne, Centre, ReponseBornes } from "@/lib/types";
 
@@ -15,8 +17,16 @@ const INDISPONIBLE = "La base nationale des bornes ne répond pas. Réessayez da
 
 const publier = (liste: (Borne & { points: string[] })[]): Borne[] => liste.map(({ points: _, ...b }) => b);
 
-async function surTrajet(de: Position, vers: Position, ecart: number, puissance: number): Promise<ReponseBornes> {
-  const route = await calculerItineraire(de, vers);
+async function surTrajet(de: Position, vers: Position, ecart: number, puissance: number, france: boolean): Promise<ReponseBornes | null> {
+  const route = await calculerItineraire(de, vers, { france });
+  if (!route) return null;
+  if (!france) {
+    const lieux = await lieuxLeLong("borne", route, ecart);
+    return {
+      centre: null, rayonKm: ecart, puissance, total: 0, bornes: [], lieux,
+      trajet: { distanceKm: Math.round(route.distanceKm), dureeMin: Math.round(route.dureeMin) },
+    };
+  }
   // Des petites zones le long de la route, plutôt qu'un immense rectangle.
   const pas = Math.max(25, route.distanceKm / 30);
   const zones: Zone[] = [];
@@ -86,7 +96,10 @@ export async function GET(request: Request) {
       if (!de || !vers) return erreur("Indiquez un départ et une arrivée", 400);
       const ecart = nombre(params, "ecart") ?? 2;
       if (!(ecart >= 0.5 && ecart <= 10)) return erreur("Écart attendu : 0,5 à 10 km", 400);
-      return Response.json(await surTrajet(de, vers, ecart, Math.max(puissance, 50)), { headers: ENTETES });
+      const france = params.get("france") !== "0" && [de, vers].every((p) => paysAutour(p.lat, p.lng, 0).includes("FR"));
+      const trouve = await surTrajet(de, vers, ecart, Math.max(puissance, 50), france);
+      if (!trouve) return erreur("Le calcul de trajet hors de France n'est pas encore activé.", 501);
+      return Response.json(trouve, { headers: ENTETES });
     }
 
     const rayon = nombre(params, "rayon") ?? 5;
@@ -105,7 +118,7 @@ export async function GET(request: Request) {
     return Response.json(await autour(centre, rayon, puissance), { headers: ENTETES });
   } catch (e) {
     if (e instanceof ItineraireIntrouvable) {
-      return erreur("Aucune route trouvée entre ces deux lieux. Le calcul fonctionne en France seulement.", 404);
+      return erreur("Aucune route trouvée entre ces deux lieux.", 404);
     }
     console.error("[bornes]", e);
     return erreur(INDISPONIBLE, 503);

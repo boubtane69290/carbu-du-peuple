@@ -3,28 +3,41 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Carnet, { type Brouillon } from "@/components/Carnet";
+import { nomCarburant } from "@/components/ChoixCarburant";
 import Favoris from "@/components/Favoris";
+import MonAuto from "@/components/MonAuto";
 import Reglages from "@/components/Reglages";
 import Stations from "@/components/Stations";
+import Urgence from "@/components/Urgence";
 import config from "@/data/config.json";
+import { enPrix, useAlerte } from "@/lib/alerte";
+import { t, useLangue } from "@/lib/langue";
 
 const ONGLETS = [
   { id: "stations", nom: "Stations", trace: "M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 7h5v4H7zM15 12h2a1 1 0 0 1 1 1v4a1.5 1.5 0 0 0 3 0V9l-3-3" },
   { id: "favoris", nom: "Favoris", trace: "m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" },
   { id: "carnet", nom: "Carnet", trace: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M11.5 8H16M11.5 12H16" },
+  { id: "auto", nom: "Ma voiture", trace: "M3 17h18M5 17l1.5-5.5A2 2 0 0 1 8.4 10h7.2a2 2 0 0 1 1.9 1.5L19 17v3M5 17v3M8 14h.1M16 14h.1M14.5 3.5a2.5 2.5 0 0 0-3.2 3.2" },
   { id: "infos", nom: "Infos", trace: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.8v.2" },
 ] as const;
 
 type Onglet = (typeof ONGLETS)[number]["id"];
 
 export default function App() {
+  const [langue, setLangue] = useLangue();
   const [onglet, setOnglet] = useState<Onglet>("stations");
+  const alerte = useAlerte();
   const [brouillon, setBrouillon] = useState<Brouillon | null>(null);
 
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
+  }, []);
+
+  // Liens de l'accueil : /particulier#auto ouvre l'onglet, #trajet le mode trajet (voir Stations).
+  useEffect(() => {
+    if (location.hash === "#auto") setOnglet("auto");
   }, []);
 
   function aller(o: Onglet) {
@@ -42,11 +55,20 @@ export default function App() {
       <header className="bg-route px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-3 text-white">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl leading-tight font-extrabold tracking-tight">{config.nom}</h1>
-          <Link href="/" className="-my-2 flex h-11 items-center whitespace-nowrap underline underline-offset-4">Changer de mode</Link>
+          <div className="-my-2 flex items-center gap-4">
+            <Link href="/" className="flex h-11 items-center whitespace-nowrap underline underline-offset-4">{t("Accueil")}</Link>
+            <Urgence />
+          </div>
         </div>
       </header>
 
       <main>
+        {alerte && onglet === "stations" && (
+          <button type="button" onClick={() => aller("favoris")} className="w-full bg-signal px-4 py-3 text-start">
+            <strong className="font-extrabold">{t("Alerte prix : {carburant} à {prix}", { carburant: nomCarburant(alerte.carburant), prix: enPrix(alerte.prix, alerte.devise) })}</strong>
+            <span className="block">{alerte.nom}</span>
+          </button>
+        )}
         {/* La recherche reste montée : on retrouve sa liste en revenant dessus. */}
         <div hidden={onglet !== "stations"}>
           <Stations noterPlein={noterPlein} />
@@ -55,11 +77,12 @@ export default function App() {
         {onglet === "carnet" && (
           <Carnet brouillon={brouillon} oublierBrouillon={() => setBrouillon(null)} />
         )}
-        {onglet === "infos" && <Reglages />}
+        {onglet === "auto" && <MonAuto />}
+        {onglet === "infos" && <Reglages langue={langue} setLangue={setLangue} />}
       </main>
 
       <nav
-        aria-label="Navigation principale"
+        aria-label={t("Navigation principale")}
         className="fixed inset-x-0 bottom-0 z-10 border-t border-trait bg-white pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="mx-auto flex max-w-xl">
@@ -76,7 +99,7 @@ export default function App() {
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth={onglet === o.id ? 2.4 : 1.8} strokeLinejoin="round" strokeLinecap="round">
                   <path d={o.trace} />
                 </svg>
-                {o.nom}
+                {t(o.nom)}
               </button>
             </li>
           ))}

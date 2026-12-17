@@ -11,8 +11,8 @@ const verifier = (email: string, mdp: string | null) =>
       ? "Le mot de passe doit avoir au moins 8 caractères."
       : undefined;
 
-export default function Connexion({ invitation, suite }: { invitation: { structure: string; nom: string } | null; suite: () => void }) {
-  const [mode, setMode] = useState<"connexion" | "inscription" | "oubli">(invitation ? "inscription" : "connexion");
+export default function Connexion({ invitation, suite, creer = false }: { creer?: boolean; invitation: { structure: string; nom: string } | null; suite: () => void }) {
+  const [mode, setMode] = useState<"connexion" | "inscription" | "oubli">(invitation || creer ? "inscription" : "connexion");
   const [email, setEmail] = useState("");
   const [mdp, setMdp] = useState("");
   const [info, setInfo] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export default function Connexion({ invitation, suite }: { invitation: { structu
       <h2 className="text-2xl font-extrabold">
         {mode === "connexion" ? "Se connecter" : mode === "inscription" ? "Créer un compte" : "Mot de passe oublié"}
       </h2>
-      <p role="status" className={info ? "rounded-lg border-l-8 border-gain bg-brume p-4" : "sr-only"}>
+      <p role="status" className={info ? "rounded-lg border-s-8 border-gain bg-brume p-4" : "sr-only"}>
         {info}
       </p>
       <Formulaire envoyer={envoyer} bouton={mode === "connexion" ? "Se connecter" : mode === "inscription" ? "Créer mon compte" : "Recevoir un lien"}>

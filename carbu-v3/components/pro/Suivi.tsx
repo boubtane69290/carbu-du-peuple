@@ -35,7 +35,7 @@ export default function Suivi({ t, droit, faire }: PropsPro) {
       <Bloc titre="Problèmes signalés">
         {problemes.length === 0 && <p>Aucun problème en cours.</p>}
         {problemes.map((m) => (
-          <article key={m.id} className={`${carte} border-l-8 border-l-perte`}>
+          <article key={m.id} className={`${carte} border-s-8 border-s-perte`}>
             <p className="whitespace-pre-line">{m.texte}</p>
             <p className="text-sm text-gris">
               {[m.plaque, m.de, dateHeure(m.quand)].filter(Boolean).join(", ")}
@@ -81,7 +81,7 @@ export default function Suivi({ t, droit, faire }: PropsPro) {
         <Bloc titre="Entretien à prévoir">
           {entretiens.length === 0 && <p>Rien de prévu pour le moment.</p>}
           {entretiens.map(({ e, v, u }) => (
-            <article key={e.id} className={`${carte} ${u === 0 ? "border-l-8 border-l-perte" : u === 1 ? "border-l-8 border-l-signal" : ""}`}>
+            <article key={e.id} className={`${carte} ${u === 0 ? "border-s-8 border-s-perte" : u === 1 ? "border-s-8 border-s-signal" : ""}`}>
               <div>
                 <h3 className="text-lg font-semibold">{e.libelle}</h3>
                 <p>{v && nomVehicule(v)}</p>

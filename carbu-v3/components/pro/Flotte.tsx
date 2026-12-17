@@ -22,7 +22,7 @@ function Ligne({ v, t, faire }: { v: Vehicule } & PropsPro) {
   const tr = v.trajet;
   const etat = !tr ? "Disponible" : tr.pause ? `${tr.nom}, en pause` : tr.nom;
   return (
-    <li className={`${carte} ${tr?.demande ? "border-l-8 border-l-signal" : ""}`}>
+    <li className={`${carte} ${tr?.demande ? "border-s-8 border-s-signal" : ""}`}>
       <div>
         <h3 className="text-lg font-semibold">{nomVehicule(v)}</h3>
         <p className={tr ? "font-semibold" : "text-gain"}>{etat}</p>

@@ -1,5 +1,7 @@
 // Petits outils communs aux routes API (serveur uniquement).
 import type { Position } from "@/lib/stations";
+import type { Filtre } from "@/lib/recherche";
+import { CODES, estCarte, estService } from "@/lib/services";
 import { CARBURANTS, type Carburant } from "@/lib/types";
 
 export const AGE_MAX_JOURS = 30; // un prix plus ancien n'est plus crédible
@@ -20,6 +22,13 @@ export function nombre(params: URLSearchParams, cle: string): number | undefined
 export function lireCarburant(params: URLSearchParams): Carburant | undefined {
   const demande = (params.get("carburant") ?? "Gazole").toLowerCase();
   return CARBURANTS.find((c) => c.toLowerCase() === demande);
+}
+
+/** Critères cochés : service=lavage,douches&carte=dkv&ouvert=1. Une valeur inconnue est ignorée. */
+export function lireFiltre(params: URLSearchParams): Filtre {
+  const services = [...new Set((params.get("service") ?? "").split(",").filter(estService))].slice(0, CODES.length);
+  const carte = params.get("carte");
+  return { services, carte: estCarte(carte) ? carte : undefined, ouvert: params.get("ouvert") === "1" };
 }
 
 /** Lit "45.764,4.835" ; null si illisible. */

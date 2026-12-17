@@ -77,3 +77,58 @@ export function toutEffacer() {
   }
   prevenir();
 }
+
+// Les données que l'on peut emporter sur un autre appareil. La session de l'Espace Pro n'en fait jamais partie.
+type Forme = Record<string, "string" | "number">;
+const objet = (v: unknown, f: Forme) => typeof v === "object" && v !== null && Object.entries(f).every(([k, type]) => typeof (v as Record<string, unknown>)[k] === type);
+const liste = (f: Forme) => (v: unknown) => Array.isArray(v) && v.every((x) => objet(x, f));
+const EMPORTABLES: Record<string, (v: unknown) => boolean> = {
+  favoris: (v) => Array.isArray(v) && v.every((x) => typeof x === "string"),
+  pleins: liste({ id: "number", date: "string", litres: "number", prix: "number", lieu: "string" }),
+  depenses: liste({ id: "number", date: "string", type: "string", montant: "number", devise: "string" }),
+  rappels: liste({ id: "number", nom: "string" }),
+  auto: (v) => v === null || objet(v, { carrosserie: "string", moteur: "string", age: "string" }),
+  entretien: (v) => {
+    const postes = (v as { postes?: unknown } | null)?.postes;
+    return typeof postes === "object" && postes !== null && Object.values(postes).every((x) => typeof x === "object" && x !== null);
+  },
+  "conso-kwh": (v) => typeof v === "number", marque: (v) => typeof v === "string", modele: (v) => typeof v === "string",
+  garee: (v) => v === null || objet(v, { lat: "number", lng: "number", precision: "number", quand: "string", note: "string" }),
+  vehicule: (v) => objet(v, { reservoir: "number", conso: "number" }),
+  budget: (v) => typeof v === "number", carburant: (v) => typeof v === "string", rayon: (v) => typeof v === "number",
+  langue: (v) => typeof v === "string", pays: (v) => typeof v === "string", "poids-lourd": (v) => typeof v === "boolean", electrique: (v) => typeof v === "boolean",
+};
+
+export function exporterDonnees(): string {
+  const donnees: Record<string, unknown> = {};
+  for (const cle of Object.keys(EMPORTABLES)) {
+    const brut = lireBrut(cle);
+    if (brut !== null) donnees[cle] = JSON.parse(brut);
+  }
+  return JSON.stringify({ sauvegarde: 1, donnees }, null, 1);
+}
+
+/** Remplace les données par celles du fichier. Renvoie false, sans rien changer, si le fichier n'est pas valable. */
+export function importerDonnees(texte: string): boolean {
+  let donnees: Record<string, unknown>;
+  try {
+    const lu = JSON.parse(texte);
+    if (lu?.sauvegarde !== 1 || typeof lu.donnees !== "object" || lu.donnees === null) return false;
+    donnees = lu.donnees;
+  } catch {
+    return false;
+  }
+  const bonnes = Object.entries(EMPORTABLES).filter(([cle]) => cle in donnees);
+  if (bonnes.length === 0 || bonnes.some(([cle, valide]) => !valide(donnees[cle]))) return false;
+  for (const [cle] of bonnes) {
+    const brut = JSON.stringify(donnees[cle]);
+    memoire.set(cle, { brut, valeur: donnees[cle] });
+    try {
+      localStorage.setItem(PREFIXE + cle, brut);
+    } catch {
+      // stockage refusé : les données vivent le temps de la visite
+    }
+  }
+  prevenir();
+  return true;
+}

@@ -119,7 +119,7 @@ export function regrouper(lignes: Ligne[]): (Borne & { points: string[] })[] {
         nombre: 0,
         gratuit: l.gratuit === true,
         carteBancaire: l.paiement_cb === true,
-        tarif: texte(l.tarification).slice(0, 200) || null,
+        tarif: /\d/.test(texte(l.tarification)) ? texte(l.tarification).slice(0, 200) : null, // sans chiffre, ce n'est pas un prix
         acces: texte(l.condition_acces),
         horaires: texte(l.horaires).slice(0, 80),
         distanceKm: 0,
