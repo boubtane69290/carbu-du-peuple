@@ -1,0 +1,316 @@
+"use client";
+
+import { useState } from "react";
+import { type Alerte, alertes } from "@/lib/echeances";
+import { enListe, EtatDesLieux, manquePhotos, Papiers, type PhotosEtat } from "@/components/pro/Fichiers";
+import { useProjet } from "@/components/pro/Projets";
+import { Consignes, ControleRetour, DernierRetour, Regles, Resume } from "@/components/pro/Accueil";
+import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nomVehicule, RaisonHs, Texte } from "@/components/pro/ui";
+import { demanderPosition } from "@/lib/lieux";
+import { PANNES } from "@/lib/pro";
+import type { PropsPro, Reservation, Tableau, Vehicule } from "@/lib/pro";
+import { serveur as S, t as T } from "@/lib/langue";
+
+const SANS_POSITION = { p_lat: null, p_lng: null, p_precision: null };
+
+/** Position lue une seule fois, au moment de l'appui. */
+async function position() {
+  const { coords } = await demanderPosition(T("Vous pouvez aussi demander la clôture à votre responsable."), true);
+  return { p_lat: coords.latitude, p_lng: coords.longitude, p_precision: coords.accuracy };
+}
+
+/** Panne, choc, voyant… Toute l'équipe peut le signaler, et mettre le véhicule hors service. */
+function Probleme({ v, t, faire, fermer, horsService = false }: { v: Vehicule; t: Tableau; faire: PropsPro["faire"]; fermer: () => void; horsService?: boolean }) {
+  const [texte, setTexte] = useState("");
+  const [categorie, setCategorie] = useState("");
+  const [hs, setHs] = useState(horsService);
+  return (
+    <Formulaire
+      bouton={T("Envoyer")}
+      annuler={fermer}
+      envoyer={async () => {
+        if (!texte.trim()) return T("Décrivez le problème.");
+        if (await faire("message", { p_structure: t.structure.id, p_type: "probleme", p_a: null, p_vehicule: v.id, p_texte: texte, p_categorie: categorie, p_hs: hs }, hs ? T("Véhicule mis hors service. Toute l'équipe le voit.") : T("Problème signalé."))) fermer();
+      }}
+    >
+      <Choix nom={T("Où est le problème ? (facultatif)")} valeur={categorie} changer={setCategorie} vide={T("Choisir")} options={PANNES.map((x) => [x, T(x)])} />
+      <Texte nom={T("Que se passe-t-il ?")} aide={T("Par exemple : voyant moteur allumé, pneu crevé, choc à l'arrière")} maxLength={1000} valeur={texte} changer={setTexte} />
+      <label className="flex min-h-12 items-center gap-3 font-semibold">
+        <input type="checkbox" className="size-6 shrink-0 accent-asphalte" checked={hs} onChange={(e) => setHs(e.currentTarget.checked)} />
+        {T("Le véhicule ne peut plus rouler (hors service)")}
+      </label>
+      <p className="font-semibold">{T("En cas de danger, arrêtez-vous dans un endroit sûr avant d'écrire.")}</p>
+    </Formulaire>
+  );
+}
+
+function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
+  const trajet = v.trajet!;
+  const [action, setAction] = useState<"" | "deposer" | "domicile" | "demander" | "probleme" | "etape" | "papiers" | "photos">("");
+  const [km, setKm] = useState("");
+  const [texte, setTexte] = useState("");
+  const [photos, setPhotos] = useState<PhotosEtat>({});
+  const [propre, setPropre] = useState(false);
+  const [niveaux, setNiveaux] = useState<string[]>([]);
+  const projet = t.projets.find((x) => x.id === trajet.projet)?.nom;
+  const fermer = () => {
+    setAction("");
+    setTexte("");
+  };
+
+  return (
+    <article className={`${carte} border-s-8 ${trajet.pause ? "border-s-signal" : "border-s-gain"}`}>
+      <div>
+        <h3 className="text-xl font-semibold">{nomVehicule(v)}</h3>
+        <p>
+          {trajet.pause ? T("En pause. Vous restez responsable du véhicule.") : T("Vous êtes responsable de ce véhicule.")}
+        </p>
+        <p className="text-gris">{T("Pris {a}, à {b}{c}", { a: dateHeure(trajet.debut!), b: enKmPro(trajet.km!), c: (projet && T(", pour {a}", { a: projet })) || "" })}</p>
+        <Expire v={v} />
+        {trajet.demande && <p className="font-semibold">{T("Demande de clôture envoyée à votre responsable.")}</p>}
+        <Consignes v={v} />
+      </div>
+
+      {action === "" && (
+        <div className="space-y-2">
+          <Bouton onClick={() => setAction("deposer")}>{T("Déposer le véhicule")}</Bouton>
+          {t.moi.domicile && <Bouton style="clair" onClick={() => setAction("domicile")}>{T("Rentrer chez moi avec")}</Bouton>}
+          {v.etat !== "non" && !trajet.photos && <Bouton style="clair" onClick={() => setAction("photos")}>{T("Faire les photos du véhicule")}</Bouton>}
+          <div className="grid grid-cols-2 gap-2">
+            <Bouton style="clair" onClick={() => setAction("papiers")}>{T("Papiers du véhicule")}</Bouton>
+            <Bouton style="clair" onClick={() => setAction("probleme")}>{T("Signaler un problème")}</Bouton>
+            <Bouton style="clair" onClick={() => setAction("etape")}>{T("Noter une étape")}</Bouton>
+            <Bouton style="clair" onClick={() => faire("pause", { p_attribution: trajet.id, p_en_pause: !trajet.pause })}>
+              {trajet.pause ? T("Reprendre la tournée") : T("Faire une pause")}
+            </Bouton>
+          </div>
+        </div>
+      )}
+
+      {action === "papiers" && (
+        <div className="space-y-2">
+          <Papiers v={v} />
+          <Bouton style="clair" onClick={fermer}>{T("Fermer")}</Bouton>
+        </div>
+      )}
+
+      {action === "photos" && (
+        <Formulaire
+          bouton={T("Envoyer les photos")}
+          annuler={fermer}
+          envoyer={async () => {
+            if (Object.keys(photos).length === 0 || manquePhotos(v, photos)) return T("Prenez les photos du véhicule.");
+            if (await faire("photos_prise", { p_attribution: trajet.id, p_photos: enListe(photos) }, T("Photos enregistrées."))) {
+              setPhotos({});
+              fermer();
+            }
+          }}
+        >
+          <EtatDesLieux v={v} photos={photos} changer={setPhotos} />
+        </Formulaire>
+      )}
+
+      {action === "etape" && (
+        <Formulaire
+          bouton={T("Noter cette étape")}
+          annuler={fermer}
+          envoyer={async () => {
+            if (texte.trim().length < 2) return T("Décrivez l'étape.");
+            if (await faire("etape", { p_attribution: trajet.id, p_texte: texte }, T("Étape notée, avec l'heure."))) fermer();
+          }}
+        >
+          <Texte nom={T("Quelle étape ?")} list="etapes" aide={T("L'heure est ajoutée toute seule. Votre position n'est pas lue.")} maxLength={300} valeur={texte} changer={setTexte} />
+          <datalist id="etapes">
+            {[T("Arrivée chez le client"), T("Départ de chez le client"), T("Livraison faite"), T("Intervention terminée"), T("Prise en charge du patient")].map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
+        </Formulaire>
+      )}
+
+      {(action === "deposer" || action === "domicile") && (
+        <Formulaire
+          bouton={action === "deposer" ? T("Confirmer le dépôt") : T("Confirmer le retour au domicile")}
+          annuler={fermer}
+          envoyer={async () => {
+            const n = entier(km);
+            if (n === null) return T("Indiquez le kilométrage du compteur.");
+            if (manquePhotos(v, photos)) return T("Prenez les 5 photos du véhicule.");
+            const ici = action === "deposer" ? await position() : SANS_POSITION;
+            await faire("deposer", { p_attribution: trajet.id, p_km: n, ...ici, p_domicile: action === "domicile", p_photos: enListe(photos), p_propre: propre, p_niveaux: niveaux }, T("Véhicule déposé."));
+          }}
+        >
+          <Texte nom={T("Kilométrage du compteur")} aide={T("Dernier relevé : {a}", { a: enKmPro(v.km) })} inputMode="numeric" valeur={km} changer={setKm} />
+          {v.etat !== "non" && <EtatDesLieux v={v} photos={photos} changer={setPhotos} />}
+          <ControleRetour propre={propre} changerPropre={setPropre} niveaux={niveaux} changerNiveaux={setNiveaux} />
+          <p className="text-[0.95rem] text-gris">
+            {action === "deposer"
+              ? T("Votre position est lue une seule fois, pour vérifier que vous êtes au dépôt. Elle n'est pas enregistrée.")
+              : T("Votre position n'est pas lue.")}
+          </p>
+          {action === "deposer" && !trajet.demande && (
+            <Bouton style="clair" onClick={() => setAction("demander")}>{T("Je ne peux pas aller au dépôt")}</Bouton>
+          )}
+        </Formulaire>
+      )}
+
+      {action === "demander" && (
+        <Formulaire
+          bouton={T("Demander la clôture")}
+          annuler={fermer}
+          envoyer={async () => {
+            if (!texte.trim()) return T("Expliquez où se trouve le véhicule.");
+            if (await faire("demander_cloture", { p_attribution: trajet.id, p_motif: texte }, T("Demande envoyée."))) fermer();
+          }}
+        >
+          <Texte nom={T("Où est le véhicule, et pourquoi ?")} maxLength={300} valeur={texte} changer={setTexte} />
+        </Formulaire>
+      )}
+
+      {action === "probleme" && <Probleme v={v} t={t} faire={faire} fermer={fermer} />}
+    </article>
+  );
+}
+
+/** Contrôle technique ou assurance dépassés : à savoir avant de prendre la route. */
+function Expire({ v }: { v: Vehicule }) {
+  if (v.expire.length === 0) return null;
+  return <p className="mt-1 font-semibold text-perte">{T("Expiré : {a}. Prévenez votre responsable avant de rouler.", { a: v.expire.map(S).join(", ") })}</p>;
+}
+
+const creneau = (r: Reservation) => T("du {a} au {b}", { a: dateHeure(r.debut), b: dateHeure(r.fin) });
+
+function Libre({ v, t, faire }: { v: Vehicule; t: Tableau; faire: PropsPro["faire"] }) {
+  const [photos, setPhotos] = useState<PhotosEtat>({});
+  const [projet, champProjet, retenir] = useProjet(t);
+  const suivante = t.reservations.find((r) => r.vehicule === v.id);
+  const [ouvert, setOuvert] = useState(false);
+  const [hs, setHs] = useState(false);
+  const [km, setKm] = useState("");
+  return (
+    <li className={carte}>
+      <div>
+        <h3 className="text-lg font-semibold">{nomVehicule(v)}</h3>
+        <p className="text-gris">
+          {enKmPro(v.km)}, {S(v.carburant)}
+          {v.hauteur && T(", hauteur {a} m", { a: String(v.hauteur).replace(".", ",") })}
+        </p>
+        {v.lieu && <p className="text-gris">{T("Dernier endroit connu : {a}", { a: S(v.lieu) })}</p>}
+        {suivante && (
+          <p className={suivante.pour_moi ? "font-semibold text-gain" : "font-semibold"}>
+            {suivante.pour_moi ? T("Réservé pour vous") : suivante.nom ? T("Réservé pour {a}", { a: suivante.nom }) : T("Réservé")}, {creneau(suivante)}
+          </p>
+        )}
+        <Expire v={v} />
+        <DernierRetour v={v} />
+      </div>
+      {v.statut === "panne" || v.statut === "hors_service" ? (
+        <>
+          <p className="font-semibold text-perte">{v.statut === "panne" ? T("En panne. Ne le prenez pas.") : T("Hors service. Ne le prenez pas.")}</p>
+          <RaisonHs hs={v.hs} />
+        </>
+      ) : ouvert ? (
+        <Formulaire
+          bouton={T("Confirmer la prise")}
+          annuler={() => setOuvert(false)}
+          envoyer={async () => {
+            const n = entier(km);
+            if (n === null) return T("Indiquez le kilométrage du compteur.");
+            if (manquePhotos(v, photos)) return T("Prenez les 5 photos du véhicule.");
+            // Prendre un véhicule reste possible sans position.
+            const { p_lat, p_lng } = await position().catch(() => SANS_POSITION);
+            if (await faire("prendre", { p_vehicule: v.id, p_km: n, p_lat, p_lng, p_projet: projet, p_photos: enListe(photos) }, T("Véhicule pris. Bonne route."))) retenir();
+          }}
+        >
+          <Texte nom={T("Kilométrage du compteur")} aide={T("Dernier relevé : {a}", { a: enKmPro(v.km) })} inputMode="numeric" valeur={km} changer={setKm} />
+          <Regles texte={t.structure.regles} />
+          {champProjet}
+          {v.etat !== "non" && <EtatDesLieux v={v} photos={photos} changer={setPhotos} />}
+          <p className="text-[0.95rem] text-gris">{T("Votre position est lue une seule fois, pour noter le dépôt de départ. Elle n'est pas enregistrée.")}</p>
+        </Formulaire>
+      ) : (
+        <>
+          {!hs && <Bouton onClick={() => setOuvert(true)}>{T("Prendre ce véhicule")}</Bouton>}
+          {hs ? <Probleme v={v} t={t} faire={faire} fermer={() => setHs(false)} horsService /> : <Bouton style="clair" onClick={() => setHs(true)}>{T("Signaler hors service")}</Bouton>}
+        </>
+      )}
+    </li>
+  );
+}
+
+const COULEURS = ["border-s-perte", "border-s-perte", "border-s-signal", ""];
+const ETATS = ["Expiré ou dépassé", "Dans les 7 jours", "Bientôt", ""];
+
+/** Résumé affiché à l'ouverture : le plus urgent, et où aller pour le traiter. */
+function ATraiter({ liste, aller }: { liste: Alerte[]; aller: (o: Alerte["onglet"]) => void }) {
+  const [tout, setTout] = useState(false);
+  if (liste.length === 0) return null;
+  return (
+    <Bloc titre={T("À renouveler ou à traiter")}>
+      <ul className="space-y-2">
+        {liste.slice(0, tout ? undefined : 4).map((a, i) => (
+          <li key={i} className={`rounded-lg border border-trait border-s-8 bg-white px-4 py-2 ${COULEURS[a.niveau]}`}>
+            <p>
+              <strong className="font-semibold">{S(a.titre)}</strong>{a.qui && `, ${a.qui}`}
+            </p>
+            <p className={a.niveau < 2 ? "font-semibold text-perte" : "text-gris"}>{ETATS[a.niveau] && T(ETATS[a.niveau])}</p>
+            {a.onglet !== "journee" && (
+              <button type="button" onClick={() => aller(a.onglet)} className="h-11 font-semibold underline underline-offset-4">{T("Voir dans {a}", { a: a.onglet === "suivi" ? T("Suivi") : T("Gestion") })}</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {liste.length > 4 && !tout && <Bouton style="clair" onClick={() => setTout(true)}>{T("Voir les {a} points", { a: liste.length })}</Bouton>}
+    </Bloc>
+  );
+}
+
+export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"]) => void }) {
+  const { t, faire } = p;
+  const miens = t.vehicules.filter((v) => v.trajet?.membre === t.moi.id);
+  const libres = t.vehicules.filter((v) => !v.trajet);
+  const consignes = t.messages.filter((m) => m.pour_moi && !m.lu);
+
+  return (
+    <div className="space-y-7">
+      {p.droit("trajets") && t.vehicules.length > 0 && <Resume t={t} />}
+      {consignes.length > 0 && (
+        <Bloc titre={T("Messages pour vous")}>
+          {consignes.map((m) => (
+            <article key={m.id} className={`${carte} border-s-8 border-s-route`}>
+              <p className="whitespace-pre-line">{m.texte}</p>
+              <p className="text-sm text-gris">
+                {m.de}, {dateHeure(m.quand)}
+                {m.plaque && `, ${m.plaque}`}
+              </p>
+              <Bouton onClick={() => faire("message_lu", { p_message: m.id })}>{T("J'ai lu")}</Bouton>
+            </article>
+          ))}
+        </Bloc>
+      )}
+      <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
+      {miens.length > 0 && (
+        <Bloc titre={miens.length === 1 ? T("Votre véhicule") : T("Vos véhicules")}>
+          {miens.map((v) => (
+            <EnCours key={v.id} v={v} {...p} />
+          ))}
+        </Bloc>
+      )}
+      <Bloc titre={T("Véhicules disponibles")}>
+        {libres.length === 0 ? (
+          <p>
+            {t.vehicules.length === 0
+              ? T("Aucun véhicule n'est enregistré. Le responsable peut en ajouter dans l'onglet Gestion.")
+              : T("Tous les véhicules sont pris.")}
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {libres.map((v) => (
+              <Libre key={v.id} v={v} t={t} faire={faire} />
+            ))}
+          </ul>
+        )}
+      </Bloc>
+    </div>
+  );
+}
