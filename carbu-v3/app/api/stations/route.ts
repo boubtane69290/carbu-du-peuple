@@ -5,7 +5,8 @@
 // GET /api/stations?cp=33000&carburant=E10                (France)
 // GET /api/stations?ids=45000001,ES:1234                  (stations favorites)
 // La position suffit à savoir quels pays interroger : près d'une frontière, les deux côtés s'affichent.
-import { erreur, INDISPONIBLE, lireCarburant, lireFiltre, nombre } from "@/lib/api";
+import { erreur, INDISPONIBLE, lireCarburant, lireFiltre, lireVehicule, nombre } from "@/lib/api";
+import { garderLesMeilleures } from "@/lib/economie";
 import { chercherAutour, lireStations, moyenneDe, type Trouvailles } from "@/lib/recherche";
 import { getFlux, localiserCp, secondesRestantes } from "@/lib/stations";
 import { CARBURANTS, type Centre, type ReponseFavoris, type ReponseStations, type StationResultat } from "@/lib/types";
@@ -87,7 +88,7 @@ export async function GET(request: Request) {
     manquants: trouve.manquants,
     plusProche,
     moyenne: moyenneDe(trouvees),
-    stations: trouvees.slice(0, limite),
+    stations: garderLesMeilleures(trouvees, limite, lireVehicule(params)),
     ruptures: trouve.ruptures,
     penurie: trouve.penurie,
   };

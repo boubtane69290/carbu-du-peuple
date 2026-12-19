@@ -1,5 +1,7 @@
+import { prixOfficiel } from "@/lib/officiels";
+
 // Pays dont le prix de chaque station est public. Utilisable côté serveur et côté téléphone.
-export const PAYS = ["FR", "ES", "IT", "AT", "DE", "CA", "MX"] as const;
+export const PAYS = ["FR", "ES", "IT", "AT", "DE", "CA", "MX", "GB", "PT", "HR", "SI", "IS", "AU", "RO"] as const;
 export type Pays = (typeof PAYS)[number];
 
 type Boite = [s: number, n: number, o: number, e: number];
@@ -13,6 +15,13 @@ const BOITES: Record<Pays, Boite[]> = {
   DE: [[47.2, 55.1, 5.8, 15.1]],
   CA: [[44.9, 62, -79.9, -57]], // Québec seulement
   MX: [[14.4, 32.8, -118.5, -86.6]],
+  GB: [[49.85, 50.9, -6.5, 0.4], [50.8, 51.1, -5, 1], [51, 61, -7.7, 1.45], [51.5, 53.1, 1.4, 1.8], [54, 55.4, -8.2, -5.4]],
+  PT: [[36.9, 42.2, -9.6, -6.1]],
+  HR: [[42.3, 46.6, 13.4, 19.5]],
+  SI: [[45.4, 46.9, 13.35, 16.65]],
+  RO: [[43.6, 48.3, 20.2, 29.8]],
+  IS: [[63.2, 66.7, -24.7, -13.3]],
+  AU: [[-35.3, -13.5, 112.5, 129.1]], // Australie-Occidentale seulement
 };
 
 /** Pays dont au moins une station peut se trouver à `km` kilomètres du point. */
@@ -31,8 +40,8 @@ export const paysDeId = (id: string): Pays => (/^[A-Z]{2}:/.test(id) ? (id.slice
 export const PAYS_MOYENNE = "BE BG CY CZ DK EE FI GR HR HU IE LT LU LV MT NL PL PT RO SE SI SK CH GB NO US".split(" ");
 
 /** Ce que l'application sait des prix d'un pays. */
-export const statutPrix = (code: string): "stations" | "moyenne" | "rien" =>
-  (PAYS as readonly string[]).includes(code) ? "stations" : PAYS_MOYENNE.includes(code) ? "moyenne" : "rien";
+export const statutPrix = (code: string): "stations" | "moyenne" | "fixe" | "rien" =>
+  (PAYS as readonly string[]).includes(code) ? "stations" : PAYS_MOYENNE.includes(code) ? "moyenne" : prixOfficiel(code) ? "fixe" : "rien";
 
 // Code du pays (ISO 3166) et sa monnaie (ISO 4217).
 const MONNAIES =

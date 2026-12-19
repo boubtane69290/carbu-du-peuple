@@ -3,6 +3,7 @@ import config from "@/data/config.json";
 import { lireNombre } from "@/lib/format";
 import { locale, t } from "@/lib/langue";
 import { useStocke } from "@/lib/stockage";
+import { deKm, tk, versKm } from "@/lib/unites";
 
 interface Rappel {
   id: number;
@@ -11,7 +12,7 @@ interface Rappel {
   km: number | null;
 }
 const AUCUN: Rappel[] = [];
-const IDEES = ["Vidange", "Contrôle technique", "Assurance", "Pneus", "Révision"];
+const IDEES = ["Vidange", "Contrôle technique", "Assurance", "Pneus", "Révision", "Pneus hiver", "Pneus été", "Batterie", "Essuie-glaces", "Fin de garantie", "Permis de conduire", "Fin de location"];
 
 /** 0 : en retard, 1 : bientôt (30 jours ou 1 000 km), 2 : plus tard. */
 export function urgence(r: Pick<Rappel, "le" | "km">, compteur: number | null): 0 | 1 | 2 {
@@ -38,7 +39,7 @@ export default function Rappels({ compteur }: { compteur: number | null }) {
 
   function ajouter(e: FormEvent) {
     e.preventDefault();
-    const k = km.trim() ? lireNombre(km) : null;
+    const k = km.trim() ? versKm(lireNombre(km)) : null;
     const refus = !nom.trim()
       ? t("Écrivez ce qu'il faut faire.")
       : k !== null && !(k >= 0 && k < 2_000_000)
@@ -73,7 +74,7 @@ export default function Rappels({ compteur }: { compteur: number | null }) {
             <li key={r.id} className={`rounded-lg border border-trait bg-white p-4 ${u === 0 ? "border-s-8 border-s-perte" : u === 1 ? "border-s-8 border-s-signal" : ""}`}>
               <h3 className="text-lg font-semibold">{r.nom}</h3>
               <p>
-                {[r.le && new Date(`${r.le}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }), r.km !== null && t("{n} km", { n: r.km.toLocaleString(locale()) })].filter(Boolean).join(", ")}
+                {[r.le && new Date(`${r.le}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }), r.km !== null && tk("{n} km", { n: Math.round(deKm(r.km)).toLocaleString(locale()) })].filter(Boolean).join(", ")}
               </p>
               {u < 2 && <p className="font-semibold">{u === 0 ? t("En retard") : t("Bientôt")}</p>}
               <div className="flex flex-wrap gap-x-5">
@@ -105,7 +106,7 @@ export default function Rappels({ compteur }: { compteur: number | null }) {
           <input className={champ} type="date" value={le} onChange={(e) => setLe(e.currentTarget.value)} />
         </label>
         <label>
-          {t("Ou à (km)")}
+          {tk("Ou à (km)")}
           <input className={champ} inputMode="numeric" autoComplete="off" value={km} onChange={(e) => setKm(e.currentTarget.value)} />
         </label>
         {erreur && <p role="alert" className="col-span-2 text-perte">{erreur}</p>}

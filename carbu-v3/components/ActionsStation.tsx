@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { nomCarburant } from "@/components/ChoixCarburant";
+import { messageStation, nomEtVille } from "@/components/PartagerStation";
 import { PanneauSignaler } from "@/components/Signaler";
 import config from "@/data/config.json";
-import { joliNom, prixLitre, symbole } from "@/lib/format";
+import { prixLitre, symbole } from "@/lib/format";
 import { locale, t } from "@/lib/langue";
 import { lireReponse } from "@/lib/lieux";
 import { departement, deviseDe, paysDeId } from "@/lib/pays";
@@ -79,7 +80,7 @@ export default function ActionsStation({ station, carburant, prix }: { station: 
   const [signaler, setSignaler] = useState(false);
   const pays = paysDeId(station.id);
   const devise = deviseDe(pays);
-  const nom = [station.enseigne || joliNom(station.adresse), joliNom(station.ville)].filter(Boolean).join(", ");
+  const nom = nomEtVille(station);
   const energie = nomCarburant(carburant, pays);
   const cle = `${station.id}|${carburant}`;
   const style = "min-h-11 font-semibold text-route underline underline-offset-4";
@@ -105,13 +106,7 @@ export default function ActionsStation({ station, carburant, prix }: { station: 
         <button
           type="button"
           className={style}
-          onClick={() =>
-            partager(
-              t("{carburant} à {prix} le litre : {station}.", { carburant: energie, prix: `${prixLitre(prix)} ${symbole(devise)}`, station: nom }) +
-                ` https://www.google.com/maps/search/?api=1&query=${station.lat},${station.lng}\n` +
-                t("Trouvé avec {app} : {adresse}", { app: config.nom, adresse: location.origin }),
-            )
-          }
+          onClick={() => partager(messageStation(station, carburant, prix))}
         >
           {t("Partager")}
         </button>
@@ -130,7 +125,7 @@ export default function ActionsStation({ station, carburant, prix }: { station: 
           </a>
         )}
       </div>
-      {signaler && <PanneauSignaler id={station.id} carburant={carburant} pays={pays} devise={devise} courriel={courriel} />}
+      {signaler && <PanneauSignaler affiche={prix} id={station.id} carburant={carburant} pays={pays} devise={devise} courriel={courriel} />}
       {histo === "attente" && <p role="status">{t("Recherche des prix…")}</p>}
       {histo === "panne" && <p role="alert" className="text-perte">{t("L'historique ne répond pas. Réessayez dans une minute.")}</p>}
       {typeof histo === "object" && histo.cle === cle && (histo.points.length > 1 ? <Courbe points={histo.points} devise={devise} /> : <p>{t("Pas d'historique pour cette station.")}</p>)}

@@ -1,18 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, maintenantLocal, nomVehicule, Texte } from "@/components/pro/ui";
+import Etats from "@/components/pro/Etats";
+import Journal from "@/components/pro/Journal";
+import Absences from "@/components/pro/Absences";
+import Planning from "@/components/pro/Planning";
+import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, maintenantLocal, nomVehicule, SousOnglets, Texte, RaisonHs } from "@/components/pro/ui";
+import Usage from "@/components/pro/Usage";
+import { EVENEMENTS } from "@/lib/export-pro";
+import { etatVehicule } from "@/lib/parc";
+import { STATUTS, TYPES } from "@/lib/pro";
 import { base, type PropsPro, type Vehicule } from "@/lib/pro";
-
-const EVENEMENTS: Record<string, string> = {
-  prise: "a pris",
-  attribution: "a reçu",
-  pause: "en pause avec",
-  reprise: "a repris",
-  depot: "a déposé",
-  cloture: "trajet clôturé,",
-  demande: "demande la clôture de",
-};
+import { locale, serveur as S, t as T } from "@/lib/langue";
 
 function Ligne({ v, t, faire }: { v: Vehicule } & PropsPro) {
   const [ouvert, setOuvert] = useState(false);
@@ -20,36 +19,48 @@ function Ligne({ v, t, faire }: { v: Vehicule } & PropsPro) {
   const [motif, setMotif] = useState("");
   const [membre, setMembre] = useState("");
   const tr = v.trajet;
-  const etat = !tr ? "Disponible" : tr.pause ? `${tr.nom}, en pause` : tr.nom;
+  const pastille = etatVehicule(v, t);
+  const etat = !tr ? T("Disponible") : tr.pause ? T("{a}, en pause", { a: tr.nom }) : tr.nom;
   return (
     <li className={`${carte} ${tr?.demande ? "border-s-8 border-s-signal" : ""}`}>
       <div>
-        <h3 className="text-lg font-semibold">{nomVehicule(v)}</h3>
-        <p className={tr ? "font-semibold" : "text-gain"}>{etat}</p>
-        <p className="text-gris">{tr ? `Depuis ${dateHeure(tr.debut!)}` : enKmPro(v.km)}</p>
-        {tr?.demande && <p className="mt-1">Demande de clôture : {tr.motif || "sans motif"}</p>}
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-lg font-semibold">{nomVehicule(v)}</h3>
+          <span className={`shrink-0 rounded-full px-3 py-0.5 text-sm font-semibold ${pastille.couleur}`}>{T(pastille.nom)}</span>
+        </div>
+        {tr && <p className="font-semibold">{etat}</p>}
+        <p className="text-gris">
+          {tr
+            ? [T("Depuis {a}", { a: dateHeure(tr.debut!) }), t.projets.find((x) => x.id === tr.projet)?.nom].filter(Boolean).join(", ")
+            : [enKmPro(v.km), v.lieu && T("rendu {a} : {b}", { a: dateHeure(v.lieu_le!), b: S(v.lieu) })].filter(Boolean).join(", ")}
+        </p>
+        <RaisonHs hs={v.hs} />
+        {v.note && <p className="whitespace-pre-line">{v.note}</p>}
+        {v.expire.length > 0 && <p className="font-semibold text-perte">{T("Expiré : {a}", { a: v.expire.map(S).join(", ") })}</p>}
+        {tr?.demande && <p className="mt-1">{T("Demande de clôture : {a}", { a: tr.motif || T("sans motif") })}</p>}
       </div>
+      {!tr && <Choix nom={T("Statut")} valeur={v.statut} changer={(s) => faire("statut", { p_vehicule: v.id, p_statut: s }, T("Statut changé."))} options={Object.entries(STATUTS)} />}
       {!ouvert ? (
         <Bouton style={tr?.demande ? "fort" : "clair"} onClick={() => setOuvert(true)}>
-          {tr ? "Clôturer à distance" : "Attribuer à quelqu'un"}
+          {tr ? T("Clôturer à distance") : T("Attribuer à quelqu'un")}
         </Bouton>
       ) : (
         <Formulaire
-          bouton={tr ? "Clôturer le trajet" : "Attribuer le véhicule"}
+          bouton={tr ? T("Clôturer le trajet") : T("Attribuer le véhicule")}
           annuler={() => setOuvert(false)}
           envoyer={async () => {
             const n = entier(km);
-            if (n === null) return "Indiquez le kilométrage.";
-            if (!tr && !membre) return "Choisissez la personne.";
+            if (n === null) return T("Indiquez le kilométrage.");
+            if (!tr && !membre) return T("Choisissez la personne.");
             const ok = tr
-              ? await faire("cloturer", { p_attribution: tr.id, p_km: n, p_motif: motif }, "Trajet clôturé.")
-              : await faire("attribuer", { p_vehicule: v.id, p_membre: membre, p_km: n }, "Véhicule attribué.");
+              ? await faire("cloturer", { p_attribution: tr.id, p_km: n, p_motif: motif }, T("Trajet clôturé."))
+              : await faire("attribuer", { p_vehicule: v.id, p_membre: membre, p_km: n }, T("Véhicule attribué."));
             if (ok) setOuvert(false);
           }}
         >
-          {!tr && <Choix nom="Conducteur" valeur={membre} changer={setMembre} vide="Choisir" options={t.membres.map((m) => [m.id, m.nom])} />}
-          <Texte nom="Kilométrage" aide={`Dernier relevé : ${enKmPro(v.km)}`} inputMode="numeric" valeur={km} changer={setKm} />
-          {tr && <Texte nom="Motif (facultatif)" maxLength={300} valeur={motif} changer={setMotif} />}
+          {!tr && <Choix nom={T("Conducteur")} valeur={membre} changer={setMembre} vide={T("Choisir")} options={t.membres.map((m) => [m.id, m.nom])} />}
+          <Texte nom={T("Kilométrage")} aide={T("Dernier relevé : {a}", { a: enKmPro(v.km) })} inputMode="numeric" valeur={km} changer={setKm} />
+          {tr && <Texte nom={T("Motif (facultatif)")} maxLength={300} valeur={motif} changer={setMotif} />}
         </Formulaire>
       )}
     </li>
@@ -76,33 +87,48 @@ interface Evenement {
 function QuiConduisait({ t }: PropsPro) {
   const [vehicule, setVehicule] = useState("");
   const [quand, setQuand] = useState("");
+  const [copie, setCopie] = useState(false);
   const [resultat, setResultat] = useState<Conduite | null | undefined>(undefined);
   return (
-    <Bloc titre="Qui conduisait ?">
-      <p>
-        Pour une amende : choisissez le véhicule, puis la date et l'heure inscrites sur l'avis. Une société a 45 jours pour
-        désigner le conducteur sur antai.gouv.fr.
-      </p>
+    <Bloc titre={T("Qui conduisait ?")}>
+      <p>{T("Pour une amende : choisissez le véhicule, puis la date et l'heure inscrites sur l'avis. Une société a 45 jours pour désigner le conducteur sur antai.gouv.fr.")}</p>
       <div className={carte}>
         <Formulaire
-          bouton="Chercher le conducteur"
+          bouton={T("Chercher le conducteur")}
           envoyer={async () => {
             setResultat(undefined);
-            if (!vehicule || !quand) return "Choisissez le véhicule, la date et l'heure.";
+            setCopie(false);
+            if (!vehicule || !quand) return T("Choisissez le véhicule, la date et l'heure.");
             setResultat(await base<Conduite | null>("qui_conduisait", { p_vehicule: vehicule, p_quand: new Date(quand).toISOString() }));
           }}
         >
-          <Choix nom="Véhicule" valeur={vehicule} changer={setVehicule} vide="Choisir" options={t.vehicules.map((v) => [v.id, nomVehicule(v)])} />
-          <Texte nom="Date et heure" type="datetime-local" max={maintenantLocal()} valeur={quand} changer={setQuand} />
+          <Choix nom={T("Véhicule")} valeur={vehicule} changer={setVehicule} vide={T("Choisir")} options={t.vehicules.map((v) => [v.id, nomVehicule(v)])} />
+          <Texte nom={T("Date et heure")} type="datetime-local" max={maintenantLocal()} valeur={quand} changer={setQuand} />
         </Formulaire>
         <div role="status">
-          {resultat === null && <p className="font-semibold">Personne n'avait pris ce véhicule à ce moment-là.</p>}
+          {resultat === null && <p className="font-semibold">{T("Personne n'avait pris ce véhicule à ce moment-là.")}</p>}
           {resultat && (
             <p>
               <strong className="block text-2xl font-extrabold">{resultat.nom}</strong>
-              Du {dateHeure(resultat.debut)} {resultat.fin ? `au ${dateHeure(resultat.fin)}` : "à maintenant"}, {enKmPro(resultat.km_debut)}
-              {resultat.km_fin !== null && ` à ${enKmPro(resultat.km_fin)}`}
+              {resultat.fin ? T("Du {a} au {b}", { a: dateHeure(resultat.debut), b: dateHeure(resultat.fin) }) : T("Depuis {a}", { a: dateHeure(resultat.debut) })}, {enKmPro(resultat.km_debut)}
+              {resultat.km_fin !== null && ` – ${enKmPro(resultat.km_fin)}`}
             </p>
+          )}
+          {resultat && (
+            <div className="mt-2 space-y-2">
+              <a className="flex min-h-12 items-center justify-center rounded-lg bg-asphalte px-4 font-semibold text-white" href="https://www.antai.gouv.fr" target="_blank" rel="noopener noreferrer">{T("Désigner sur antai.gouv.fr")}</a>
+              <Bouton
+                style="clair"
+                onClick={() =>
+                  navigator.clipboard
+                    ?.writeText(`Désignation du conducteur\nConducteur : ${resultat.nom}\nVéhicule : ${t.vehicules.find((v) => v.id === vehicule)?.plaque}\nInfraction : ${new Date(quand).toLocaleString(locale())}\nEntreprise : ${t.structure.nom}\nÀ compléter avec la personne : adresse, date de naissance, numéro de permis.`)
+                    .then(() => setCopie(true), () => {})
+                }
+              >
+                {copie ? T("Copié") : T("Copier les informations")}
+              </Bouton>
+              <p className="text-sm text-gris">{T("La désignation se fait sur le site officiel, avec le numéro de l'avis. Elle ne se fait pas par email.")}</p>
+            </div>
           )}
         </div>
       </div>
@@ -114,26 +140,26 @@ function Historique({ t }: PropsPro) {
   const [lignes, setLignes] = useState<Evenement[] | null>(null);
   const [fini, setFini] = useState(false);
   return (
-    <Bloc titre="Historique">
-      <p>Chaque action garde son auteur et son heure. Personne ne peut la modifier. Elle est effacée au bout de 12 mois.</p>
+    <Bloc titre={T("Historique")}>
+      <p>{T("Chaque action garde son auteur et son heure. Personne ne peut la modifier. Elle est effacée au bout de 12 mois.")}</p>
       {lignes && lignes.length > 0 && (
         <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
           {lignes.map((e) => (
             <li key={e.id} className="px-4 py-3">
               <p>
-                <strong className="font-semibold">{e.nom}</strong> {EVENEMENTS[e.type] ?? e.type} <strong className="font-semibold">{e.plaque}</strong>
+                <strong className="font-semibold">{e.nom}</strong> {EVENEMENTS[e.type]?.[0] ?? e.type} <strong className="font-semibold">{e.plaque}</strong>
               </p>
               <p className="text-sm text-gris">
-                {[dateHeure(e.quand), e.detail, e.auteur !== e.nom && `par ${e.auteur}`].filter(Boolean).join(", ")}
+                {[dateHeure(e.quand), e.detail, e.auteur !== e.nom && T("par {a}", { a: e.auteur })].filter(Boolean).join(", ")}
               </p>
             </li>
           ))}
         </ul>
       )}
-      {lignes?.length === 0 && <p>Aucun trajet pour le moment.</p>}
+      {lignes?.length === 0 && <p>{T("Aucun trajet pour le moment.")}</p>}
       {!fini && (
         <Formulaire
-          bouton={lignes ? "Voir la suite" : "Afficher l'historique"}
+          bouton={lignes ? T("Voir la suite") : T("Afficher l'historique")}
           envoyer={async () => {
             const suite = await base<Evenement[]>("historique", { p_structure: t.structure.id, p_vehicule: null, p_avant: lignes?.at(-1)?.id ?? null });
             setLignes([...(lignes ?? []), ...suite]);
@@ -149,11 +175,25 @@ function Historique({ t }: PropsPro) {
 
 export default function Flotte(p: PropsPro) {
   const ordre = (v: Vehicule) => (v.trajet?.demande ? 0 : v.trajet ? 1 : 2);
-  const liste = [...p.t.vehicules].sort((a, b) => ordre(a) - ordre(b));
+  const [vue, setVue] = useState<"vehicules" | "planning" | "etats" | "historique" | "usage">("vehicules");
+  const [filtre, setFiltre] = useState("");
+  const { t } = p;
+  const distincts = (f: (v: Vehicule) => string) => [...new Set(t.vehicules.map(f))].sort();
+  const filtres: [string, string][] = [
+    ...distincts((v) => etatVehicule(v, t).nom).map((x): [string, string] => [`etat:${x}`, T(x)]),
+    ...t.depots.filter((d) => t.vehicules.some((v) => v.depot === d.id)).map((d): [string, string] => [`depot:${d.id}`, T("Dépôt {a}", { a: d.nom })]),
+    ...distincts((v) => v.type).map((x): [string, string] => [`type:${x}`, TYPES[x]]),
+    ...distincts((v) => v.carburant).map((x): [string, string] => [`carburant:${x}`, S(x)]),
+  ];
+  const garde = (v: Vehicule) => !filtre || [`etat:${etatVehicule(v, t).nom}`, `depot:${v.depot}`, `type:${v.type}`, `carburant:${v.carburant}`].includes(filtre);
+  const liste = t.vehicules.filter(garde).sort((a, b) => ordre(a) - ordre(b));
   return (
     <div className="space-y-7">
-      <Bloc titre="Où en sont les véhicules">
-        {liste.length === 0 && <p>Ajoutez vos véhicules dans l'onglet Gestion.</p>}
+      <SousOnglets nom={T("Flotte")} valeur={vue} changer={setVue} choix={[["vehicules", T("Véhicules")], ["planning", T("Planning")], ["etats", T("État des lieux")], ["historique", T("Historique")], ["usage", T("Coûts et usage")]]} />
+      {vue === "vehicules" && (
+      <Bloc titre={T("Où en sont les véhicules")}>
+        {t.vehicules.length > 3 && <Choix nom={T("Afficher")} valeur={filtre} changer={setFiltre} vide={T("Tous les véhicules")} options={filtres} />}
+        {t.vehicules.length === 0 && <p>{T("Ajoutez vos véhicules dans l'onglet Gestion.")}</p>}
         <ul className="space-y-3">
           {liste.map((v) => (
             // La clé change avec le trajet : le formulaire repart à zéro.
@@ -161,8 +201,22 @@ export default function Flotte(p: PropsPro) {
           ))}
         </ul>
       </Bloc>
-      <QuiConduisait {...p} />
-      <Historique {...p} />
+      )}
+      {vue === "planning" && (
+        <>
+          <Planning {...p} />
+          <Absences {...p} />
+        </>
+      )}
+      {vue === "usage" && <Usage {...p} />}
+      {vue === "etats" && <Etats {...p} />}
+      {vue === "historique" && (
+        <>
+          <QuiConduisait {...p} />
+          <Journal {...p} />
+          <Historique {...p} />
+        </>
+      )}
     </div>
   );
 }

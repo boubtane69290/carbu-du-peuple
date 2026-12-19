@@ -8,12 +8,17 @@ import Gestion from "@/components/pro/Gestion";
 import MaJournee from "@/components/pro/MaJournee";
 import Presentation from "@/components/pro/Presentation";
 import ProSavingsCalculator from "@/components/pro/ProSavingsCalculator";
-import Suivi, { urgence } from "@/components/pro/Suivi";
+import Suivi from "@/components/pro/Suivi";
+import { alertes as alertesDe } from "@/lib/echeances";
 import Tickets from "@/components/pro/Tickets";
 import { Bouton } from "@/components/pro/ui";
 import { base, deconnecter, type Droit, ErreurPro, estConnecte, lireLienEmail, proConfigure, type PropsPro, type Tableau } from "@/lib/pro";
-import { enFrancais } from "@/lib/langue";
+import { useLangue } from "@/lib/langue";
+import { fixerMonnaie } from "@/lib/monnaie-pro";
+import { TEXTES_PRO } from "@/lib/langue-pro";
+import ChoixLangue from "@/components/ChoixLangue";
 import { useStocke } from "@/lib/stockage";
+import { serveur as S, t as T } from "@/lib/langue";
 
 type Ecran = "chargement" | "connexion" | "motdepasse" | "creation" | "choix" | "tableau";
 type Onglet = "journee" | "flotte" | "suivi" | "tickets" | "gestion";
@@ -26,7 +31,7 @@ const codeInvitation = () => new URLSearchParams(location.search).get("invitatio
 const oublierInvitation = () => history.replaceState(null, "", location.pathname);
 
 export default function EspacePro() {
-  useState(() => typeof document !== "undefined" && enFrancais()); // écran en français seulement
+  const [langue, setLangue] = useLangue(TEXTES_PRO);
   const [ecran, setEcran] = useState<Ecran>("chargement");
   const [espaces, setEspaces] = useState<Espace[]>([]);
   const [espace, setEspace] = useStocke<string>("pro-espace", "");
@@ -37,7 +42,7 @@ export default function EspacePro() {
   const [info, setInfo] = useState<{ texte: string; erreur: boolean } | null>(null);
 
   const echec = useCallback((e: unknown) => {
-    setInfo({ texte: e instanceof Error ? e.message : "L'action n'a pas abouti.", erreur: true });
+    setInfo({ texte: e instanceof Error ? S(e.message) : T("L'action n'a pas abouti."), erreur: true });
     if (e instanceof ErreurPro && e.deconnecte) {
       setT(null);
       setEcran("connexion");
@@ -61,10 +66,10 @@ export default function EspacePro() {
         if (code) {
           try {
             prefere = await base<string>("accepter_invitation", { p_code: code });
-            setInfo({ texte: "Bienvenue dans l'équipe.", erreur: false });
+            setInfo({ texte: T("Bienvenue dans l'équipe."), erreur: false });
           } catch (e) {
             if (e instanceof ErreurPro && e.deconnecte) throw e;
-            setInfo({ texte: (e as Error).message, erreur: true });
+            setInfo({ texte: S((e as Error).message), erreur: true });
           }
           oublierInvitation();
           setInvitation(null);
@@ -85,7 +90,7 @@ export default function EspacePro() {
   useEffect(() => {
     if (!proConfigure) return;
     const lien = lireLienEmail();
-    if (lien === "erreur") setInfo({ texte: "Ce lien n'est plus valable. Demandez-en un nouveau.", erreur: true });
+    if (lien === "erreur") setInfo({ texte: T("Ce lien n'est plus valable. Demandez-en un nouveau."), erreur: true });
     if (lien === "recovery") return setEcran("motdepasse");
     if (estConnecte()) {
       demarrer(localStorage.getItem("pf:pro-espace")?.replace(/"/g, "") ?? "");
@@ -96,7 +101,7 @@ export default function EspacePro() {
     base<{ structure: string; nom: string } | null>("voir_invitation", { p_code: code }, true)
       .then((i) => {
         setInvitation(i);
-        if (!i) setInfo({ texte: "Cette invitation n'est plus valable. Demandez un nouveau lien.", erreur: true });
+        if (!i) setInfo({ texte: T("Cette invitation n'est plus valable. Demandez un nouveau lien."), erreur: true });
       })
       .catch(echec)
       .finally(() => setEcran("connexion"));
@@ -117,15 +122,15 @@ export default function EspacePro() {
     };
   }, [ecran, espace]);
 
-  if (!proConfigure) return <Presentation />;
+  if (!proConfigure) return <Presentation langue={<ChoixLangue valeur={langue} changer={setLangue} style="max-w-[50%] border border-white/70 bg-asphalte" />} />;
 
   const faire: PropsPro["faire"] = async (fonction, args, succes) => {
     setInfo(null);
     try {
       await base(fonction, args);
-      setInfo(succes ? { texte: succes, erreur: false } : null);
       if (fonction === "supprimer_structure") await demarrer("");
       else await ouvrirEspace(espace);
+      setInfo(succes ? { texte: succes, erreur: false } : null);
       return true;
     } catch (e) {
       echec(e);
@@ -143,47 +148,51 @@ export default function EspacePro() {
   }
 
   async function supprimerCompte() {
-    if (!confirm("Supprimer votre compte ? Vous n'aurez plus accès à cette équipe. C'est définitif.")) return;
+    if (!confirm(T("Supprimer votre compte ? Vous n'aurez plus accès à cette équipe. C'est définitif."))) return;
     try {
       await base("supprimer_compte");
       quitter();
-      setInfo({ texte: "Votre compte est supprimé.", erreur: false });
+      setInfo({ texte: T("Votre compte est supprimé."), erreur: false });
     } catch (e) {
       echec(e);
     }
   }
 
+  fixerMonnaie(t?.structure.devise); // avant d'afficher les écrans
   const droit = (d: Droit) => t?.moi.permissions.includes(d) ?? false;
-  const parId = new Map(t?.vehicules.map((v) => [v.id, v]));
+  const urgentes = t ? alertesDe(t, droit("equipe")).filter((a) => a.niveau < 2) : [];
   const alertes = t
     ? {
         journee: t.messages.filter((m) => m.pour_moi && !m.lu).length,
         flotte: t.vehicules.filter((v) => v.trajet?.demande).length,
-        suivi: t.messages.filter((m) => m.type === "probleme" && !m.regle).length + t.entretiens.filter((e) => urgence(e, parId.get(e.vehicule)) === 0).length,
+        suivi: t.messages.filter((m) => m.type === "probleme" && !m.regle).length + urgentes.filter((a) => a.onglet === "suivi").length,
         tickets: 0,
-        gestion: 0,
+        gestion: urgentes.filter((a) => a.onglet === "gestion").length,
       }
     : null;
   const onglets: [Onglet, string, boolean][] = [
-    ["journee", "Ma journée", true],
-    ["flotte", "Flotte", droit("trajets")],
-    ["suivi", "Suivi", droit("trajets") || droit("entretien")],
-    ["tickets", "Tickets", true],
-    ["gestion", droit("equipe") ? "Gestion" : "Compte", true],
+    ["journee", T("Ma journée"), true],
+    ["flotte", T("Flotte"), droit("trajets")],
+    ["suivi", T("Suivi"), droit("trajets") || droit("entretien")],
+    ["tickets", T("Tickets"), true],
+    ["gestion", droit("equipe") ? T("Gestion") : T("Compte"), true],
   ];
 
   return (
     <div className="mx-auto min-h-dvh max-w-xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <header className="bg-asphalte px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-4 text-white">
-        <Link href="/" className="inline-flex h-11 items-center underline underline-offset-4">Changer de mode</Link>
-        <h1 className="text-2xl leading-tight font-extrabold">{t && ecran === "tableau" ? t.structure.nom : "Espace Pro, Flottes & Locations"}</h1>
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">{T("Changer de mode")}</Link>
+          <ChoixLangue valeur={langue} changer={setLangue} style="max-w-[50%] border border-white/70 bg-asphalte" />
+        </div>
+        <h1 className="mt-2 text-2xl leading-tight font-extrabold">{t && ecran === "tableau" ? t.structure.nom : T("Espace Pro, Flottes & Locations")}</h1>
       </header>
 
       <div role={info?.erreur ? "alert" : "status"} className={info ? `flex items-start gap-3 border-b border-trait border-s-8 bg-white px-4 py-3 ${info.erreur ? "border-s-perte" : "border-s-gain"}` : ""}>
         {info && (
           <>
             <p className="flex-1 pt-2">{info.texte}</p>
-            <button type="button" aria-label="Fermer le message" onClick={() => setInfo(null)} className="grid size-11 place-items-center text-2xl text-gris">
+            <button type="button" aria-label={T("Fermer le message")} onClick={() => setInfo(null)} className="grid size-11 place-items-center text-2xl text-gris">
               <span aria-hidden="true">×</span>
             </button>
           </>
@@ -191,7 +200,7 @@ export default function EspacePro() {
       </div>
 
       <main className="px-4 py-5">
-        {ecran === "chargement" && <p role="status" className="py-8 text-center text-lg">Un instant…</p>}
+        {ecran === "chargement" && <p role="status" className="py-8 text-center text-lg">{T("Un instant…")}</p>}
         {ecran === "connexion" && (
           <div id="compte">
           <Connexion
@@ -218,7 +227,7 @@ export default function EspacePro() {
         {ecran === "motdepasse" && (
           <NouveauMotDePasse
             suite={() => {
-              setInfo({ texte: "Mot de passe changé.", erreur: false });
+              setInfo({ texte: T("Mot de passe changé."), erreur: false });
               demarrer(espace);
             }}
           />
@@ -233,23 +242,33 @@ export default function EspacePro() {
               }}
             />
             <div className="mt-3">
-              <Bouton style="clair" onClick={quitter}>Se déconnecter</Bouton>
+              <Bouton style="clair" onClick={quitter}>{T("Se déconnecter")}</Bouton>
             </div>
           </>
         )}
         {ecran === "choix" && (
           <div className="space-y-3">
-            <h2 className="text-2xl font-extrabold">Quelle structure ?</h2>
+            <h2 className="text-2xl font-extrabold">{T("Quelle structure ?")}</h2>
             {espaces.map((x) => (
               <Bouton key={x.id} onClick={() => ouvrirEspace(x.id).catch(echec)}>{x.nom}</Bouton>
             ))}
-            <Bouton style="clair" onClick={() => setEcran("creation")}>Créer une autre structure</Bouton>
-            <Bouton style="clair" onClick={quitter}>Se déconnecter</Bouton>
+            <Bouton style="clair" onClick={() => setEcran("creation")}>{T("Créer une autre structure")}</Bouton>
+            <Bouton style="clair" onClick={quitter}>{T("Se déconnecter")}</Bouton>
           </div>
         )}
         {ecran === "tableau" && t && (
           <>
-            {onglet === "journee" && <MaJournee t={t} droit={droit} faire={faire} />}
+            {onglet === "journee" && (
+              <MaJournee
+                t={t}
+                droit={droit}
+                faire={faire}
+                aller={(o) => {
+                  setOnglet(o);
+                  window.scrollTo(0, 0);
+                }}
+              />
+            )}
             {onglet === "flotte" && droit("trajets") && <Flotte t={t} droit={droit} faire={faire} />}
             {onglet === "suivi" && (droit("trajets") || droit("entretien")) && <Suivi t={t} droit={droit} faire={faire} />}
             {onglet === "tickets" && <Tickets t={t} droit={droit} faire={faire} />}
@@ -261,7 +280,7 @@ export default function EspacePro() {
       </main>
 
       {ecran === "tableau" && t && (
-        <nav aria-label="Espace Pro" className="fixed inset-x-0 bottom-0 z-10 border-t border-trait bg-white pb-[env(safe-area-inset-bottom)]">
+        <nav aria-label={T("Espace Pro")} className="fixed inset-x-0 bottom-0 z-10 border-t border-trait bg-white pb-[env(safe-area-inset-bottom)]">
           <ul className="mx-auto flex max-w-xl">
             {onglets.filter(([, , visible]) => visible).map(([id, nom]) => (
               <li key={id} className="flex-1">
@@ -273,13 +292,13 @@ export default function EspacePro() {
                     setInfo(null);
                     window.scrollTo(0, 0);
                   }}
-                  className={`flex h-16 w-full items-center justify-center gap-1 border-t-4 px-0.5 text-[0.95rem] ${onglet === id ? "border-signal font-extrabold" : "border-transparent text-gris"}`}
+                  className={`relative flex h-16 w-full items-center justify-center gap-1 border-t-4 px-0.5 text-[0.95rem] ${onglet === id ? "border-signal font-extrabold" : "border-transparent text-gris"}`}
                 >
                   {nom}
                   {!!alertes?.[id] && (
-                    <span className="grid min-w-5 place-items-center rounded-full bg-perte px-1 text-sm font-semibold text-white">
+                    <span className="absolute end-1 top-0.5 grid min-w-5 place-items-center rounded-full bg-perte px-1 text-sm font-semibold text-white">
                       {alertes[id]}
-                      <span className="sr-only"> à traiter</span>
+                      <span className="sr-only">{" "}{T("à traiter")}</span>
                     </span>
                   )}
                 </button>

@@ -2,8 +2,10 @@
 
 import { type FormEvent, useState } from "react";
 import { nomCarburant } from "@/components/ChoixCarburant";
+import { statut } from "@/lib/calculs";
 import { ilYA, lireNombre, prixLitre, symbole } from "@/lib/format";
 import { t } from "@/lib/langue";
+import { auGallon } from "@/lib/unites";
 import { CARTES, CODES_CARTES, type Carte } from "@/lib/services";
 import { type Avis, conteste, type Envoi, signalementsActifs, trouver, useAvis, useSignaler } from "@/lib/signalements";
 import type { Carburant } from "@/lib/types";
@@ -40,7 +42,7 @@ export function AvisStation({ id, carburant, pays }: { id: string; carburant: Ca
       )}
       {prix?.prix && prix.devise && (
         <p>
-          <strong className="text-lg font-extrabold">{prixLitre(Number(prix.prix))} {symbole(prix.devise)}</strong>{" "}
+          <strong className="text-lg font-extrabold">{prixLitre(Number(prix.prix))} {symbole(prix.devise)}{auGallon(pays) && "/gal"}</strong>{" "}
           <span className="text-gris">{t("{carburant}, vu par {qui}, {quand}", { carburant: nom, qui: conducteurs(prix.pour), quand: ilYA(prix.quand) })}</span>
         </p>
       )}
@@ -51,7 +53,7 @@ export function AvisStation({ id, carburant, pays }: { id: string; carburant: Ca
 }
 
 /** Boutons de signalement. Un appui suffit : pas de compte, pas de texte à écrire. */
-export function PanneauSignaler({ id, carburant, pays, devise, courriel, prixSeul = false }: { id: string; carburant: Carburant; pays: string; devise: string; courriel?: string; prixSeul?: boolean }) {
+export function PanneauSignaler({ id, carburant, pays, devise, courriel, prixSeul = false, affiche }: { affiche?: number; id: string; carburant: Carburant; pays: string; devise: string; courriel?: string; prixSeul?: boolean }) {
   const [envoyer] = useSignaler();
   const [etat, setEtat] = useState<{ texte: string; erreur: boolean } | null>(null);
   const [attente, setAttente] = useState(false);
@@ -67,7 +69,7 @@ export function PanneauSignaler({ id, carburant, pays, devise, courriel, prixSeu
     setEtat(null);
     try {
       const n = await envoyer({ station: id, ...e });
-      setEtat({ texte: n === 1 ? t("Merci ! Votre signalement aide les autres conducteurs.") : t("Merci ! C'est votre {n}e coup de main.", { n }), erreur: false });
+      setEtat({ texte: n === 1 ? t("Merci ! Votre signalement aide les autres conducteurs.") : t("Merci ! C'est votre {n}e coup de main.", { n }) + (statut(n) ? ` ${t("Votre niveau : {niveau}.", { niveau: t(statut(n)!) })}` : ""), erreur: false });
       setDetail("");
       setPrix("");
     } catch (x) {
@@ -80,7 +82,7 @@ export function PanneauSignaler({ id, carburant, pays, devise, courriel, prixSeu
   function envoyerPrix(e: FormEvent) {
     e.preventDefault();
     const p = lireNombre(prix);
-    if (!(p > 0 && p < 1_000_000) || (devise === "EUR" && !(p >= 0.4 && p <= 4))) return setEtat({ texte: t("Indiquez le prix au litre, par exemple 1,649."), erreur: true });
+    if (!(p > 0 && p < 1_000_000) || (devise === "EUR" && !(p >= 0.4 && p <= 4)) || (pays === "US" && !(p >= 1 && p <= 15))) return setEtat({ texte: auGallon(pays) ? t("Indiquez le prix au gallon.") : t("Indiquez le prix au litre, par exemple 1,649."), erreur: true });
     dire({ sujet: "prix", objet: carburant, oui: true, prix: p, devise });
   }
 
@@ -88,6 +90,11 @@ export function PanneauSignaler({ id, carburant, pays, devise, courriel, prixSeu
     <div className="space-y-3 rounded-lg bg-brume p-3">
       <p className="font-extrabold">{t("Que voyez-vous sur place ?")}</p>
       <div className="grid grid-cols-2 gap-2">
+        {affiche !== undefined && (
+          <button type="button" disabled={attente} className={`col-span-2 ${bouton} border-2 border-gain text-gain`} onClick={() => dire({ sujet: "prix", objet: carburant, oui: true, prix: affiche, devise })}>
+            {t("Le prix est bon : {prix}", { prix: `${prixLitre(affiche)} ${symbole(devise)}` })}
+          </button>
+        )}
         <button type="button" disabled={attente} className={`${bouton} border-2 border-perte text-perte`} onClick={() => dire({ sujet: "carburant", objet: carburant, oui: false })}>
           {t("Rupture de {carburant}", { carburant: nom })}
         </button>
@@ -102,7 +109,7 @@ export function PanneauSignaler({ id, carburant, pays, devise, courriel, prixSeu
       </div>
       {detail === "prix" && (
         <form onSubmit={envoyerPrix} noValidate>
-          <label htmlFor={`prix-${id}`}>{t("Prix affiché pour 1 litre de {carburant} ({devise})", { carburant: nom, devise: symbole(devise) })}</label>
+          <label htmlFor={`prix-${id}`}>{t(auGallon(pays) ? "Prix affiché pour 1 gallon de {carburant} ({devise})" : "Prix affiché pour 1 litre de {carburant} ({devise})", { carburant: nom, devise: symbole(devise) })}</label>
           <div className="mt-1 flex gap-2">
             <input id={`prix-${id}`} inputMode="decimal" autoComplete="off" value={prix} onChange={(e) => setPrix(e.currentTarget.value)} className="h-12 w-full min-w-0 flex-1 rounded-lg border border-gris/60 bg-white px-3 text-lg font-semibold" />
             <button type="submit" disabled={attente} className="h-12 rounded-lg bg-route px-4 font-semibold text-white disabled:opacity-50">{t("Envoyer")}</button>

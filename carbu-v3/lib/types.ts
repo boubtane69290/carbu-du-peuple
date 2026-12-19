@@ -1,3 +1,4 @@
+import type { MoyenneLocale } from "@/lib/etats-unis";
 import type { Pays } from "@/lib/pays";
 import type { Ouverture, Semaine } from "@/lib/horaires";
 import type { Carte, Service } from "@/lib/services";
@@ -141,12 +142,14 @@ export interface Lieu {
   ouvert24h?: boolean;
   puissance?: number;
   prises?: string[];
+  tarif?: string; // tel que l'exploitant l'écrit, aux États-Unis
 }
 
 export interface ReponseLieux {
-  source: "TomTom" | "OpenStreetMap";
+  source: "TomTom" | "OpenStreetMap" | "NREL";
   rayonKm: number;
   lieux: Lieu[];
+  moyenne?: MoyenneLocale; // États-Unis : prix moyen de la ville, de l'État ou de la région
 }
 
 export interface Tendance {
@@ -157,10 +160,12 @@ export interface Tendance {
   date: string | null;
   quotidien: boolean;
   maximum?: boolean; // prix maximum fixé par l'État, et non une moyenne
+  fixe?: boolean; // prix fixé par l'État, relevé à la main ; `date` est celle de la décision
+  verifie?: string; // date du dernier relevé
   gazole: { prix: number; variation: number | null } | null; // variation en % sur une semaine
   essence: { prix: number; variation: number | null } | null;
   perspective: { gazole: Sens; essence: Sens; date: string } | null;
-  capacites: { trajetMonde: boolean; allemagne: boolean };
+  capacites: { trajetMonde: boolean; allemagne: boolean; prixStations: boolean };
 }
 export type Sens = "hausse" | "baisse" | "stable";
 

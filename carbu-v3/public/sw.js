@@ -1,8 +1,8 @@
 // Permet d'ouvrir l'application sans réseau. Les prix ne sont jamais mis en cache ici.
-const CACHE = "fullx-v9";
+const CACHE = "fullx-v11";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/particulier", "/pro"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/particulier", "/pro", "/rapide"])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {

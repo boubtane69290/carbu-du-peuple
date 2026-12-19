@@ -1,17 +1,17 @@
 import { useState } from "react";
 import config from "@/data/config.json";
 import { CONSO_KWH } from "@/lib/auto";
-import type { Vehicule } from "@/lib/economie";
+import { type Vehicule, vehiculeDe, VOITURE } from "@/lib/economie";
 import { enDecimal, enEuros, lireNombre, symbole } from "@/lib/format";
 import { locale, t } from "@/lib/langue";
 import { partager } from "@/lib/partage";
 import { useStocke } from "@/lib/stockage";
-
-const VEHICULE: Vehicule = { reservoir: 50, conso: 6 };
+import { auGallon, convertirConso, deKwh, deLitres, tk, uniteConso, versKwh } from "@/lib/unites";
 
 /** Coût du trajet : au prix de la station la moins chère de la route, ou à un prix du kWh choisi quand `prix` est absent (électrique). */
-export default function CoutTrajet({ km, prix, devise, de, vers }: { km: number; prix?: number; devise: string; de: string; vers: string }) {
-  const [vehicule, setVehicule] = useStocke<Vehicule>("vehicule", VEHICULE);
+export default function CoutTrajet({ km, prix, devise, de, vers, poidsLourd = false }: { poidsLourd?: boolean; km: number; prix?: number; devise: string; de: string; vers: string }) {
+  const [reglage, setVehicule] = useStocke<Vehicule>("vehicule", VOITURE);
+  const vehicule = vehiculeDe(reglage, poidsLourd);
   const [conso, setConso] = useState<string | null>(null);
   const electrique = prix === undefined;
   const [kwh, setKwh] = useStocke<number>("conso-kwh", CONSO_KWH);
@@ -35,21 +35,22 @@ export default function CoutTrajet({ km, prix, devise, de, vers }: { km: number;
       <h3 className="text-lg font-extrabold">{t("Coût du trajet")}</h3>
       <p className="mt-1 text-3xl leading-tight font-extrabold tabular-nums">{montant}</p>
       <p className="text-gris">
-        {electrique ? t("{n} kWh de recharge", { n: enDecimal(litres) }) : t("{litres} L de carburant", { litres: enDecimal(litres) })}
+        {electrique ? t("{n} kWh de recharge", { n: enDecimal(litres) }) : t(auGallon() ? "{litres} gal de carburant" : "{litres} L de carburant", { litres: enDecimal(deLitres(litres)) })}
         {p > 0 ? t(", péages compris") : t(", sans les péages")}
       </p>
       {personnes > 1 && <p className="mt-1 text-lg font-semibold text-gain">{t("{montant} par personne", { montant: part })}</p>}
       <div className="mt-3 grid grid-cols-2 gap-3">
         <label>
-          {electrique ? t("kWh/100 km") : t("L/100 km")}
+          {electrique ? tk("kWh/100 km") : uniteConso()}
           <input
             className={champ}
             inputMode="decimal"
             autoComplete="off"
-            value={conso ?? enDecimal(consommation)}
+            value={conso ?? enDecimal(electrique ? deKwh(consommation) : convertirConso(consommation))}
             onChange={(e) => {
               setConso(e.currentTarget.value);
-              const v = lireNombre(e.currentTarget.value);
+              const n = lireNombre(e.currentTarget.value);
+              const v = electrique ? versKwh(n) : convertirConso(n);
               if (v >= 1 && v <= (electrique ? 150 : 60)) electrique ? setKwh(v) : setVehicule({ ...vehicule, conso: v });
             }}
             onBlur={() => setConso(null)}

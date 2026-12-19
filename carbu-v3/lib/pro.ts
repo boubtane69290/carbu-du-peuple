@@ -1,6 +1,7 @@
 "use client";
 // Connexion à Supabase (comptes et base de l'Espace Pro), sans bibliothèque supplémentaire.
 import config from "@/data/config.json";
+import { traduits } from "@/lib/langue";
 
 // L'adresse et la clé publique peuvent venir de Vercel ou de data/config.json.
 // Ces deux valeurs sont faites pour être visibles ; la clé secrète ne doit jamais apparaître ici.
@@ -206,6 +207,8 @@ export interface TrajetPro {
   km?: number;
   demande?: string | null;
   motif?: string | null;
+  projet?: string | null;
+  photos?: boolean; // photos de prise déjà faites
 }
 export interface Vehicule {
   id: string;
@@ -218,6 +221,114 @@ export interface Vehicule {
   tva: number;
   km: number;
   trajet: TrajetPro | null;
+  etat: "non" | "proposees" | "obligatoires"; // photos d'état des lieux
+  lieu: string | null; // où il a été rendu la dernière fois
+  lieu_le: string | null;
+  expire: string[]; // échéances légales dépassées
+  statut: "ok" | "panne" | "revision" | "hors_service";
+  conso?: number | null; // notée par l'entreprise, aux 100 km
+  hs?: { texte: string; de: string; quand: string } | null; // pourquoi il est hors service
+  depot: string | null;
+  equipements: string[];
+  note: string;
+  contrat: Contrat | null;
+  propre: boolean | null; // au dernier retour
+  niveaux: string[] | null; // à refaire, au dernier retour
+  documents: DocumentPro[]; // vide si la personne n'a pas le droit de les voir
+}
+export interface Contrat {
+  debut: string;
+  fin: string;
+  loyer?: number | null;
+  km_debut: number;
+  km: number; // compris dans le contrat, au total
+}
+export interface Fournisseur {
+  id: string;
+  type: string;
+  nom: string;
+  telephone: string;
+  email: string;
+}
+export interface Sinistre {
+  id: string;
+  vehicule: string;
+  le: string;
+  detail: string;
+  cout: number;
+  franchise: number;
+  clos: boolean;
+}
+export interface Avance {
+  id: string;
+  membre: string;
+  nom: string;
+  le: string;
+  montant: number;
+  detail: string;
+}
+export interface Absence {
+  id: string;
+  membre: string;
+  du: string;
+  au: string;
+}
+export interface DocumentPro {
+  id: string;
+  type: string;
+  nom: string;
+  pdf: boolean;
+}
+export interface Projet {
+  id: string;
+  nom: string;
+  actif: boolean;
+}
+export interface Reservation {
+  id: string;
+  vehicule: string;
+  debut: string;
+  fin: string;
+  pour_moi: boolean;
+  nom: string | null;
+}
+export interface Habilitation {
+  membre: string;
+  nom: string;
+  type: string;
+  le: string;
+}
+export interface Materiel {
+  id: string;
+  membre: string;
+  nom: string;
+  parti: boolean;
+  type: string;
+  libelle: string;
+  fin: string;
+  remis: string;
+  a_desactiver: string | null;
+  desactive: string | null;
+}
+export interface Conso {
+  vehicule: string;
+  n: number;
+  moyenne: number;
+  recente: number | null; // 3 derniers intervalles, à partir de 6
+  habituelle: number | null;
+  alerte: boolean;
+}
+export interface Frais {
+  id: string;
+  quand: string;
+  plaque: string;
+  nom: string;
+  type: string;
+  montant: number;
+  tva: number | null;
+  detail: string;
+  projet: string | null;
+  photo: string | null;
 }
 export interface Depot {
   id: string;
@@ -239,6 +350,7 @@ export interface Membre {
 export interface MessagePro {
   id: string;
   type: "consigne" | "probleme";
+  hs?: boolean; // le véhicule ne peut plus rouler
   de: string;
   a: string | null;
   pour_moi: boolean | null;
@@ -246,6 +358,7 @@ export interface MessagePro {
   vehicule: string | null;
   plaque: string | null;
   texte: string;
+  categorie: string;
   quand: string;
   lu: string | null;
   regle: string | null;
@@ -256,6 +369,9 @@ export interface Entretien {
   libelle: string;
   km: number | null;
   le: string | null;
+  type: string;
+  cout: number | null; // prévu
+  mois: number | null; // se répète tous les … mois
 }
 export interface Ticket {
   id: string;
@@ -267,12 +383,16 @@ export interface Ticket {
   litres: number;
   montant: number;
   km: number | null;
-  tva_pct: number;
+  tva_pct: number; // part récupérable
+  taux?: number; // taux de TVA le jour du ticket
   photo: boolean;
+  projet: string | null;
+  pays: string;
+  corrections: { par: string; quand: string; litres: number; montant: number; km: number | null }[];
   a_verifier: string[];
 }
 export interface Tableau {
-  structure: { id: string; nom: string; secteur: string };
+  structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean };
   moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[] };
   vehicules: Vehicule[];
   depots: Depot[];
@@ -280,21 +400,31 @@ export interface Tableau {
   messages: MessagePro[];
   entretiens: Entretien[];
   tickets: Ticket[];
+  projets: Projet[];
+  reservations: Reservation[];
+  habilitations: Habilitation[];
+  materiel: Materiel[];
+  consos: Conso[];
+  fournisseurs: Fournisseur[];
+  sinistres: Sinistre[];
+  avances: Avance[];
+  absences: Absence[];
+  frais: Frais[];
 }
 
-export const ROLES: Record<Role, string> = {
+export const ROLES: Record<Role, string> = traduits({
   patron: "Responsable",
   chef: "Chef d'équipe",
   mecanicien: "Mécanicien",
   comptable: "Comptable",
   conducteur: "Conducteur",
-};
-export const DROITS: Record<Droit, string> = {
+});
+export const DROITS: Record<Droit, string> = traduits({
   trajets: "Voir et gérer les trajets",
   entretien: "Pannes et entretien",
   comptabilite: "Tickets et TVA",
   equipe: "Équipe, véhicules et dépôts",
-};
+});
 export const DROITS_PAR_ROLE: Record<Role, Droit[]> = {
   patron: ["trajets", "entretien", "comptabilite", "equipe"],
   chef: ["trajets"],
@@ -303,6 +433,7 @@ export const DROITS_PAR_ROLE: Record<Role, Droit[]> = {
   conducteur: [],
 };
 export const SECTEURS = [
+  "Famille",
   "Entreprise ou livraison en utilitaire",
   "Transport poids lourd",
   "Livraison en scooter ou 2-roues",
@@ -310,15 +441,51 @@ export const SECTEURS = [
   "Artisan ou BTP",
   "Auto-école",
   "VTC ou taxi",
+  "Ambulance ou VSL",
   "Association ou sécurité",
 ];
-export const TYPES: Record<string, string> = {
+export const TYPES: Record<string, string> = traduits({
   voiture: "Voiture",
   utilitaire: "Utilitaire",
   poids_lourd: "Poids lourd",
   deux_roues: "Scooter ou moto",
   engin: "Engin de chantier",
+});
+/** En français dans la base ; traduites à l'écran. */
+export const ECHEANCES_FR: Record<string, string> = {
+  entretien: "Entretien",
+  controle_technique: "Contrôle technique",
+  assurance: "Assurance",
+  revision: "Révision",
+  tachygraphe: "Chronotachygraphe",
+  visite: "Autre visite obligatoire",
 };
+export const ECHEANCES = traduits(ECHEANCES_FR);
+export const PAPIERS: Record<string, string> = traduits({
+  carte_grise: "Carte grise",
+  assurance: "Attestation d'assurance",
+  location: "Contrat de location",
+  controle_technique: "Contrôle technique",
+  autre: "Autre papier",
+});
+export const FRAIS: Record<string, string> = traduits({ peage: "Péage", parking: "Parking", lavage: "Lavage", adblue: "AdBlue", autre: "Autre" });
+export const VALIDITES: Record<string, string> = traduits({
+  permis: "Permis de conduire",
+  fimo: "FIMO ou FCO",
+  carte_pro: "Carte pro (taxi, VTC, VSL)",
+  carte_conducteur: "Carte conducteur (chronotachygraphe)",
+  adr: "ADR (matières dangereuses)",
+  caces: "CACES",
+  aptitude: "Visite médicale du travail (date seule)",
+  autre: "Autre",
+});
+export const MATERIEL: Record<string, string> = traduits({ cle: "Clé ou double de clé", carte_carburant: "Carte carburant", badge: "Badge de télépéage", autre: "Autre" });
+export const VUES: [string, string][] = traduits([["avant", "Avant"], ["arriere", "Arrière"], ["gauche", "Côté gauche"], ["droite", "Côté droit"], ["interieur", "Intérieur"]]);
+export const STATUTS: Record<string, string> = traduits({ ok: "En service", revision: "En révision", panne: "En panne", hors_service: "Hors service" });
+export const PANNES = ["Moteur", "Freins", "Pneus", "Éclairage", "Carrosserie", "Vitres", "Équipement", "Autre"];
+export const NIVEAUX: Record<string, string> = traduits({ huile: "Huile", refroidissement: "Liquide de refroidissement", adblue: "AdBlue", lave_glace: "Lave-glace" });
+export const FOURNISSEURS: Record<string, string> = traduits({ garage: "Garage", loueur: "Loueur", carte: "Carte carburant", assurance: "Assurance", autre: "Autre" });
+export const EQUIPEMENTS = ["Extincteur", "Trousse de secours", "Triangle", "Gilets", "Roue de secours", "Disque de stationnement", "Hayon", "Sangles", "Chaînes à neige"];
 export const CARBURANTS_PRO = ["Gazole", "SP95-E10", "SP95-E5", "SP98", "E85", "GPL", "GNR", "Électrique"];
 
 /** Ce que chaque écran reçoit. `faire` exécute une action, recharge tout et renvoie true si elle a réussi. */

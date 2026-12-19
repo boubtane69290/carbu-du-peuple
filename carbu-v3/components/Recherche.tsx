@@ -6,6 +6,7 @@ import type { Brouillon } from "@/components/Carnet";
 import Carte, { ListeOuCarte } from "@/components/Carte";
 import CarteStation from "@/components/CarteStation";
 import ChoixPays, { nomPays, phrasePrix, statutReel } from "@/components/ChoixPays";
+import ChampNombre from "@/components/ChampNombre";
 import ChoixCarburant, { type Energie, nomCarburant } from "@/components/ChoixCarburant";
 import ListeBornes, { ChoixPuissance } from "@/components/ListeBornes";
 import Filtres, { AUCUN_CRITERE, AVEC_HORAIRES, type Criteres, enRequete, nombreCriteres } from "@/components/Filtres";
@@ -13,20 +14,21 @@ import Frontiere from "@/components/Frontiere";
 import Installer from "@/components/Installer";
 import ListeLieux, { LienGoogle } from "@/components/ListeLieux";
 import Penurie from "@/components/Penurie";
+import { PartagerMoinsChere } from "@/components/PartagerStation";
 import Ruptures from "@/components/Ruptures";
 import PrixDuJour, { useTendance } from "@/components/PrixDuJour";
-import { COEF_ROUTE, economieNette, type Vehicule } from "@/lib/economie";
+import { COEF_ROUTE, economieNette, vautLeDetour, type Vehicule, vehiculeDe, VOITURE } from "@/lib/economie";
 import type { Reference } from "@/lib/economies";
-import { deVille, enDecimal, joliNom, lireNombre, prixLitre } from "@/lib/format";
+import { deVille, enDecimal, enPrixUnitaire, joliNom, lireNombre, prixLitre } from "@/lib/format";
 import { langueCourante, locale, t } from "@/lib/langue";
-import { arrondi, chercherVille, chercherVilleAilleurs, type Commune, demanderPosition, lireReponse } from "@/lib/lieux";
+import { convertirConso, deKm, enMiles, rondKm, tk, uniteConso } from "@/lib/unites";
+import { arrondi, chercherEnFrance, chercherVilleAilleurs, type Commune, demanderPosition, lireReponse } from "@/lib/lieux";
 import { deviseDe, paysDeId } from "@/lib/pays";
 import { usePays } from "@/lib/ou";
 import { aEviter, useChargerAvis, useVersionAvis } from "@/lib/signalements";
 import { useStocke } from "@/lib/stockage";
 import type { Carburant, Centre, Lieu as LieuProche, ReponseBornes, ReponseLieux, ReponseStations, StationResultat } from "@/lib/types";
 
-const VEHICULE: Vehicule = { reservoir: 50, conso: 6 };
 const AUCUN: string[] = [];
 const RAYONS = [5, 10, 20, 50];
 const SOURCES: Record<string, string> = {
@@ -37,6 +39,13 @@ const SOURCES: Record<string, string> = {
   DE: "MTS-K, Tankerkönig",
   CA: "Régie de l'énergie du Québec",
   MX: "CNE, México",
+  GB: "Fuel Finder, GOV.UK",
+  PT: "DGEG",
+  RO: "Monitorul Prețurilor, Consiliul Concurenței",
+  HR: "Ministarstvo gospodarstva, mzoe-gor.hr",
+  SI: "goriva.si",
+  IS: "gasvaktin.is",
+  AU: "FuelWatch, Western Australia",
 };
 
 type Lieu = { type: "gps" | "ville"; lat: number; lng: number; nom: string } | { type: "cp"; cp: string };
@@ -52,62 +61,26 @@ function adresse(lieu: Lieu, params: Record<string, string>): URLSearchParams {
   return q;
 }
 
-/** Champ numérique qui accepte la virgule et ignore les valeurs absurdes. */
-function ChampNombre({ id, nom, unite, valeur, min, max, changer }: { id: string; nom: string; unite: string; valeur: number; min: number; max: number; changer: (n: number) => void }) {
-  const [saisie, setSaisie] = useState<string | null>(null);
-  const n = lireNombre(saisie ?? "");
-  const invalide = saisie !== null && !(n >= min && n <= max);
-  return (
-    <div className="flex-1">
-      <label htmlFor={id} className="block text-[0.95rem]">
-        {nom}
-      </label>
-      <div className={`mt-1 flex h-12 items-center rounded-lg border bg-white px-3 ${invalide ? "border-perte" : "border-gris/60"}`}>
-        <input
-          id={id}
-          inputMode="decimal"
-          autoComplete="off"
-          aria-invalid={invalide}
-          aria-describedby={invalide ? `${id}-aide` : undefined}
-          value={saisie ?? enDecimal(valeur)}
-          onFocus={(e) => e.currentTarget.select()}
-          onChange={(e) => {
-            setSaisie(e.currentTarget.value);
-            const v = lireNombre(e.currentTarget.value);
-            if (v >= min && v <= max) changer(v);
-          }}
-          onBlur={() => setSaisie(null)}
-          className="w-full min-w-0 text-lg font-semibold outline-none"
-        />
-        <span className="shrink-0 text-gris">{unite}</span>
-      </div>
-      {invalide && (
-        <p id={`${id}-aide`} className="mt-1 text-sm text-perte">
-          {t("Entre {min} et {max}", { min, max })}
-        </p>
-      )}
-    </div>
-  );
-}
-
 export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) => void }) {
   const [carburant, setCarburant] = useStocke<Carburant>("carburant", "Gazole");
   const [electrique, setElectrique] = useStocke<boolean>("electrique", false);
   const [puissance, setPuissance] = useStocke<number>("puissance", 0);
-  const [vehicule, setVehicule] = useStocke<Vehicule>("vehicule", VEHICULE);
+  const [gratuit, setGratuit] = useState(false);
+  const [reglage, setVehicule] = useStocke<Vehicule>("vehicule", VOITURE);
   const [poidsLourd, setPoidsLourd] = useStocke<boolean>("poids-lourd", false);
+  const vehicule = useMemo(() => vehiculeDe(reglage, poidsLourd), [reglage, poidsLourd]);
   const [pays, setPays] = usePays();
   const [favoris, setFavoris] = useStocke<string[]>("favoris", AUCUN);
   const [rayon, setRayon] = useStocke<number>("rayon", 10);
-  const [calcul, setCalcul] = useState(false); // calculateur replié par défaut
+  const [calcul, setCalcul] = useStocke<boolean>("calcul", true); // ouvert dès le début ; le choix de le replier est gardé
   const [criteres, setCriteres] = useState<Criteres>(AUCUN_CRITERE);
   // Les services et les cartes ne sont connus qu'en France, les horaires dans quelques pays.
-  const actifs: Criteres = { ouvert: criteres.ouvert && AVEC_HORAIRES.includes(pays), services: pays === "FR" ? criteres.services : AUCUN_CRITERE.services, carte: pays === "FR" ? criteres.carte : "" };
+  const actifs: Criteres = { ouvert: criteres.ouvert && AVEC_HORAIRES.includes(pays), services: pays === "FR" ? criteres.services : AUCUN_CRITERE.services, carte: pays === "FR" ? criteres.carte : "", nonstop: pays === "FR" && criteres.nonstop };
   const filtre = new URLSearchParams(enRequete(actifs)).toString();
   const versionAvis = useVersionAvis();
   const [carte, setCarte] = useState(false);
   const [choisi, setChoisi] = useState<string | null>(null);
-  const [tri, setTri] = useState<Tri>("prix");
+  const [tri, setTri] = useState<Tri>("economie"); // prix à la pompe et carburant du trajet;
   const [saisie, setSaisie] = useState("");
   const [villes, setVilles] = useState<Commune[]>([]);
   const [lieu, setLieu] = useState<Lieu | null>(null);
@@ -143,8 +116,9 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
   }
 
   /** Stations ou bornes connues par la carte mondiale, quand les prix n'existent pas. Une panne n'est pas une erreur. */
-  async function completer(type: LieuProche["type"], centre: Centre, r: number, aJour: () => boolean) {
-    const rep = await lireReponse<ReponseLieux>(`/api/lieux?${new URLSearchParams({ type, lat: String(centre.lat), lng: String(centre.lng), rayon: String(r) })}`).catch(() => null);
+  async function completer(type: LieuProche["type"], centre: Centre, r: number, aJour: () => boolean, kw = 0) {
+    const us: Record<string, string> = pays === "US" ? { pays, puissance: String(kw), ...(carburant === "E85" ? { e85: "1" } : {}) } : {};
+    const rep = await lireReponse<ReponseLieux>(`/api/lieux?${new URLSearchParams({ type, lat: String(centre.lat), lng: String(centre.lng), rayon: String(r), ...us })}`).catch(() => null);
     if (aJour()) setAutour({ type, centre, rep });
   }
 
@@ -152,15 +126,15 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
     setLieu(l);
     return lancer(t(electrique ? "Recherche des bornes…" : "Recherche des prix…"), async (aJour) => {
       if (electrique) {
-        const rep = await lireReponse<ReponseBornes>(`/api/bornes?${adresse(l, { rayon: String(r), puissance: String(kw) })}`);
+        const rep = await lireReponse<ReponseBornes>(`/api/bornes?${adresse(l, { rayon: String(r), puissance: String(kw), ...(gratuit ? { gratuit: "1" } : {}) })}`);
         if (aJour()) {
           setBornes(rep);
           setResultat(null);
           setAutour(null);
-          if (rep.bornes.length === 0 && rep.centre) await completer("borne", rep.centre, r, aJour);
+          if (rep.bornes.length === 0 && rep.centre) await completer("borne", rep.centre, r, aJour, kw);
         }
       } else {
-        const rep = await lireReponse<ReponseStations>(`/api/stations?${adresse(l, { carburant, rayon: String(r), limite: "100", ...(poidsLourd ? { pl: "1" } : {}), ...enRequete(actifs) })}`);
+        const rep = await lireReponse<ReponseStations>(`/api/stations?${adresse(l, { carburant, rayon: String(r), limite: "100", plein: String(vehicule.reservoir), conso: String(vehicule.conso), ...(poidsLourd ? { pl: "1" } : {}), ...enRequete(actifs) })}`);
         if (aJour()) {
           setResultat(rep);
           setBornes(null);
@@ -177,7 +151,7 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
   useEffect(() => {
     if (lieu) charger(lieu);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [carburant, electrique, poidsLourd]);
+  }, [carburant, electrique, poidsLourd, gratuit]);
 
   // Les filtres restent ouverts pendant que la liste change.
   useEffect(() => {
@@ -205,15 +179,15 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
     (document.activeElement as HTMLElement | null)?.blur();
     const texte = saisie.trim();
     if (pays === "FR" && /^\d{5}$/.test(texte)) return void charger({ type: "cp", cp: texte });
-    if (texte.length < 2 || (pays === "FR" && /^\d/.test(texte))) {
+    if (texte.length < 2 || (pays === "FR" && /^\d+$/.test(texte))) {
       derniere.current++;
       setAttente(null);
-      return setErreur(t(pays === "FR" ? "Écrivez une ville, ou un code postal à 5 chiffres." : "Écrivez le nom d'une ville."));
+      return setErreur(t("Écrivez une adresse, une ville ou un code postal."));
     }
-    lancer(t("Recherche de la ville…"), async (aJour) => {
+    lancer(t("Recherche du lieu…"), async (aJour) => {
       let trouvees: Commune[];
       try {
-        trouvees = await (pays === "FR" ? chercherVille(texte) : chercherVilleAilleurs(pays, texte));
+        trouvees = await (pays === "FR" ? chercherEnFrance(texte) : chercherVilleAilleurs(pays, texte));
       } catch (e) {
         if (aJour()) setLieu(null);
         throw pays === "FR" ? new Error(t("La recherche de ville ne répond pas. Essayez avec le code postal.")) : e;
@@ -221,7 +195,7 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
       if (!aJour()) return;
       if (trouvees.length === 0) {
         setLieu(null);
-        throw new Error(t("Aucune ville trouvée pour « {ville} ». Vérifiez l'orthographe et le pays choisi.", { ville: texte }));
+        throw new Error(t("Aucun lieu trouvé pour « {ville} ». Vérifiez l'orthographe et le pays choisi.", { ville: texte }));
       }
       if (trouvees.length === 1) return choisirVille(trouvees[0]);
       setVilles(trouvees);
@@ -230,26 +204,32 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
 
   const reference = resultat?.plusProche ?? null;
 
-  const { liste, meilleureId } = useMemo(() => {
-    if (!resultat || !reference) return { liste: [] as StationResultat[], meilleureId: null };
+  const { liste, meilleureId, moinsChereId } = useMemo(() => {
+    if (!resultat || !reference) return { liste: [] as StationResultat[], meilleureId: null, moinsChereId: null };
     const base = resultat.stations.some((s) => s.id === reference.id)
       ? resultat.stations
       : [...resultat.stations, reference];
     const net = new Map(base.map((s) => [s.id, economieNette(s, reference, vehicule).net]));
     const gain = (s: StationResultat) => net.get(s.id) ?? 0;
-    const top = base
-      .filter((s) => !s.autoroute && !aEviter(s.id, resultat.carburant))
-      .reduce<StationResultat | null>((m, s) => (!m || gain(s) > gain(m) ? s : m), null);
+    // Un gain trop petit ne paie pas la route : la station la plus proche passe alors devant.
+    const utile = (s: StationResultat) => {
+      const { net: n, detourKm } = economieNette(s, reference, vehicule);
+      return s.id === reference.id ? 1 : vautLeDetour(n, detourKm, s.prix, vehicule) ? 2 : 0;
+    };
+    const avantage = (a: StationResultat, b: StationResultat) => utile(b) - utile(a) || gain(b) - gain(a) || a.distanceKm - b.distanceKm;
+    const top = base.filter((s) => !s.autoroute && !aEviter(s.id, resultat.carburant)).sort(avantage)[0] ?? null;
     // Une station vide ou fermée d'après plusieurs conducteurs passe en bas de la liste.
     const bas = (s: StationResultat) => Number(aEviter(s.id, resultat.carburant));
     const triee = [...base].sort((a, b) =>
       bas(a) - bas(b) || (tri === "economie"
-        ? gain(b) - gain(a)
+        ? avantage(a, b)
         : tri === "distance"
           ? a.distanceKm - b.distanceKm
           : a.prix - b.prix || a.distanceKm - b.distanceKm),
     );
-    return { liste: triee, meilleureId: top && base.length > 1 ? top.id : null };
+    const moinsChere = base.filter((s) => !aEviter(s.id, resultat.carburant)).sort((a, b) => a.prix - b.prix || a.distanceKm - b.distanceKm)[0];
+    const plusieurs = base.length > 1; // un badge ne veut rien dire sur une station seule
+    return { liste: triee, meilleureId: plusieurs && top ? top.id : null, moinsChereId: plusieurs && moinsChere ? moinsChere.id : null };
     // versionAvis : les avis arrivent après la liste
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultat, reference, vehicule, tri, versionAvis]);
@@ -283,7 +263,7 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
       >
         {RAYONS.map((r) => (
           <option key={r} value={r}>
-            {t("{n} km", { n: r })}
+            {tk("{n} km", { n: enDecimal(rondKm(r)) })}
           </option>
         ))}
       </select>
@@ -301,10 +281,12 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
       key={s.id}
       carburant={resultat!.carburant}
       station={s}
-      reference={calcul ? reference : null}
+      reference={reference}
       vehicule={vehicule}
       poidsLourd={poidsLourd}
-      meilleure={calcul && s.id === meilleureId}
+      meilleure={s.id === meilleureId}
+      plusProche={liste.length > 1 && s.id === reference?.id}
+      moinsChere={s.id === moinsChereId}
       favori={favoris.includes(s.id)}
       basculerFavori={() => basculerFavori(s.id)}
       noterPlein={() => noterPlein({ prix: s.prix, devise: deviseDe(paysDeId(s.id)), litres: vehicule.reservoir, lieu: [s.enseigne, joliNom(s.ville)].filter(Boolean).join(", "), ref: referencePlein(s) })}
@@ -314,6 +296,11 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
   // Stations ou bornes sans prix, avec l'explication, et Google Maps en dernier recours.
   // Une station déjà affichée avec son prix n'est pas répétée (moins de 150 m environ).
   const lieux = (autour?.rep?.lieux ?? []).filter((l) => !liste.some((s) => Math.abs(s.lat - l.lat) < 0.0014 && Math.abs(s.lng - l.lng) < 0.002));
+  const fixe = td && td !== "panne" && td.fixe ? td : null;
+  const officiel = fixe && (carburant === "Gazole" ? fixe.gazole : carburant === "SP95" || carburant === "E10" ? fixe.essence : null);
+  // États-Unis : moyenne de la ville, de l'État ou de la région.
+  const us = autour?.rep?.moyenne;
+  const moyenne = us && (carburant === "Gazole" ? us.gazole : carburant === "SP95" || carburant === "E10" ? us.essence : null);
   const blocAutour = autour && (
     <div className="space-y-3">
       <div className="rounded-lg border-s-8 border-s-signal bg-white p-4">
@@ -325,7 +312,13 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
                 ? t("Aucune station avec piste poids lourds et prix connu ici. Voici les stations proches.")
                 : statutReel(pays, td) === "stations"
                   ? t("Aucun prix de {carburant} n'est publié ici. Voici les stations proches.", { carburant: nomCarburant(carburant, pays) })
-                  : t("Les prix ne sont pas disponibles dans ce pays. Voici les stations les plus proches.")}
+                  : pays === "US" && carburant === "E85" && lieux.length > 0
+                    ? t(autour.rep!.source === "NREL" ? "Voici les stations qui vendent de l'E85. Leur prix n'est pas connu." : "Voici les stations proches. Elles ne vendent pas toutes de l'E85.")
+                  : officiel
+                    ? t("Voici les stations proches. Le prix est fixé par l'État : {prix}.", { prix: enPrixUnitaire(officiel.prix, deviseDe(pays), "L") })
+                    : moyenne
+                      ? t("Voici les stations proches. Prix moyen ({lieu}), semaine du {date} : {prix}.", { lieu: moyenne.lieu, date: new Date(`${autour.rep!.moyenne!.date}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long" }), prix: enPrixUnitaire(moyenne.prix, "USD", "gal") })
+                    : t("Les prix ne sont pas disponibles dans ce pays. Voici les stations les plus proches.")}
           </p>
         )}
         {autour.type === "borne" && <p>{lieux.length > 0 ? t("Voici les bornes les plus proches. Les places libres ne sont pas connues dans ce pays.") : t("Aucune borne trouvée ici.")}</p>}
@@ -378,13 +371,13 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
         <form onSubmit={soumettre} role="search">
           <div className="flex">
           <label htmlFor="lieu" className="sr-only">
-            {t("Ville ou code postal")}
+            {t("Adresse, ville ou code postal")}
           </label>
           <input
             id="lieu"
             value={saisie}
             onChange={(e) => setSaisie(e.currentTarget.value)}
-            placeholder={t(pays === "FR" ? "Ville ou code postal" : "Ville")}
+            placeholder={t("Adresse ou ville")}
             autoComplete="off"
             enterKeyHint="search"
             className="h-12 min-w-0 flex-1 rounded-s-lg bg-white px-3 text-lg placeholder:text-gris"
@@ -396,7 +389,7 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
         </form>
         {villes.length > 0 && (
           <div className="rounded-lg bg-white p-2">
-            <p className="px-2 pt-1 text-sm text-gris">{t("Quelle ville ?")}</p>
+            <p className="px-2 pt-1 text-sm text-gris">{t("Quel lieu ?")}</p>
             <ul>
               {villes.map((v) => (
                 <li key={v.code}>
@@ -417,13 +410,13 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
             type="button"
             aria-expanded={calcul}
             aria-controls="calculateur"
-            onClick={() => {
-              if (calcul && tri === "economie") setTri("prix");
-              setCalcul(!calcul);
-            }}
+            onClick={() => setCalcul(!calcul)}
             className="flex min-h-13 w-full items-center justify-between gap-3 py-2 text-start font-semibold"
           >
-            {t("Calculer mon économie réelle")}
+            <span>
+              {t("Calculer mon économie réelle")}
+              <span className="block text-[0.95rem] font-normal text-gris">{t("Plein de {litres} L, {conso}", { litres: enDecimal(vehicule.reservoir), conso: `${enDecimal(convertirConso(vehicule.conso))} ${uniteConso()}` })}</span>
+            </span>
             <svg viewBox="0 0 24 24" aria-hidden="true" className={`size-6 shrink-0 transition-transform motion-reduce:transition-none ${calcul ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m6 9 6 6 6-6" />
             </svg>
@@ -435,7 +428,7 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
         </p>
         <div className="flex gap-3">
           <ChampNombre id="reservoir" nom={t("Votre réservoir")} unite={t("litres")} valeur={vehicule.reservoir} min={5} max={1500} changer={(reservoir) => setVehicule({ ...vehicule, reservoir })} />
-          <ChampNombre id="conso" nom={t("Consommation")} unite={t("L/100 km")} valeur={vehicule.conso} min={1} max={60} changer={(conso) => setVehicule({ ...vehicule, conso })} />
+          <ChampNombre id="conso" nom={t("Consommation")} unite={uniteConso()} valeur={convertirConso(vehicule.conso)} min={enMiles() ? 5 : 1} max={enMiles() ? 200 : 60} changer={(v) => setVehicule({ ...vehicule, conso: convertirConso(v) })} />
         </div>
         </div>
       </section>
@@ -460,11 +453,11 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
           <div className="px-1 py-2">
             <h2 className="text-xl font-extrabold">{t(electrique ? "Où recharger ?" : "Où faire le plein ?")}</h2>
             <p className="mt-1 max-w-prose">
-              {t("Utilisez votre position, ou écrivez une ville ou un code postal.")}{" "}
+              {t("Utilisez votre position, ou écrivez une adresse, une ville ou un code postal.")}{" "}
               {electrique
                 ? t("Les bornes s'affichent de la plus proche à la plus éloignée.")
                 : statutReel(pays, td) === "stations"
-                  ? t("Les stations s'affichent de la moins chère à la plus chère. Près d'une frontière, vous voyez les deux pays.")
+                  ? t("La station la plus avantageuse s'affiche en premier, carburant du trajet compris. Près d'une frontière, vous voyez les deux pays.")
                   : t("Les stations s'affichent de la plus proche à la plus éloignée.")}
             </p>
             <div className="-mx-1 mt-4">
@@ -488,10 +481,11 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
                     if (lieu) charger(lieu, rayon, kw);
                   }}
                 />
+                <button type="button" aria-pressed={gratuit} onClick={() => setGratuit(!gratuit)} className={`min-h-11 rounded-lg border-2 px-3 font-semibold ${gratuit ? "border-route bg-route text-white" : "border-gris/50 bg-white"}`}>{t("Gratuites")}</button>
               </div>
               {bornes.rayonKm < rayon && bornes.bornes.length > 0 && (
                 <p className="mt-2 text-gris">
-                  {t("Il y a beaucoup de bornes ici : la recherche est limitée à {n} km.", { n: enDecimal(bornes.rayonKm) })}
+                  {tk("Il y a beaucoup de bornes ici : la recherche est limitée à {n} km.", { n: enDecimal(deKm(bornes.rayonKm)) })}
                 </p>
               )}
             </div>
@@ -520,8 +514,8 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
                 <label className="flex items-center gap-2">
                   {t("Trier par")}
                   <select value={tri} onChange={(e) => setTri(e.currentTarget.value as Tri)} className="h-11 rounded-lg border border-gris/60 bg-white px-2 font-semibold">
+                    <option value="economie">{t("prix et trajet")}</option>
                     <option value="prix">{t("prix")}</option>
-                    {calcul && <option value="economie">{t("économie")}</option>}
                     <option value="distance">{t("distance")}</option>
                   </select>
                 </label>
@@ -564,7 +558,7 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
             )}
             {actifs.ouvert && liste.length > 0 && <p className="px-1 text-sm text-gris">{t("Les stations qui ne donnent pas leurs horaires sont cachées.")}</p>}
             <Ruptures stations={resultat.ruptures} penurie={resultat.penurie} carburant={resultat.carburant} />
-            {reference && paysDeId(reference.id) !== "CA" && paysDeId(reference.id) !== "MX" && (
+            {reference && !["CA", "MX", "GB", "IS", "AU"].includes(paysDeId(reference.id)) && (
               <Frontiere
                 centre={resultat.centre}
                 pays={paysDeId(reference.id)}
@@ -594,6 +588,8 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
                 {liste.filter((s) => s.id === choisi).map((s) => carteStation(s))}
               </>
             )}
+
+            <PartagerMoinsChere stations={liste} carburant={resultat.carburant} />
 
             <ul hidden={carte} className={`space-y-3 ${attente ? "opacity-50" : ""}`}>
               {liste.map((s, i) => (

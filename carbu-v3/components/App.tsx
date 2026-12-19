@@ -12,6 +12,8 @@ import Urgence from "@/components/Urgence";
 import config from "@/data/config.json";
 import { enPrix, useAlerte } from "@/lib/alerte";
 import { t, useLangue } from "@/lib/langue";
+import { useApparence } from "@/lib/apparence";
+import { usePays } from "@/lib/ou";
 
 const ONGLETS = [
   { id: "stations", nom: "Stations", trace: "M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 7h5v4H7zM15 12h2a1 1 0 0 1 1 1v4a1.5 1.5 0 0 0 3 0V9l-3-3" },
@@ -25,6 +27,8 @@ type Onglet = (typeof ONGLETS)[number]["id"];
 
 export default function App() {
   const [langue, setLangue] = useLangue();
+  useApparence();
+  usePays(); // tout est redessiné dans les unités du pays choisi
   const [onglet, setOnglet] = useState<Onglet>("stations");
   const alerte = useAlerte();
   const [brouillon, setBrouillon] = useState<Brouillon | null>(null);
@@ -92,7 +96,7 @@ export default function App() {
                 type="button"
                 onClick={() => aller(o.id)}
                 aria-current={onglet === o.id ? "page" : undefined}
-                className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-sm ${
+                className={`flex h-16 w-full flex-col items-center justify-center gap-1 whitespace-nowrap text-sm ${
                   onglet === o.id ? "font-semibold text-route" : "text-gris"
                 }`}
               >

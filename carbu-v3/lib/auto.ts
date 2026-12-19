@@ -106,11 +106,19 @@ export function etatPoste(poste: Poste, s: Suivi | undefined, compteur: number |
 export type Recherche = "vidange" | "pneus" | "freins" | "concession" | "controle" | "lavage" | "depannage";
 
 // Les mots cherchés sont ceux du pays, pas ceux de la langue de l'application.
-const MOTS: Record<"fr" | "es" | "de" | "it" | "ar" | "en", Record<Recherche, string>> = {
+const MOTS: Record<"fr" | "es" | "de" | "it" | "pt" | "nl" | "pl" | "ro" | "hr" | "sl" | "is" | "tr" | "ar" | "en", Record<Recherche, string>> = {
   fr: { vidange: "garage vidange pas cher", pneus: "pneus montage pas cher", freins: "garage plaquettes de frein", concession: "concession automobile", controle: "contrôle technique", lavage: "lavage auto gonflage", depannage: "dépannage remorquage" },
   es: { vidange: "taller cambio de aceite barato", pneus: "neumáticos baratos montaje", freins: "taller pastillas de freno", concession: "concesionario", controle: "ITV inspección técnica de vehículos", lavage: "lavado de coches", depannage: "grúa asistencia en carretera" },
   de: { vidange: "Werkstatt Ölwechsel günstig", pneus: "Reifenservice günstig", freins: "Werkstatt Bremsbeläge", concession: "Autohaus", controle: "Hauptuntersuchung TÜV", lavage: "Autowäsche", depannage: "Abschleppdienst" },
   it: { vidange: "officina cambio olio economico", pneus: "gommista economico", freins: "officina pastiglie freni", concession: "concessionaria auto", controle: "revisione auto", lavage: "autolavaggio", depannage: "soccorso stradale" },
+  pt: { vidange: "oficina mudança de óleo barata", pneus: "pneus baratos montagem", freins: "oficina pastilhas de travão", concession: "concessionário automóvel", controle: "inspeção automóvel", lavage: "lavagem de carros", depannage: "reboque assistência em viagem" },
+  nl: { vidange: "garage olie verversen goedkoop", pneus: "goedkope banden montage", freins: "garage remblokken", concession: "autodealer", controle: "APK keuring", lavage: "autowasstraat", depannage: "pechhulp takeldienst" },
+  pl: { vidange: "tania wymiana oleju warsztat", pneus: "tanie opony wulkanizacja", freins: "warsztat klocki hamulcowe", concession: "salon samochodowy", controle: "stacja kontroli pojazdów", lavage: "myjnia samochodowa", depannage: "pomoc drogowa laweta" },
+  ro: { vidange: "service auto schimb ulei ieftin", pneus: "vulcanizare anvelope ieftine", freins: "service auto plăcuțe frână", concession: "dealer auto", controle: "stație ITP", lavage: "spălătorie auto", depannage: "tractări auto asistență rutieră" },
+  hr: { vidange: "autoservis zamjena ulja povoljno", pneus: "vulkanizer gume povoljno", freins: "autoservis kočione pločice", concession: "autokuća", controle: "stanica za tehnički pregled", lavage: "autopraonica", depannage: "vučna služba pomoć na cesti" },
+  sl: { vidange: "avtoservis menjava olja poceni", pneus: "vulkanizer poceni pnevmatike", freins: "avtoservis zavorne ploščice", concession: "avtosalon", controle: "tehnični pregled vozil", lavage: "avtopralnica", depannage: "vlečna služba avto" },
+  is: { vidange: "smurstöð olíuskipti", pneus: "dekkjaverkstæði", freins: "bílaverkstæði bremsuklossar", concession: "bílaumboð", controle: "bifreiðaskoðun", lavage: "bílaþvottastöð", depannage: "dráttarbíll vegaaðstoð" },
+  tr: { vidange: "ucuz yağ değişimi oto servis", pneus: "ucuz lastik montaj", freins: "fren balatası oto servis", concession: "araba bayii", controle: "araç muayene istasyonu", lavage: "oto yıkama", depannage: "oto çekici yol yardım" },
   ar: { vidange: "تغيير زيت السيارات", pneus: "إطارات سيارات", freins: "ورشة فرامل سيارات", concession: "وكالة سيارات", controle: "الفحص الفني للسيارات", lavage: "غسيل سيارات", depannage: "سطحة سحب سيارات" },
   en: { vidange: "cheap oil change garage", pneus: "cheap tyre fitting", freins: "brake pads garage", concession: "car dealership", controle: "vehicle inspection", lavage: "car wash", depannage: "breakdown recovery" },
 };
@@ -119,6 +127,14 @@ const PAR_LANGUE: [keyof typeof MOTS, string][] = [
   ["es", "ES MX AR CL CO PE EC UY PY BO VE CR PA GT HN NI SV DO CU PR GQ"],
   ["de", "DE AT LI"],
   ["it", "IT SM"],
+  ["pt", "PT BR AO MZ CV"],
+  ["nl", "NL SR"],
+  ["pl", "PL"],
+  ["ro", "RO MD"],
+  ["hr", "HR BA"],
+  ["sl", "SI"],
+  ["is", "IS"],
+  ["tr", "TR"],
   ["ar", "SA AE QA KW BH OM JO LB IQ SY YE EG LY SD PS MR"],
 ];
 

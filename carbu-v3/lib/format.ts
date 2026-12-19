@@ -1,17 +1,20 @@
 import { langueCourante, locale, t } from "@/lib/langue";
+import { deKm, enMiles, tk } from "@/lib/unites";
 
 export const enEuros = (n: number, devise = "EUR") =>
   new Intl.NumberFormat(locale(), { style: "currency", currency: devise, currencyDisplay: "narrowSymbol" }).format(n);
+/** Monnaies proches de l'euro : un litre y coûte entre 0,4 et 4, ce qui aide à relire un ticket. */
+export const procheEuro = (devise: string) => ["EUR", "USD", "GBP", "CHF", "CAD", "AUD", "NZD", "SGD"].includes(devise);
 /** "€", "$", "MAD" : signe court de la monnaie. */
 export const symbole = (devise: string) =>
   new Intl.NumberFormat(locale(), { style: "currency", currency: devise, currencyDisplay: "narrowSymbol" }).formatToParts(1).find((p) => p.type === "currency")?.value ?? devise;
 /** "1,950 €/L" */
-export const enPrixUnitaire = (n: number, devise: string, unite: string) => `${prixLitre(n)} ${symbole(devise)}/${unite}`;
+export const enPrixUnitaire = (n: number, devise: string, unite: string) => `${n >= 10 && n * 2 === Math.round(n * 2) ? enDecimal(n) : prixLitre(n)} ${symbole(devise)}/${unite}`;
 export const enDecimal = (n: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(n);
 export const enKm = (n: number) =>
-  n < 1 ? t("{n} m", { n: Math.round(n * 100) * 10 }) : t("{n} km", { n: enDecimal(n) });
+  enMiles() ? tk("{n} km", { n: enDecimal(Math.max(0.1, deKm(n))) }) : n < 1 ? t("{n} m", { n: Math.round(n * 100) * 10 }) : t("{n} km", { n: enDecimal(n) });
 const separateur = () => (langueCourante() === "en" || langueCourante() === "ar" ? "." : ",");
-export const prixLitre = (n: number) => n.toFixed(3).replace(".", separateur());
+export const prixLitre = (n: number) => n.toFixed(n >= 100 ? 1 : 3).replace(".", separateur());
 
 /** "6,5" ou "6.5" -> 6.5 ; NaN si ce n'est pas un nombre. */
 export const lireNombre = (s: string) =>
@@ -22,6 +25,9 @@ export function prixTotem(prix: number): [string, string] {
   const s = prixLitre(prix);
   return [s.slice(0, -1), s.slice(-1)];
 }
+
+/** 75 -> « 1 h 15 » */
+export const enDuree = (min: number) => (min < 60 ? t("{m} min", { m: min }) : t("{h} h {m}", { h: Math.floor(min / 60), m: String(min % 60).padStart(2, "0") }));
 
 export function ilYA(iso: string | null): string {
   if (!iso) return t("date inconnue");

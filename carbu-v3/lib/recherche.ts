@@ -1,7 +1,9 @@
 // Réunit les prix de tous les pays autour d'un point. Serveur uniquement.
 import { AGE_MAX_JOURS } from "@/lib/api";
 import { cleStation, getEnseignes } from "@/lib/enseignes";
-import { allemagneActive, autourAllemagne, autourAutriche, getEspagne, getItalie, getMexique, getQuebec } from "@/lib/etranger";
+import { allemagneActive, autourAllemagne, autourAutriche, autourRoumanie, getEspagne, getItalie, getMexique, getQuebec } from "@/lib/etranger";
+import { getAustralie, getCroatie, getIslande, getPortugal, getSlovenie } from "@/lib/ouverts";
+import { getRoyaumeUni } from "@/lib/royaume-uni";
 import { ouverture } from "@/lib/horaires";
 import { type Itineraire, mesureur } from "@/lib/itineraire";
 import { getOsm, type InfosOsm } from "@/lib/osm";
@@ -10,7 +12,9 @@ import { distanceKm, type Flux, getFlux, heureParis, parisVersIso, type Position
 import type { Carte, Service } from "@/lib/services";
 import type { Carburant, Moyenne, Penurie, Station, StationResultat, StationRupture, StationTrajet } from "@/lib/types";
 
-const FICHIERS = { FR: getFlux, ES: getEspagne, IT: getItalie, CA: getQuebec, MX: getMexique } as const;
+const FICHIERS = { FR: getFlux, ES: getEspagne, IT: getItalie, CA: getQuebec, MX: getMexique, GB: getRoyaumeUni, PT: getPortugal, HR: getCroatie, SI: getSlovenie, IS: getIslande, AU: getAustralie } as const;
+
+const FUSEAUX: Partial<Record<Pays, string>> = { GB: "Europe/London", AU: "Australia/Perth" };
 
 /** Prix d'une station pour un carburant. Une voiture qui roule à l'E10 accepte aussi le SP95. */
 function prixDe(s: Station, c: Carburant, majMin: string) {
@@ -25,9 +29,11 @@ export interface Filtre {
   services?: Service[];
   carte?: Carte;
   ouvert?: boolean;
+  nonstop?: boolean;
 }
 export const garderStation = (s: StationResultat, f: Filtre) =>
   (!f.ouvert || s.automate24h || s.ouverture?.ouvert === true) &&
+  (!f.nonstop || s.automate24h === true) &&
   (f.services ?? []).every((x) => s.services?.includes(x)) &&
   (!f.carte || Boolean(s.cartes?.includes(f.carte)));
 
@@ -42,7 +48,7 @@ function completer<T extends Omit<Station, "prix">>(s: T, enseignes: Map<string,
     ...(x?.adblue ? { services: ["adblue" as const, ...(s.services ?? [])] } : {}),
     ...(x?.cartes ? { cartes: x.cartes } : {}),
     ...(s.ruptures ? { ruptures: Object.fromEntries(Object.entries(s.ruptures).map(([c, d]) => [c, parisVersIso(d) ?? d])) } : {}),
-    ouverture: ouverture(s.horaires, Date.now(), s.pays === "ES" && s.lng < -12 ? "Atlantic/Canary" : "Europe/Paris"),
+    ouverture: ouverture(s.horaires, Date.now(), s.pays === "ES" && s.lng < -12 ? "Atlantic/Canary" : (FUSEAUX[s.pays ?? "FR"] ?? "Europe/Paris")),
   };
 }
 
@@ -116,8 +122,8 @@ export async function chercherAutour(centre: Position, rayonKm: number, carburan
           else sortie.stations.push(...(await autourAllemagne(centre, rayonKm, carburant)));
           return;
         }
-        if (pays === "AT") {
-          sortie.stations.push(...(await autourAutriche(centre, rayonKm, carburant)));
+        if (pays === "AT" || pays === "RO") {
+          sortie.stations.push(...(await (pays === "AT" ? autourAutriche : autourRoumanie)(centre, rayonKm, carburant)));
           return;
         }
         const [flux, enseignes, osm] = await Promise.all([
@@ -152,11 +158,10 @@ export async function chercherAutour(centre: Position, rayonKm: number, carburan
       }
     }),
   );
-  // L'Allemagne sans clé n'est pas une panne : seule une vraie panne de tous les autres pays est une erreur.
-  const actifs = concernes.filter((p) => p !== "DE" || allemagneActive());
-  if (actifs.length > 0 && actifs.every((p) => sortie.manquants.includes(p))) throw new Error("Aucun pays disponible");
+  // Un pays étranger qui ne répond pas n'est pas une erreur : l'application montre alors les stations sans prix.
+  if (concernes.includes("FR") && concernes.every((p) => sortie.manquants.includes(p))) throw new Error("Aucun pays disponible");
   for (const s of sortie.stations) if (s.ouvert !== undefined) s.ouverture = { ouvert: s.ouvert };
-  if (filtre.services?.length || filtre.carte || filtre.ouvert) sortie.stations = sortie.stations.filter((s) => garderStation(s, filtre));
+  if (filtre.services?.length || filtre.carte || filtre.ouvert || filtre.nonstop) sortie.stations = sortie.stations.filter((s) => garderStation(s, filtre));
   return sortie;
 }
 
@@ -177,14 +182,14 @@ export async function chercherLeLong(route: Itineraire, ecartKm: number, carbura
     [...traverses].map(async (pays) => {
       try {
         if (pays === "DE" && !allemagneActive()) return void sortie.manquants.push("DE");
-        if (pays === "DE" || pays === "AT") {
+        if (pays === "DE" || pays === "AT" || pays === "RO") {
           // Ces pays répondent autour d'un point : on les interroge à quelques endroits de la route.
           const chez = route.points.flatMap((p, i) => (paysAutour(p.lat, p.lng, 0).includes(pays) ? [i] : []));
-          const pas = Math.max(1, Math.ceil(chez.length / 8));
+          const pas = Math.max(1, Math.ceil(chez.length / (pays === "RO" ? 24 : 8)));
           const vus = new Set<string>();
           for (let i = Math.floor(pas / 2); i < chez.length; i += pas) {
             const p = route.points[chez[i]];
-            for (const s of await (pays === "DE" ? autourAllemagne(p, 15, carburant) : autourAutriche(p, 30, carburant))) {
+            for (const s of await (pays === "DE" ? autourAllemagne(p, 15, carburant) : pays === "AT" ? autourAutriche(p, 30, carburant) : autourRoumanie(p, 5, carburant))) {
               if (!vus.has(s.id)) garder(s);
               vus.add(s.id);
             }
@@ -205,23 +210,18 @@ export async function chercherLeLong(route: Itineraire, ecartKm: number, carbura
       }
     }),
   );
-  const actifs = [...traverses].filter((p) => p !== "DE" || allemagneActive());
-  if (actifs.length > 0 && actifs.every((p) => sortie.manquants.includes(p))) throw new Error("Aucun pays disponible");
+  if (traverses.has("FR") && [...traverses].every((p) => sortie.manquants.includes(p))) throw new Error("Aucun pays disponible");
   for (const s of sortie.stations) if (s.ouvert !== undefined) s.ouverture = { ouvert: s.ouvert };
-  if (filtre.services?.length || filtre.carte || filtre.ouvert) sortie.stations = sortie.stations.filter((s) => garderStation(s, filtre));
+  if (filtre.services?.length || filtre.carte || filtre.ouvert || filtre.nonstop) sortie.stations = sortie.stations.filter((s) => garderStation(s, filtre));
   return sortie;
 }
 
 /** Tous les prix des stations demandées (favoris). */
 export async function lireStations(ids: string[]): Promise<{ stations: Station[]; perime: boolean; recupereLe: number }> {
   const sortie = { stations: [] as Station[], perime: false, recupereLe: Date.now() };
-  const groupes: [keyof typeof FICHIERS, Set<string>][] = [
-    ["FR", new Set(ids.filter((i) => !i.includes(":")))],
-    ["ES", new Set(ids.filter((i) => i.startsWith("ES:")))],
-    ["IT", new Set(ids.filter((i) => i.startsWith("IT:")))],
-    ["CA", new Set(ids.filter((i) => i.startsWith("CA:")))],
-    ["MX", new Set(ids.filter((i) => i.startsWith("MX:")))],
-  ];
+  const groupes = (Object.keys(FICHIERS) as (keyof typeof FICHIERS)[]).map(
+    (p) => [p, new Set(ids.filter((i) => (p === "FR" ? !i.includes(":") : i.startsWith(`${p}:`))))] as const,
+  );
   await Promise.all(
     groupes.map(async ([pays, liste]) => {
       if (liste.size === 0) return;

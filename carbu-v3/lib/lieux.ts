@@ -23,7 +23,34 @@ export async function chercherVille(texte: string): Promise<Commune[]> {
   return ((await rep.json()) as Commune[]).filter((c) => c.centre);
 }
 
-/** Villes hors de France. */
+const RUE = /\b(rue|avenue|av|boulevard|bd|place|chemin|impasse|all[ée]e|route|quai|cours|square|passage|lotissement|r[ée]sidence|zone|za|zi|lieu[- ]dit)\b/i;
+
+/** « 12 rue de la Paix, Paris » : un numéro avec des mots, ou un nom de rue. */
+export const estAdresse = (texte: string) => (/\d/.test(texte) && /\p{L}{3}/u.test(texte)) || RUE.test(texte) || texte.includes(",");
+
+/** Adresses françaises : service public de géocodage (IGN, Base Adresse Nationale). */
+export async function chercherAdresse(texte: string): Promise<Commune[]> {
+  const rep = await fetch(`https://data.geopf.fr/geocodage/search?${new URLSearchParams({ q: texte.slice(0, 200), limit: "5" })}`);
+  if (!rep.ok) throw new Error();
+  const { features = [] } = (await rep.json()) as { features?: { properties: { label: string; score?: number }; geometry: { coordinates: [number, number] } }[] };
+  return features
+    .filter((f) => (f.properties.score ?? 1) > 0.4) // en dessous, le lieu n'a plus rien à voir
+    .map((f, i) => ({ code: `a${i}${f.properties.label}`, nom: f.properties.label, centre: { coordinates: [arrondi(f.geometry.coordinates[0]), arrondi(f.geometry.coordinates[1])] as [number, number] } }));
+}
+
+/** En France : une adresse, une ville ou un code postal. */
+export async function chercherEnFrance(texte: string): Promise<Commune[]> {
+  if (/^\d{5}$/.test(texte)) return chercherVille(texte);
+  if (estAdresse(texte)) {
+    const a = await chercherAdresse(texte).catch(() => null);
+    if (a?.length) return a;
+    return /^\d/.test(texte) ? [] : chercherVille(texte);
+  }
+  const villes = await chercherVille(texte);
+  return villes.length ? villes : chercherAdresse(texte).catch(() => []);
+}
+
+/** Villes et adresses hors de France. */
 export async function chercherVilleAilleurs(pays: string, texte: string): Promise<Commune[]> {
   const { villes } = await lireReponse<{ villes: { nom: string; region?: string; lat: number; lng: number }[] }>(
     `/api/villes?${new URLSearchParams({ pays, q: texte, langue: langueCourante() })}`,

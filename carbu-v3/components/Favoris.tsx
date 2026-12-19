@@ -8,7 +8,7 @@ import Alerte from "@/components/Alerte";
 import type { Brouillon } from "@/components/Carnet";
 import { Etoile, Itineraire, NomStation, Totem } from "@/components/CarteStation";
 import { nomCarburant } from "@/components/ChoixCarburant";
-import { ilYA, joliNom } from "@/lib/format";
+import { ilYA, joliNom, prixLitre, symbole } from "@/lib/format";
 import { t } from "@/lib/langue";
 import { deviseDe, paysDeId } from "@/lib/pays";
 import { useChargerAvis } from "@/lib/signalements";
@@ -16,12 +16,14 @@ import { useStocke } from "@/lib/stockage";
 import type { Carburant, ReponseFavoris } from "@/lib/types";
 
 const AUCUN: string[] = [];
+const JAMAIS: Record<string, { jour: string; prix: number; avant?: number }> = {};
 
 export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brouillon) => void; chercher: () => void }) {
   const [favoris, setFavoris] = useStocke<string[]>("favoris", AUCUN);
   const [carburant] = useStocke<Carburant>("carburant", "Gazole");
   const [donnees, setDonnees] = useState<ReponseFavoris | null>(null);
   const [erreur, setErreur] = useState(false);
+  const [vus, setVus] = useStocke<Record<string, { jour: string; prix: number; avant?: number }>>("prix-vus", JAMAIS);
   const [essai, setEssai] = useState(0);
   const cle = favoris.join(",");
   useChargerAvis(favoris);
@@ -33,6 +35,15 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then((d: ReponseFavoris) => {
         setDonnees(d);
+        // Comparé au dernier prix vu sur ce téléphone, un autre jour.
+        const jour = new Date().toLocaleDateString("sv-SE");
+        const suivi = { ...vus };
+        for (const s of d.stations) for (const [c, p] of Object.entries(s.prix)) {
+          const k = `${s.id}|${c}`;
+          const v = suivi[k];
+          if (p && v?.jour !== jour) suivi[k] = { jour, prix: p.valeur, avant: v?.prix };
+        }
+        setVus(Object.fromEntries(Object.entries(suivi).filter(([k]) => favoris.includes(k.split("|")[0]))));
         setErreur(false);
       })
       .catch(() => {
@@ -76,6 +87,8 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
       <ul className="space-y-3">
         {stations.map((s) => {
           const p = s.prix[carburant];
+          const avant = vus[`${s.id}|${carburant}`]?.avant;
+          const ecart = p && avant ? p.valeur - avant : 0;
           return (
             <li key={s.id} className="space-y-3 rounded-lg border border-trait bg-white p-4">
               <div className="flex items-start justify-between gap-2">
@@ -83,6 +96,9 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
                   <div>
                     <Totem prix={p.valeur} devise={deviseDe(paysDeId(s.id))} />
                     <p className="mt-1.5 text-sm text-gris">{p.maj ? t("Prix mis à jour {quand}", { quand: ilYA(p.maj) }) : t("Prix officiel en vigueur")}</p>
+                    {avant && Math.abs(ecart) / avant >= 0.025 && (
+                      <p className={`font-semibold ${ecart > 0 ? "text-perte" : "text-gain"}`}>{t(ecart > 0 ? "En hausse de {montant} depuis votre dernière visite" : "En baisse de {montant} depuis votre dernière visite", { montant: `${prixLitre(Math.abs(ecart))} ${symbole(deviseDe(paysDeId(s.id)))}/L` })}</p>
+                    )}
                   </div>
                 ) : (
                   <div>

@@ -6,16 +6,19 @@ import type { Brouillon } from "@/components/Carnet";
 import Carte, { ListeOuCarte } from "@/components/Carte";
 import CarteStation from "@/components/CarteStation";
 import ChoixPays, { nomPays } from "@/components/ChoixPays";
+import { PartagerMoinsChere } from "@/components/PartagerStation";
 import CoutTrajet from "@/components/CoutTrajet";
 import ChoixCarburant, { nomCarburant } from "@/components/ChoixCarburant";
 import Filtres, { AUCUN_CRITERE, type Criteres, enRequete } from "@/components/Filtres";
 import ListeBornes, { ChoixPuissance } from "@/components/ListeBornes";
 import ListeLieux from "@/components/ListeLieux";
-import { COEF_ROUTE, type Vehicule } from "@/lib/economie";
+import { SansAutoroute, Sortie } from "@/components/TrajetPlus";
+import { COEF_ROUTE, coutReel, type Vehicule, vehiculeDe, VOITURE } from "@/lib/economie";
 import type { Reference } from "@/lib/economies";
-import { joliNom, prixLitre } from "@/lib/format";
+import { enDecimal, enDuree, joliNom, prixLitre } from "@/lib/format";
 import { t } from "@/lib/langue";
-import { arrondi, chercherVille, chercherVilleAilleurs, type Commune, demanderPosition, lireReponse } from "@/lib/lieux";
+import { deKm, rondKm, tk } from "@/lib/unites";
+import { arrondi, chercherEnFrance, chercherVilleAilleurs, type Commune, demanderPosition, lireReponse } from "@/lib/lieux";
 import { deviseDe, paysDeId } from "@/lib/pays";
 import { usePays } from "@/lib/ou";
 import { aEviter, useChargerAvis, useVersionAvis } from "@/lib/signalements";
@@ -23,7 +26,6 @@ import { useStocke } from "@/lib/stockage";
 import type { Carburant, ReponseBornes, ReponseTrajet, StationTrajet } from "@/lib/types";
 
 const AUCUN: string[] = [];
-const VEHICULE: Vehicule = { reservoir: 50, conso: 6 };
 const ECARTS = [1, 2, 5, 10];
 
 interface Point {
@@ -58,7 +60,7 @@ function ChampVille({ id, nom, aide, texte, ecrire, choisir, pays, setPays }: { 
     // Hors de France, la ville est cherchée à la validation : le service mondial n'accepte pas une requête par lettre.
     if (pays !== "FR" || saisie.trim().length < 2) return setPropositions([]);
     minuterie.current = setTimeout(() => {
-      chercherVille(saisie.trim())
+      chercherEnFrance(saisie.trim())
         .then((v) => n === demande.current && setPropositions(v))
         .catch(() => {}); // sans propositions, la validation du formulaire cherchera la ville
     }, 250);
@@ -107,11 +109,7 @@ function ChampVille({ id, nom, aide, texte, ecrire, choisir, pays, setPays }: { 
   );
 }
 
-function duree(min: number) {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h === 0 ? t("{m} min", { m }) : t("{h} h {m}", { h, m: String(m).padStart(2, "0") });
-}
+const duree = enDuree;
 
 function ChoixEcart({ valeur, changer }: { valeur: number; changer: (km: number) => void }) {
   return (
@@ -120,7 +118,7 @@ function ChoixEcart({ valeur, changer }: { valeur: number; changer: (km: number)
       <select value={valeur} onChange={(e) => changer(Number(e.currentTarget.value))} className="h-11 rounded-lg border border-gris/60 bg-white px-2 font-semibold">
         {ECARTS.map((k) => (
           <option key={k} value={k}>
-            {t("{n} km", { n: k })}
+            {tk("{n} km", { n: enDecimal(rondKm(k)) })}
           </option>
         ))}
       </select>
@@ -132,11 +130,13 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
   const [carburant, setCarburant] = useStocke<Carburant>("carburant", "Gazole");
   const [electrique, setElectrique] = useStocke<boolean>("electrique", false);
   const [puissance, setPuissance] = useStocke<number>("puissance", 0);
+  const [gratuit, setGratuit] = useState(false);
   const [poidsLourd, setPoidsLourd] = useStocke<boolean>("poids-lourd", false);
   const [favoris, setFavoris] = useStocke<string[]>("favoris", AUCUN);
   const [ecart, setEcart] = useStocke<number>("ecart", 2);
   const [pays] = usePays();
-  const [vehicule] = useStocke<Vehicule>("vehicule", VEHICULE);
+  const [reglage] = useStocke<Vehicule>("vehicule", VOITURE);
+  const vehicule = vehiculeDe(reglage, poidsLourd);
   const [choixPaysDe, setPaysDe] = useState<string | null>(null);
   const [choixPaysVers, setPaysVers] = useState<string | null>(null);
   const paysDe = choixPaysDe ?? pays;
@@ -153,7 +153,7 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
   useVersionAvis(); // les avis arrivent après la liste
   const [carte, setCarte] = useState(false);
   const [choisi, setChoisi] = useState<string | null>(null);
-  const [tri, setTri] = useState<"prix" | "route">("prix");
+  const [tri, setTri] = useState<"economie" | "prix" | "route">("economie");
   const [attente, setAttente] = useState<string | null>(null);
   const [discret, setDiscret] = useState(false); // la liste se met à jour sans disparaître
   const [erreur, setErreur] = useState<string | null>(null);
@@ -187,6 +187,7 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
     });
     if (electrique) {
       q.set("puissance", String(Math.max(50, kw)));
+      if (gratuit) q.set("gratuit", "1");
       const rep = await lireReponse<ReponseBornes>(`/api/bornes?${q}`);
       if (aJour()) {
         setBornes(rep);
@@ -195,6 +196,8 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
       return;
     }
     q.set("carburant", carburant);
+    q.set("plein", String(vehicule.reservoir));
+    q.set("conso", String(vehicule.conso));
     if (poidsLourd) q.set("pl", "1");
     for (const [k, v] of Object.entries(enRequete(criteres))) q.set(k, v);
     const rep = await lireReponse<ReponseTrajet>(`/api/trajet?${q}`);
@@ -212,7 +215,7 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
   useEffect(() => {
     recharger();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [carburant, electrique, poidsLourd]);
+  }, [carburant, electrique, poidsLourd, gratuit]);
 
   // Les filtres restent ouverts pendant que la liste change.
   useEffect(() => {
@@ -224,11 +227,11 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
     if (choix) return versPoint(choix);
     let villes: Commune[];
     try {
-      villes = await (dans === "FR" ? chercherVille(texte) : chercherVilleAilleurs(dans, texte));
+      villes = await (dans === "FR" ? chercherEnFrance(texte) : chercherVilleAilleurs(dans, texte));
     } catch {
       throw new Error(t("La recherche de ville ne répond pas. Réessayez dans une minute."));
     }
-    if (villes.length === 0) throw new Error(t("Aucune ville trouvée pour « {ville} ». Vérifiez l'orthographe et le pays choisi.", { ville: texte }));
+    if (villes.length === 0) throw new Error(t("Aucun lieu trouvé pour « {ville} ». Vérifiez l'orthographe et le pays choisi.", { ville: texte }));
     return versPoint(villes[0]);
   }
 
@@ -240,7 +243,7 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
     if (!vers) {
       derniere.current++;
       setAttente(null);
-      return setErreur(t("Écrivez votre ville d'arrivée."));
+      return setErreur(t("Écrivez votre adresse ou votre ville d'arrivée."));
     }
     lancer(t(de ? "Recherche sur votre trajet…" : "Recherche de votre position…"), async (aJour) => {
       setTrajet(null);
@@ -265,8 +268,11 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
   const liste = resultat
     ? tri === "route"
       ? [...resultat.stations].sort((a, b) => a.kmTrajet - b.kmTrajet)
-      : [...resultat.stations].sort((a, b) => Number(aEviter(a.id, resultat.carburant)) - Number(aEviter(b.id, resultat.carburant))) // les vides et les fermées en bas
+      : [...resultat.stations].sort((a, b) => Number(aEviter(a.id, resultat.carburant)) - Number(aEviter(b.id, resultat.carburant)) || (tri === "economie" ? coutReel(a, vehicule) - coutReel(b, vehicule) : a.prix - b.prix)) // les vides et les fermées en bas
     : [];
+  const premiere = (cout: (s: StationTrajet) => number) => (liste.length > 1 ? (liste.filter((s) => !aEviter(s.id, resultat!.carburant)).sort((a, b) => cout(a) - cout(b))[0]?.id ?? null) : null);
+  const meilleure = premiere((s) => coutReel(s, vehicule));
+  const moinsChere = premiere((s) => s.prix);
   useChargerAvis(liste.map((s) => s.id));
 
   // Pour « Vous avez économisé » : le prix moyen des stations proches, dans le même pays.
@@ -280,7 +286,10 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
       key={s.id}
       carburant={resultat!.carburant}
       station={s}
-      trajet={{ km: s.kmTrajet, vers: trajet!.vers }}
+      meilleure={s.id === meilleure}
+      moinsChere={s.id === moinsChere}
+      vehicule={vehicule}
+      trajet={{ km: s.kmTrajet, vers: trajet!.vers, moyenne: resultat!.moyenne && resultat!.moyenne.pays === paysDeId(s.id) ? resultat!.moyenne.prix : null }}
       favori={favoris.includes(s.id)}
       basculerFavori={() =>
         setFavoris(favoris.includes(s.id) ? favoris.filter((f) => f !== s.id) : [...favoris, s.id].slice(-50))
@@ -325,7 +334,7 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
               setChoixVers(null);
             }}
             nom={t("Arrivée")}
-            aide={t("Ville ou code postal")}
+            aide={t("Adresse ou ville")}
             texte={texteVers}
             ecrire={(x) => {
               setTexteVers(x);
@@ -387,18 +396,19 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
                 {t("Bornes rapides entre {de} et {vers}", { de: trajet.de.nom, vers: trajet.vers.nom })}
               </h2>
               <p>
-                {t("{n} km, environ {duree} sans les bouchons ni la recharge", { n: bornes.trajet.distanceKm, duree: duree(bornes.trajet.dureeMin) })}
+                {tk("{n} km, environ {duree} sans les bouchons ni la recharge", { n: Math.round(deKm(bornes.trajet.distanceKm)), duree: duree(bornes.trajet.dureeMin) })}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <ChoixEcart valeur={ecart} changer={(km) => { setEcart(km); recharger(km); }} />
                 <ChoixPuissance minimum={50} valeur={puissance} changer={(kw) => { setPuissance(kw); recharger(ecart, kw); }} />
+                {trajet.france && <button type="button" aria-pressed={gratuit} onClick={() => setGratuit(!gratuit)} className={`min-h-11 rounded-lg border-2 px-3 font-semibold ${gratuit ? "border-route bg-route text-white" : "border-gris/50 bg-white"}`}>{t("Gratuites")}</button>}
               </div>
             </div>
             <CoutTrajet km={bornes.trajet.distanceKm} devise={deviseDe(paysDe)} de={trajet.de.nom} vers={trajet.vers.nom} />
             {bornes.lieux?.length ? (
               <ListeLieux lieux={bornes.lieux} source="TomTom" vers={trajet.vers} />
             ) : bornes.bornes.length === 0 ? (
-              <p className="rounded-lg bg-white p-4">{t("Aucune borne rapide à moins de {n} km de cette route. Choisissez un écart plus grand.", { n: bornes.rayonKm })}</p>
+              <p className="rounded-lg bg-white p-4">{tk("Aucune borne rapide à moins de {n} km de cette route. Choisissez un écart plus grand.", { n: enDecimal(rondKm(bornes.rayonKm)) })}</p>
             ) : (
               <ListeBornes r={bornes} vers={trajet.vers} />
             )}
@@ -412,14 +422,16 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
                 {t("{carburant} entre {de} et {vers}", { carburant: nomCarburant(resultat.carburant, pays), de: trajet.de.nom, vers: trajet.vers.nom })}
               </h2>
               <p>
-                {t("{n} km, environ {duree} sans les bouchons", { n: resultat.distanceKm, duree: duree(resultat.dureeMin) })}
+                {tk("{n} km, environ {duree} sans les bouchons", { n: Math.round(deKm(resultat.distanceKm)), duree: duree(resultat.dureeMin) })}
               </p>
+              <p>{t("Avec un arrêt pour le plein : environ {duree}.", { duree: duree(resultat.dureeMin + 10) })}</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <ChoixEcart valeur={ecart} changer={(km) => { setEcart(km); recharger(km); }} />
                 {liste.length > 0 && <ListeOuCarte carte={carte} changer={setCarte} />}
                 <label className="flex items-center gap-2">
                   {t("Trier par")}
-                  <select value={tri} onChange={(e) => setTri(e.currentTarget.value as "prix" | "route")} className="h-11 rounded-lg border border-gris/60 bg-white px-2 font-semibold">
+                  <select value={tri} onChange={(e) => setTri(e.currentTarget.value as "economie" | "prix" | "route")} className="h-11 rounded-lg border border-gris/60 bg-white px-2 font-semibold">
+                    <option value="economie">{t("prix et trajet")}</option>
                     <option value="prix">{t("prix")}</option>
                     <option value="route">{t("ordre du trajet")}</option>
                   </select>
@@ -441,14 +453,18 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
             {liste.length === 0 && filtre && <p className="rounded-lg bg-white p-4">{t("Aucune station ne remplit tous vos critères sur cette route. Choisissez un écart plus grand ou retirez un critère.")}</p>}
             {liste.length === 0 && !filtre && resultat.sansPrix.length === 0 && (
               <p className="rounded-lg bg-white p-4">
-                {t("Aucune station ne vend de {carburant} à moins de {n} km de cette route.", { carburant: nomCarburant(resultat.carburant), n: resultat.ecartKm })}{" "}
+                {tk("Aucune station ne vend de {carburant} à moins de {n} km de cette route.", { carburant: nomCarburant(resultat.carburant), n: enDecimal(rondKm(resultat.ecartKm)) })}{" "}
                 {resultat.ecartKm < 10 && t("Choisissez un écart plus grand.")} {poidsLourd && t("Décochez « Poids lourd » pour voir les autres stations.")}
               </p>
             )}
 
+            <PartagerMoinsChere stations={liste} carburant={resultat.carburant} />
             {resultat.stations.length > 0 && (
-              <CoutTrajet km={resultat.distanceKm} prix={resultat.stations[0].prix} devise={deviseDe(paysDeId(resultat.stations[0].id))} de={trajet.de.nom} vers={trajet.vers.nom} />
+              <CoutTrajet poidsLourd={poidsLourd} km={resultat.distanceKm} prix={resultat.stations[0].prix} devise={deviseDe(paysDeId(resultat.stations[0].id))} de={trajet.de.nom} vers={trajet.vers.nom} />
             )}
+
+            <SansAutoroute key={`${trajet.de.lat},${trajet.vers.lat},${poidsLourd}`} de={trajet.de} vers={trajet.vers} km={resultat.distanceKm} min={resultat.dureeMin} poidsLourd={poidsLourd} conso={vehicule.conso} carburant={resultat.carburant} prix={resultat.stations[0]?.prix} devise={resultat.stations[0] ? deviseDe(paysDeId(resultat.stations[0].id)) : ""} />
+            <Sortie stations={resultat.stations} vehicule={vehicule} />
 
             {carte && liste.length > 0 && (
               <>

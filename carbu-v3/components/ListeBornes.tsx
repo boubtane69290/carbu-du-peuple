@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { Itineraire } from "@/components/CarteStation";
 import { enKm, ilYA, joliNom } from "@/lib/format";
 import { t } from "@/lib/langue";
+import { deKm, tk } from "@/lib/unites";
 import type { Borne, ReponseBornes } from "@/lib/types";
 
 const vitesse = (kw: number) => t(kw >= 150 ? "Très rapide" : kw >= 50 ? "Rapide" : kw >= 11 ? "Moyenne" : "Lente");
@@ -57,7 +58,7 @@ function CarteBorne({ b, vers }: { b: Borne; vers?: { lat: number; lng: number }
         </p>
         <p className="text-end leading-tight">
           <span className="block text-xl font-semibold whitespace-nowrap">
-            {b.kmTrajet === undefined ? enKm(b.distanceKm) : t("au km {n}", { n: b.kmTrajet })}
+            {b.kmTrajet === undefined ? enKm(b.distanceKm) : tk("au km {n}", { n: Math.round(deKm(b.kmTrajet)) })}
           </span>
           {b.kmTrajet !== undefined && <span className="text-sm text-gris">{t("à {km} de la route", { km: enKm(b.distanceKm) })}</span>}
         </p>

@@ -47,12 +47,22 @@ export default function Page() {
         choisi, votre ville ou votre position arrondie à une centaine de mètres.
       </p>
       <p>
+        Vos cartes de fidélité (nom, numéro, photo éventuelle) restent sur votre téléphone et ne sont envoyées à personne. Les
+        cartes de paiement ne doivent pas y être enregistrées. La fiche de votre voiture, vos numéros utiles, votre forfait
+        kilométrique et les calculs restent aussi sur votre téléphone. Quand vous touchez « Comparer sans autoroute », le départ
+        et l'arrivée sont envoyés à notre serveur, puis à l'IGN en France ou à TomTom ailleurs, pour calculer la route.
+      </p>
+      <p>
         « Où est garée ma voiture ? » lit votre position exacte seulement quand vous touchez « Je me gare ici ». Elle reste sur
         votre téléphone, jusqu'à ce que vous l'effaciez. Elle est donnée à Google Maps seulement si vous touchez « Y aller à pied ».
         Quand vous vérifiez les rappels constructeurs, notre serveur reçoit la marque et le modèle, jamais votre plaque ni votre
         numéro VIN. Si vous avez enregistré un modèle, cette vérification se refait à chaque ouverture de « Ma voiture ».
       </p>
       <h2>Photo d'un ticket</h2>
+      <p>
+        Dans l'Espace Pro, le relevé de carte carburant que vous importez pour le contrôle anti-vol est lu et comparé sur votre
+        appareil. Il n'est ni envoyé ni gardé.
+      </p>
       <p>
         Quand vous remplissez un plein avec une photo, le ticket est lu sur votre téléphone et la photo n'est envoyée à personne. Le
         programme de lecture est téléchargé chez jsDelivr (cdn.jsdelivr.net), qui voit votre adresse IP. Dans l'Espace Pro
@@ -67,8 +77,8 @@ export default function Page() {
       <p>
         Près d'une frontière allemande ou
         autrichienne, notre serveur transmet le point de recherche au service de prix de ce pays. Hors de France, ou quand les prix ne sont pas publics, notre
-        serveur transmet le point de recherche (arrondi à 1 km environ), la ville ou le trajet à TomTom ou aux services
-        d'OpenStreetMap (Private.coffee, Nominatim), sans votre adresse IP. Quand vous cherchez des bornes en France, notre serveur transmet la zone de recherche à data.gouv.fr. Quand vous cherchez un
+        serveur transmet le point de recherche (arrondi à 1 km environ), la ville, l'adresse ou le trajet à TomTom ou aux services
+        d'OpenStreetMap (Private.coffee, overpass-api.de, Nominatim), sans votre adresse IP. Aux États-Unis, pour les bornes et l'E85, il transmet ce point arrondi au service du ministère américain de l'Énergie (developer.nlr.gov), sans votre adresse IP. Quand vous cherchez des bornes en France, notre serveur transmet la zone de recherche à data.gouv.fr. Quand vous cherchez un
         trajet, il transmet les coordonnées du départ (arrondies si c'est votre position)
         et de l'arrivée au service d'itinéraire de l'IGN (data.geopf.fr), sans votre adresse IP.
       </p>
@@ -77,14 +87,20 @@ export default function Page() {
         ou chez OpenStreetMap (tile.openstreetmap.org) ailleurs. Ces services voient votre adresse IP et la zone affichée.
       </p>
       <p>
-        Quand vous écrivez le nom ou le code postal d'une ville, il est envoyé à l'API Géo de l'État (geo.api.gouv.fr). Quand vous
-        ouvrez Waze, Google Maps ou une publicité, ce sont les règles de ces sites qui s'appliquent.
+        Quand vous écrivez une ville ou un code postal en France, il est envoyé à l'API Géo de l'État (geo.api.gouv.fr). Une adresse est envoyée au service de géocodage de l'IGN (data.geopf.fr). Nous ne gardons pas ces recherches ; l'endroit trouvé est arrondi à 100 m environ. Quand vous
+        ouvrez Waze ou Google Maps, ce sont les règles de ces sites qui s'appliquent.
       </p>
       <h2>Espace Pro</h2>
       <p>
         L'entreprise qui crée un espace décide de son utilisation : elle est responsable du traitement, et nous hébergeons les
         données pour elle. Sont enregistrés : email et nom des membres, téléphone du responsable, véhicules, dépôts, prises et
-        retours avec leur heure et leur kilométrage, messages, problèmes signalés, entretiens, tickets de carburant et photos des tickets.
+        retours avec leur heure et leur kilométrage, messages, problèmes signalés, entretiens, tickets de carburant, autres frais et leurs
+        photos, chantiers ou clients, réservations, papiers des véhicules, dates de fin de validité des permis et habilitations
+        (jamais leur copie ni leur numéro), et matériel confié (4 derniers chiffres au plus). L'entreprise peut
+        aussi noter les jours d'absence (les dates seulement, jamais la raison), les sinistres, les avances de frais, ses garages et
+        fournisseurs, et des consignes par véhicule. Quand un ticket est corrigé, l'ancienne valeur, l'auteur et la date restent
+        visibles. Si l'entreprise le demande, des photos
+        du véhicule sont prises au départ et au retour.
       </p>
       <p>
         Les trajets entre la prise et le retour ne sont jamais suivis. La position d'un conducteur est lue une seule fois quand
@@ -92,15 +108,17 @@ export default function Page() {
         dépôt ou la mention « hors dépôt » le sont. Elle n'est lue ni pendant une pause, ni pour un retour au domicile.
       </p>
       <p>
-        Les trajets, l'historique et les messages sont effacés au bout de 12 mois environ. Les photos des tickets sont effacées au bout de 13 mois environ. Les tickets sont gardés pour la
+        Les trajets, l'historique et les messages sont effacés au bout de 12 mois environ. Un trajet en
+        litige est gardé jusqu'à la fermeture du litige. Les photos d'état des lieux ne sont plus visibles après 30 jours et sont
+        effacées à la prise de véhicule suivante, sauf en cas de litige. Les photos des tickets et des frais sont effacées au bout de
+        13 mois environ. Une absence est effacée 60 jours après sa fin. Les dates de validité sont effacées quand la personne quitte l'équipe. Les tickets et les frais sont gardés pour la
         comptabilité, jusqu'à la suppression de l'espace. Chacun peut supprimer son compte, et le responsable peut supprimer
         tout l'espace, dans le dernier onglet. Les comptes et la base sont hébergés par Supabase. Un salarié peut exercer ses
         droits auprès de son employeur ou auprès de nous.
       </p>
       <h2>Publicités</h2>
       <p>
-        Les bannières marquées « Sponsorisé » sont les mêmes pour tout le monde. Elles ne dépendent ni de votre position ni
-        de vos données, et nous ne mesurons pas qui les regarde.
+        L'application n'affiche pas de publicité.
       </p>
       <h2>Base légale et droits</h2>
       <p>

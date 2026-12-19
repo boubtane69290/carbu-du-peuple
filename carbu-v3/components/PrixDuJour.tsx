@@ -52,6 +52,8 @@ function Ligne({ nom, m, td }: { nom: string; m: Tendance["gazole"]; td: Tendanc
   );
 }
 
+const jour = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
+
 const CONSEILS: Record<Sens, string> = {
   hausse: "Le gazole pourrait augmenter dans les prochains jours. Si votre réservoir est bas, mieux vaut ne pas trop attendre.",
   baisse: "Le gazole pourrait baisser dans les prochains jours. Si vous le pouvez, attendez un peu avant de faire le plein.",
@@ -70,11 +72,12 @@ export default function PrixDuJour({ pays, td }: { pays: string; td: Tendance | 
       {td === "panne" && <p className="mt-2">{t("Le prix moyen n'a pas pu être chargé. Réessayez plus tard.")}</p>}
       {prix && (
         <>
-          <p className="text-gris">{prix.maximum ? t("Prix maximum fixé par l'État, {date}", { date }) : prix.quotidien ? t("Moyenne de toutes les stations, {date}", { date }) : t("Moyenne de la semaine, {date}", { date })}</p>
+          <p className="text-gris">{prix.fixe ? t("Prix fixé par l'État depuis le {date}", { date: jour(prix.date!) }) : prix.maximum ? t("Prix maximum fixé par l'État, {date}", { date }) : prix.quotidien ? t("Moyenne de toutes les stations, {date}", { date }) : t("Moyenne de la semaine, {date}", { date })}</p>
           <div className="mt-3 flex gap-4">
             <Ligne nom={t("Gazole")} m={prix.gazole} td={prix} />
             <Ligne nom={t("Essence")} m={prix.essence} td={prix} />
           </div>
+          {prix.fixe && <p className="mt-2 text-sm text-gris">{t("Vérifié le {date}. Il a pu changer depuis : le prix affiché à la pompe fait foi.", { date: jour(prix.verifie!) })}</p>}
         </>
       )}
       {td && td !== "panne" && !prix && <p className="mt-2">{t("Le prix du carburant n'est pas disponible pour ce pays. Dans beaucoup de pays, l'État le fixe lui-même.")}</p>}

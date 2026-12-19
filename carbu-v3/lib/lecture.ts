@@ -1,6 +1,8 @@
 "use client";
 // Lecture automatique d'un ticket de carburant, gratuite et faite sur le téléphone : la photo n'est envoyée à personne.
 // Le lecteur (Tesseract, licence Apache 2.0) est téléchargé chez jsDelivr au premier usage, environ 5 Mo.
+import { procheEuro } from "@/lib/format";
+import type { Mot } from "@/lib/releve";
 
 const LECTEUR = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 const EMPREINTE = "sha256-qOKZGNCYsrBuEBK9rv+0rsBEXF1WVHCQI+C9H0QqgOg=";
@@ -29,7 +31,11 @@ const CARBURANTS: [RegExp, TicketLu["carburant"]][] = [
 ];
 
 /** Cherche litres, prix et montant dans le texte lu. Les trois se vérifient entre eux : litres x prix = montant. */
-export function analyserTicket(brut: string): TicketLu {
+export function analyserTicket(brut: string, devise = "EUR"): TicketLu {
+  // Un litre peut coûter 7 zlotys ou 14 dirhams : le prix ressemble alors aux litres.
+  const autre = !procheEuro(devise);
+  const E = `(?:€|EUR|${devise})`;
+  const prixMax = autre ? 99_999 : 4;
   const texte = brut.replace(/[|]/g, " ").replace(/(\d)\s*[,.]\s*(\d)/g, "$1,$2");
   const r: TicketLu = {};
 
@@ -43,21 +49,22 @@ export function analyserTicket(brut: string): TicketLu {
   const N = "(\\d{1,4},\\d{1,3})";
   let litres = cherche([new RegExp(`(?:VOLUME|QUANTIT[EÉ]|QT[EÉ]|LITRES?)\\s*(?:\\(?L\\)?)?\\s*[:=]?\\s*${N}`, "i"), new RegExp(`${N}\\s*(?:LITRES?|L)(?![A-Z0-9/])`, "i")]);
   let prix = cherche([
-    new RegExp(`(?:PRIX\\s*(?:AU\\s*LITRE|UNITAIRE|UNIT\\.?|/\\s*L(?:ITRE)?)?|P\\.?U\\.?)\\s*(?:TTC)?\\s*[:=]?\\s*(\\d,\\d{2,3})`, "i"),
-    /(\d,\d{3})\s*(?:€|EUR|E)?\s*\/\s*L/i,
+    new RegExp(`(?:PRIX\\s*(?:AU\\s*LITRE|UNITAIRE|UNIT\\.?|/\\s*L(?:ITRE)?)?|P\\.?U\\.?)\\s*(?:TTC)?\\s*[:=]?\\s*(\\d${autre ? "{1,3}" : ""},\\d{2,3})`, "i"),
+    new RegExp(`(\\d,\\d{3})\\s*(?:${E}|E)?\\s*\\/\\s*L`, "i"),
   ]);
   let montant = cherche([
-    new RegExp(`(?:MONTANT\\s*(?:R[EÉ]EL|TTC|TOTAL)?|TOTAL\\s*(?:TTC)?|NET\\s*[AÀ]\\s*PAYER|A\\s*PAYER)\\s*(?:€|EUR)?\\s*[:=]?\\s*(\\d{1,4},\\d{2})(?!\\d)`, "i"),
-    /(\d{1,4},\d{2})(?!\d)\s*(?:€|EUR)(?!\s*\/)/i,
+    new RegExp(`(?:MONTANT\\s*(?:R[EÉ]EL|TTC|TOTAL)?|TOTAL\\s*(?:TTC)?|NET\\s*[AÀ]\\s*PAYER|A\\s*PAYER)\\s*${E}?\\s*[:=]?\\s*(\\d{1,4},\\d{2})(?!\\d)`, "i"),
+    new RegExp(`(\\d{1,4},\\d{2})(?!\\d)\\s*${E}(?!\\s*\\/)`, "i"),
   ]);
   if (litres !== undefined && !(litres >= 1 && litres <= 1500)) litres = undefined;
-  if (prix !== undefined && !(prix >= 0.4 && prix <= 4)) prix = undefined;
-  if (montant !== undefined && !(montant >= 1 && montant <= 5000)) montant = undefined;
+  if (prix !== undefined && !(prix >= 0.4 && prix <= prixMax)) prix = undefined;
+  if (montant !== undefined && !(montant >= 1 && montant <= (autre ? 9_999_999 : 5000))) montant = undefined;
 
   const coherent = (l?: number, p?: number, m?: number) => l !== undefined && p !== undefined && m !== undefined && proche(l * p, m, Math.max(0.03, m * 0.002));
   if (!coherent(litres, prix, montant)) {
     // Trois nombres du ticket dont l'un est le produit des deux autres : ce sont eux, même sans leur nom.
-    const tous = [...texte.matchAll(/(?<![\d,])\d{1,4},\d{2,3}(?![\d,])/g)].map((m) => nombre(m[0]));
+    // Avec ces monnaies, on ne devine pas : sans leur nom, litres et prix se confondent.
+    const tous = autre ? [] : [...texte.matchAll(/(?<![\d,])\d{1,4},\d{2,3}(?![\d,])/g)].map((m) => nombre(m[0]));
     const prixPossibles = tous.filter((n) => n >= 0.6 && n <= 3.5);
     recherche: for (const p of prix !== undefined ? [prix, ...prixPossibles] : prixPossibles)
       for (const l of tous) for (const m of tous)
@@ -69,7 +76,7 @@ export function analyserTicket(brut: string): TicketLu {
       // Il manque un seul nombre : on le calcule. S'ils se contredisent, le prix au litre est le moins sûr.
       if (litres !== undefined && montant !== undefined) {
         const p = Math.round((montant / litres) * 1000) / 1000;
-        if (p >= 0.4 && p <= 4) prix = p;
+        if (p >= 0.4 && p <= prixMax) prix = p;
         else litres = prix = undefined; // l'un des deux est mal lu : on ne garde que le montant
       } else if (litres !== undefined && prix !== undefined) montant = deux(litres * prix);
       else if (montant !== undefined && prix !== undefined) litres = deux(montant / prix);
@@ -93,7 +100,7 @@ export function analyserTicket(brut: string): TicketLu {
   return r;
 }
 
-type Lecteur = { createWorker: (langue: string) => Promise<{ recognize: (image: string) => Promise<{ data: { text: string } }>; terminate: () => Promise<unknown> }> };
+type Lecteur = { createWorker: (langue: string) => Promise<{ recognize: (image: string) => Promise<{ data: { text: string; words?: { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } }[] } }>; setParameters: (p: Record<string, string>) => Promise<unknown>; terminate: () => Promise<unknown> }> };
 
 let charge: Promise<Lecteur> | null = null;
 const lecteur = () =>
@@ -111,13 +118,30 @@ const lecteur = () =>
     document.head.append(s);
   }));
 
+/** Mots de plusieurs images et leur place, lues l'une après l'autre avec le même lecteur. */
+export async function lireMots(images: string[], avance: (n: number) => void): Promise<Mot[][]> {
+  const w = await (await lecteur()).createWorker("fra");
+  try {
+    await w.setParameters({ tessedit_pageseg_mode: "6" }); // une seule zone : les lignes d'un tableau restent entières
+    const pages: Mot[][] = [];
+    for (const image of images) {
+      avance(pages.length + 1);
+      const { words } = (await w.recognize(image)).data;
+      pages.push((words ?? []).map((m) => ({ texte: m.text, ...m.bbox })));
+    }
+    return pages;
+  } finally {
+    w.terminate().catch(() => {});
+  }
+}
+
 /** Lit une photo (data:image/jpeg). Échoue si le réseau manque ou si la lecture dure trop longtemps. */
-export async function lireTicket(image: string): Promise<TicketLu> {
+export async function lireTicket(image: string, devise = "EUR"): Promise<TicketLu> {
   let fin: ReturnType<typeof setTimeout> | undefined;
   const travail = async () => {
     const w = await (await lecteur()).createWorker("fra");
     try {
-      return analyserTicket((await w.recognize(image)).data.text);
+      return analyserTicket((await w.recognize(image)).data.text, devise);
     } finally {
       w.terminate().catch(() => {});
     }

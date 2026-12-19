@@ -87,16 +87,20 @@ const EMPORTABLES: Record<string, (v: unknown) => boolean> = {
   pleins: liste({ id: "number", date: "string", litres: "number", prix: "number", lieu: "string" }),
   depenses: liste({ id: "number", date: "string", type: "string", montant: "number", devise: "string" }),
   rappels: liste({ id: "number", nom: "string" }),
+  fidelite: liste({ id: "number", nom: "string", numero: "string" }),
   auto: (v) => v === null || objet(v, { carrosserie: "string", moteur: "string", age: "string" }),
   entretien: (v) => {
     const postes = (v as { postes?: unknown } | null)?.postes;
     return typeof postes === "object" && postes !== null && Object.values(postes).every((x) => typeof x === "object" && x !== null);
   },
   "conso-kwh": (v) => typeof v === "number", marque: (v) => typeof v === "string", modele: (v) => typeof v === "string",
+  hs: (v) => v === null || objet(v, { quand: "string", note: "string" }),
   garee: (v) => v === null || objet(v, { lat: "number", lng: "number", precision: "number", quand: "string", note: "string" }),
   vehicule: (v) => objet(v, { reservoir: "number", conso: "number" }),
+  fiche: (v) => typeof v === "object" && v !== null && Object.values(v).every((x) => typeof x === "string"),
+  forfait: (v) => v === null || objet(v, { debut: "string", mois: "number", depart: "number", inclus: "number" }),
   budget: (v) => typeof v === "number", carburant: (v) => typeof v === "string", rayon: (v) => typeof v === "number",
-  langue: (v) => typeof v === "string", pays: (v) => typeof v === "string", "poids-lourd": (v) => typeof v === "boolean", electrique: (v) => typeof v === "boolean",
+  langue: (v) => typeof v === "string", pays: (v) => typeof v === "string", "poids-lourd": (v) => typeof v === "boolean", calcul: (v) => typeof v === "boolean", electrique: (v) => typeof v === "boolean",
 };
 
 export function exporterDonnees(): string {

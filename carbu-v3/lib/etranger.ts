@@ -4,20 +4,20 @@
 // Autriche : E-Control, Spritpreisrechner.
 // Allemagne : MTS-K via Tankerkönig, CC BY 4.0 (clé gratuite dans TANKERKOENIG_CLE).
 import { horairesEspagne } from "@/lib/horaires";
-import { distanceKm, type Flux, type Position } from "@/lib/stations";
+import { distanceKm, type Flux, parisVersIso, type Position } from "@/lib/stations";
 import type { Carburant, Station, StationResultat } from "@/lib/types";
 
 const PAUSE_ECHEC_MS = 60_000;
 
 /** Garde un gros fichier en mémoire ; en cas de panne, sert l'ancienne copie en le signalant. */
-function garder(nom: string, dureeMs: number, telecharger: () => Promise<Station[]>) {
+export function garder(nom: string, dureeMs: number, telecharger: () => Promise<Station[]>, minimum = 1000) {
   const etat = { stations: null as Station[] | null, recupereLe: 0, echec: 0, enCours: null as Promise<void> | null };
   return async (): Promise<Flux> => {
     const expire = Date.now() - etat.recupereLe >= dureeMs;
     if (expire && Date.now() - etat.echec >= PAUSE_ECHEC_MS) {
       etat.enCours ??= telecharger()
         .then((s) => {
-          if (s.length < 1000) throw new Error(`${s.length} stations seulement`);
+          if (s.length < minimum) throw new Error(`${s.length} stations seulement`);
           Object.assign(etat, { stations: s, recupereLe: Date.now(), echec: 0 });
         })
         .catch((e) => {
@@ -276,6 +276,57 @@ export async function autourAllemagne(c: Position, rayonKm: number, carburant: C
     });
   });
   return mesurer(lu, c, rayonKm);
+}
+
+/* ---------------- Roumanie : interrogée par position, 5 km au plus ---------------- */
+
+const ROUMANIE = "https://monitorulpreturilor.info/pmonsvc/Gas/GetGasItemsByLatLon";
+const CARBURANTS_RO: Partial<Record<Carburant, number>> = { Gazole: 21, SP95: 11, E10: 11, SP98: 12, GPLc: 31 };
+
+/** Le service répond en XML ; prix et stations sont dans deux listes reliées par l'identifiant. */
+export function parserRoumanie(xml: string): StationResultat[] {
+  const balise = (corps: string, n: string) => propre(decoderXml(new RegExp(`<${n}>([^<]*)</${n}>`).exec(corps)?.[1] ?? ""));
+  const prix = new Map<string, number>();
+  for (const [, p] of xml.matchAll(/<GasProduct>([\s\S]*?)<\/GasProduct>/g)) {
+    const id = balise(p, "Stationid");
+    const v = Number(balise(p, "Price"));
+    if (id && v > 2 && v < 25 && v < (prix.get(id) ?? Infinity)) prix.set(id, v); // lei par litre
+  }
+  return [...xml.matchAll(/<GasStation>([\s\S]*?)<\/GasStation>/g)].flatMap(([, s]): StationResultat[] => {
+    const suite = s.slice(s.indexOf("</Addr>"));
+    const id = balise(suite, "Id");
+    const reseau = /<Network>([\s\S]*?)<\/Network>/.exec(suite)?.[1] ?? "";
+    const valeur = prix.get(id);
+    const lat = Number(balise(s, "Lat") || NaN);
+    const lng = Number(balise(s, "Lon") || NaN);
+    if (!valeur || !/^\w{1,20}$/.test(id) || !(lat > 43 && lat < 49 && lng > 20 && lng < 30)) return [];
+    const d = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)/.exec(balise(suite, "Updatedate"));
+    return [{
+      id: `RO:${id}`, pays: "RO", enseigne: balise(reseau, "Id").slice(0, 60) || null, lat, lng, cp: "", ville: balise(suite, "Name"), adresse: balise(s, "Addrstring"),
+      autoroute: /\bA\d\b|autostrad/i.test(`${balise(suite, "Name")} ${balise(s, "Addrstring")}`), automate24h: false, prix: valeur,
+      // Heure de Bucarest, une heure de plus qu'à Paris toute l'année.
+      maj: d ? parisVersIso(heureRecule(`${d[3]}-${d[2]}-${d[1]}T${d[4]}:${d[5]}:00Z`)) : null, distanceKm: 0,
+    }];
+  });
+}
+const heureRecule = (iso: string) => new Date(Date.parse(iso) - 3600_000).toISOString().slice(0, 19).replace("T", " ");
+
+export async function autourRoumanie(c: Position, rayonKm: number, carburant: Carburant): Promise<StationResultat[]> {
+  const type = CARBURANTS_RO[carburant];
+  if (!type) return [];
+  // Au-delà de 5 km, on ajoute une couronne de 6 points : environ 13 km couverts.
+  const points = [c, ...(rayonKm > 5 ? [0, 60, 120, 180, 240, 300].map((a) => {
+    const r = (a * Math.PI) / 180;
+    return { lat: c.lat + (8.6 * Math.cos(r)) / 111.195, lng: c.lng + (8.6 * Math.sin(r)) / (111.195 * Math.cos((c.lat * Math.PI) / 180)) };
+  }) : [])];
+  const lus = await Promise.allSettled(points.map((p) =>
+    parPosition(`RO${type}${p.lat.toFixed(2)},${p.lng.toFixed(2)}`, async () => {
+      const q = new URLSearchParams({ lat: p.lat.toFixed(5), lon: p.lng.toFixed(5), buffer: "5000", CSVGasCatalogProductIds: String(type), OrderBy: "dist" });
+      return parserRoumanie(await (await lire(`${ROUMANIE}?${q}`, 10_000)).text());
+    })));
+  if (lus[0].status === "rejected") throw lus[0].reason;
+  const uniques = new Map(lus.flatMap((l) => (l.status === "fulfilled" ? l.value.map((s) => [s.id, s] as const) : [])));
+  return mesurer([...uniques.values()], c, rayonKm);
 }
 
 const mesurer = (liste: StationResultat[], c: Position, rayonKm: number) =>

@@ -2,10 +2,14 @@
 // Moyennes hebdomadaires : Weekly Oil Bulletin, Commission européenne, compilé par fuel-prices.eu (CC BY 4.0).
 // États-Unis et prix de gros : U.S. Energy Information Administration, par FRED.
 import { lireCsv } from "@/lib/enseignes";
+import { moyenneLocale, parserLieux } from "@/lib/etats-unis";
 import { allemagneActive, getEspagne, getItalie, getMexique, getQuebec } from "@/lib/etranger";
+import { getAustralie, getCroatie, getIslande, getPortugal, getSlovenie } from "@/lib/ouverts";
+import { getRoyaumeUni } from "@/lib/royaume-uni";
 import { cleTomTom } from "@/lib/monde";
+import { prixOfficiel } from "@/lib/officiels";
 import { deviseDe } from "@/lib/pays";
-import { getFlux } from "@/lib/stations";
+import { getFlux, type Position } from "@/lib/stations";
 import type { Carburant, Sens, Station, Tendance } from "@/lib/types";
 
 const HEBDO = "https://www.fuel-prices.eu/ai/open-data/eu-weekly.csv";
@@ -65,6 +69,18 @@ export function parserFred(csv: string): { date: string; v: (number | null)[] }[
   });
 }
 
+/** Page de l'EIA : une ligne par semaine, « 2026 Dec- 7 to Dec-11 », puis les prix du lundi au vendredi. */
+export function parserGrosEia(html: string): { date: string; prix: number }[] {
+  const cases = [...html.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1].replace(/<[^>]*>|&nbsp;/g, " ").replace(/\s+/g, " ").trim());
+  return cases.flatMap((c, i) => {
+    const s = /^(\d{4}) ([A-Z][a-z]{2})-\s*(\d{1,2}) to\b/.exec(c);
+    const mois = s ? MOIS.indexOf(s[2].toUpperCase()) : -1;
+    if (!s || mois < 0) return [];
+    return cases.slice(i + 1, i + 6).flatMap((v, j) =>
+      /^\d+\.\d+$/.test(v) ? [{ date: new Date(Date.UTC(Number(s[1]), mois, Number(s[3]) + j)).toISOString().slice(0, 10), prix: Number(v) }] : []);
+  });
+}
+
 /** Compare les 5 derniers jours de cotation aux 5 précédents. */
 export function sens(valeurs: number[]): Sens | null {
   if (valeurs.length < 10) return null;
@@ -114,24 +130,55 @@ export async function prixNational(pays: string, carburant: Carburant): Promise<
 
 const hebdo = () => garder("hebdo", 3 * 3600_000, async () => parserHebdo(await texte(HEBDO)));
 
-const gros = () =>
-  garder("gros", 6 * 3600_000, async () => {
-    const lignes = parserFred(await texte(`${FRED}DHOILNYH,DGASNYH`)).slice(-40);
-    const serie = (i: number) => lignes.flatMap((l) => (l.v[i] === null || l.v[i] === undefined ? [] : [l.v[i] as number]));
-    const derniere = lignes.filter((l) => l.v[0] != null).at(-1);
-    if (!derniere || Date.now() - Date.parse(derniere.date) > 14 * 86_400_000) return null; // trop vieux pour servir d'indice
-    const gazole = sens(serie(0));
-    const essence = sens(serie(1));
-    return gazole && essence ? { gazole, essence, date: derniere.date } : null;
-  });
+const TROP_VIEUX = 14 * 86_400_000; // trop vieux pour servir d'indice
 
+/** New York, dollars par gallon : gazole, puis essence. */
+async function grosEia() {
+  const [gazole, essence] = await Promise.all(["EER_EPD2DXL0_PF4_Y35NY_DPG", "EER_EPMRU_PF4_Y35NY_DPG"].map(async (s) =>
+    parserGrosEia(await texte(`https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=${s}&f=D`)).slice(-40)));
+  const date = gazole.at(-1)?.date;
+  const [g, e] = [gazole, essence].map((t) => sens(t.map((x) => x.prix)));
+  if (!date || !g || !e || Date.now() - Date.parse(date) > TROP_VIEUX) throw new Error("EIA : prix de gros introuvables");
+  return { gazole: g, essence: e, date };
+}
+
+// FRED refuse souvent les serveurs en ligne : on demande d'abord à l'EIA, qui est la source de ces prix.
+const gros = () => garder("gros", 6 * 3600_000, () => grosEia().catch((e) => (console.error("[tendance]", e), grosFred())));
+
+const grosFred = async () => {
+  const lignes = parserFred(await texte(`${FRED}DHOILNYH,DGASNYH`)).slice(-40);
+  const serie = (i: number) => lignes.flatMap((l) => (l.v[i] === null || l.v[i] === undefined ? [] : [l.v[i] as number]));
+  const derniere = lignes.filter((l) => l.v[0] != null).at(-1);
+  if (!derniere || Date.now() - Date.parse(derniere.date) > TROP_VIEUX) return null;
+  const gazole = sens(serie(0));
+  const essence = sens(serie(1));
+  return gazole && essence ? { gazole, essence, date: derniere.date } : null;
+};
+
+const EIA = "https://www.eia.gov/petroleum/gasdiesel/includes/gas_diesel_rss.xml";
+
+/** Résumé de la semaine de l'EIA, en dollars par gallon : « 3.393 .. U.S. », l'essence d'abord, puis le gazole. */
+export function parserEia(xml: string): Hebdo {
+  const d = /Data For (\d\d)\/(\d\d)\/(\d\d)/.exec(xml);
+  const [essence, gazole] = [...xml.matchAll(/(\d\.\d{3})\s*\.+\s*U\.S\./g)].map((m) => Number(m[1]));
+  if (!d || !essence || !gazole) throw new Error("EIA : prix introuvables");
+  return { eur: { gazole: null, essence: null }, date: `20${d[3]}-${d[1]}-${d[2]}`, devise: "USD", gazole: { prix: gazole, variation: null }, essence: { prix: essence, variation: null } };
+}
+
+// La banque centrale (FRED) donne aussi la variation ; l'EIA prend le relais quand elle ne répond pas.
 const etatsUnis = () =>
-  garder("us", 6 * 3600_000, async (): Promise<Hebdo> => {
-    const lignes = parserFred(await texte(`${FRED}GASDESW,GASREGW`)).filter((l) => l.v[0] != null && l.v[1] != null);
-    const [avant, fin] = lignes.slice(-2);
-    const m = (i: number): Moyenne => ({ prix: fin.v[i]!, variation: Math.round((fin.v[i]! / avant.v[i]! - 1) * 1000) / 10 });
-    return { eur: { gazole: null, essence: null }, date: fin.date, devise: "USD", gazole: m(0), essence: m(1) };
-  });
+  garder("us", 6 * 3600_000, () => parFred().catch(async (e) => (console.error("[tendance]", e), parserEia(await texte(EIA)))));
+
+const parLieu = () => garder("us-lieux", 6 * 3600_000, async () => parserLieux(await texte(EIA)));
+/** Prix moyen autour d'un point des États-Unis ; null si l'EIA ne répond pas. */
+export const prixAmericain = (etat: string, c: Position) => parLieu().then((p) => moyenneLocale(p, etat, c)).catch((e) => (console.error("[tendance]", e), null));
+
+const parFred = async (): Promise<Hebdo> => {
+  const lignes = parserFred(await texte(`${FRED}GASDESW,GASREGW`)).filter((l) => l.v[0] != null && l.v[1] != null);
+  const [avant, fin] = lignes.slice(-2);
+  const m = (i: number): Moyenne => ({ prix: fin.v[i]!, variation: Math.round((fin.v[i]! / avant.v[i]! - 1) * 1000) / 10 });
+  return { eur: { gazole: null, essence: null }, date: fin.date, devise: "USD", gazole: m(0), essence: m(1) };
+};
 
 const FICHIERS: Record<string, { lire: () => Promise<{ stations: Station[] }>; essence: Carburant[] }> = {
   FR: { lire: getFlux, essence: ["E10"] },
@@ -139,6 +186,12 @@ const FICHIERS: Record<string, { lire: () => Promise<{ stations: Station[] }>; e
   IT: { lire: getItalie, essence: ["SP95"] },
   CA: { lire: getQuebec, essence: ["SP95"] },
   MX: { lire: getMexique, essence: ["SP95"] },
+  GB: { lire: getRoyaumeUni, essence: ["E10"] },
+  PT: { lire: getPortugal, essence: ["SP95"] },
+  HR: { lire: getCroatie, essence: ["SP95"] },
+  SI: { lire: getSlovenie, essence: ["SP95"] },
+  IS: { lire: getIslande, essence: ["SP95"] },
+  AU: { lire: getAustralie, essence: ["SP95"] },
 };
 
 /** Moyenne du jour sur toutes les stations du pays. */
@@ -162,17 +215,18 @@ export async function lireTendance(pays: string): Promise<Tendance> {
   ]);
   const choisir = (j: number | null | undefined, w: Moyenne | null | undefined): Moyenne | null =>
     j ? { prix: j, variation: w?.variation ?? null } : (w ?? null);
+  const fixe = prixOfficiel(pays);
   const quotidien = Boolean(jour?.gazole || jour?.essence);
   return {
     pays,
     devise: quotidien ? deviseDe(pays) : (h?.devise ?? deviseDe(pays)),
     unite: pays === "US" ? "gal" : "L",
-    date: quotidien ? new Date().toISOString().slice(0, 10) : (be?.date ?? h?.date ?? null),
+    date: quotidien ? new Date().toISOString().slice(0, 10) : (be?.date ?? h?.date ?? fixe?.depuis ?? null),
     quotidien,
-    ...(be ? { maximum: true } : {}),
-    gazole: choisir(jour?.gazole ?? be?.prix.Gazole, h?.gazole),
-    essence: choisir(jour?.essence ?? be?.prix.E10, h?.essence),
+    ...(be ? { maximum: true } : fixe ? { fixe: true, verifie: fixe.verifie } : {}),
+    gazole: choisir(jour?.gazole ?? be?.prix.Gazole ?? fixe?.gazole, h?.gazole),
+    essence: choisir(jour?.essence ?? be?.prix.E10 ?? fixe?.essence, h?.essence),
     perspective,
-    capacites: { trajetMonde: Boolean(cleTomTom()), allemagne: allemagneActive() },
+    capacites: { trajetMonde: Boolean(cleTomTom()), allemagne: allemagneActive(), prixStations: !FICHIERS[pays] || quotidien },
   };
 }

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { SCRIPT } from "@/lib/apparence-script";
 import config from "@/data/config.json";
 import "./globals.css";
 
@@ -35,8 +36,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" className={police.variable}>
-      <body className="font-sans">{children}</body>
+    <html lang="fr" className={police.variable} suppressHydrationWarning>
+      <body className="font-sans">
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
+        {children}
+      </body>
     </html>
   );
 }

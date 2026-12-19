@@ -17,9 +17,9 @@ const OPTIONS: { id: Energie; nom: string; code: string; forme: "carre" | "rond"
   { id: "Electrique", nom: "Borne", code: "⚡", forme: "carre" },
 ];
 
-/** En Amérique, les pompes portent d'autres noms : ordinaire et super. */
+/** En Amérique et en Australie, les pompes portent d'autres noms : ordinaire et super. */
 const AMERIQUE: Partial<Record<Energie, string>> = { SP95: "Ordinaire", SP98: "Super" };
-export const enAmerique = (pays: string) => pays === "CA" || pays === "MX" || pays === "US";
+export const enAmerique = (pays: string) => pays === "CA" || pays === "MX" || pays === "US" || pays === "AU";
 
 export const nomCarburant = (c: Energie, pays = "FR") => t((enAmerique(pays) && AMERIQUE[c]) || (c === "Gazole" && enAmerique(pays) ? "Diesel" : null) || nomEurope(c));
 const nomEurope = (c: Energie) => (OPTIONS.find((o) => o.id === c)?.nom ?? c);
@@ -40,8 +40,8 @@ export default function ChoixCarburant({
   return (
     <fieldset>
       <legend className="sr-only">{t("Votre carburant")}</legend>
-      <div className={`grid gap-0.5 ${enAmerique(pays) ? "grid-cols-4" : "grid-cols-7"}`}>
-        {OPTIONS.filter((o) => !enAmerique(pays) || ["Gazole", "SP95", "SP98", "Electrique"].includes(o.id)).map((o) => {
+      <div className={`grid gap-0.5 ${pays === "US" ? "grid-cols-5" : enAmerique(pays) ? "grid-cols-4" : "grid-cols-7"}`}>
+        {OPTIONS.filter((o) => !enAmerique(pays) || ["Gazole", "SP95", "SP98", "Electrique"].includes(o.id) || (pays === "US" && o.id === "E85")).map((o) => {
           const choisi = o.id === valeur;
           const forme =
             o.forme === "rond" ? "rounded-full" : o.forme === "losange" ? "rotate-45 scale-[.8]" : "";
@@ -70,7 +70,7 @@ export default function ChoixCarburant({
                       <path d="M13.5 2 5 13.5h5.5L9.5 22 19 9.8h-6z" />
                     </svg>
                   ) : (
-                    enAmerique(pays) ? ({ Gazole: "D", SP95: "87", SP98: "91+" } as Record<string, string>)[o.id] : o.code
+                    enAmerique(pays) ? ((pays === "AU" ? { Gazole: "D", SP95: "91", SP98: "95+" } : { Gazole: "D", SP95: "87", SP98: "91+" }) as Record<string, string>)[o.id] ?? o.code : o.code
                   )}
                 </span>
               </span>

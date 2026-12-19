@@ -3,6 +3,7 @@ import config from "@/data/config.json";
 import { bilan } from "@/lib/economies";
 import { enDecimal, enEuros, prixLitre, symbole } from "@/lib/format";
 import { locale, t } from "@/lib/langue";
+import { deKm, tk } from "@/lib/unites";
 import { partager } from "@/lib/partage";
 
 const jour = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" });
@@ -37,7 +38,7 @@ export default function Economies({ pleins, devise }: { pleins: Plein[]; devise:
               <p dir="ltr" className="w-fit text-[0.95rem] text-gris tabular-nums">
                 ({prixLitre(p.ref!.moyenne)} - {prixLitre(p.prix)}) x {enDecimal(p.litres)} L = {enEuros(gain, devise)}
               </p>
-              {detour >= 0.005 && <p className="text-[0.95rem] text-gris">{t("Détour de {n} km : -{montant}", { n: enDecimal(p.ref!.detourKm), montant: enEuros(detour, devise) })}</p>}
+              {detour >= 0.005 && <p className="text-[0.95rem] text-gris">{tk("Détour de {n} km : -{montant}", { n: enDecimal(deKm(p.ref!.detourKm)), montant: enEuros(detour, devise) })}</p>}
               <p className="text-sm text-gris">{t("Moyenne de {n} stations, en {devise} par litre.", { n: p.ref!.stations, devise: s })}</p>
             </li>
           ))}

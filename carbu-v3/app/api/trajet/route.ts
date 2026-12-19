@@ -1,6 +1,7 @@
 // app/api/trajet/route.ts
 // GET /api/trajet?de=45.764,4.835&vers=44.933,4.892&carburant=Gazole&ecart=2&pl=1&france=1
-import { erreur, INDISPONIBLE, lireCarburant, lireFiltre, nombre, position } from "@/lib/api";
+import { erreur, INDISPONIBLE, lireCarburant, lireFiltre, lireVehicule, nombre, position } from "@/lib/api";
+import { garderLesMeilleures } from "@/lib/economie";
 import { calculerItineraire, ItineraireIntrouvable } from "@/lib/itineraire";
 import { cleTomTom, lieuxLeLong } from "@/lib/monde";
 import { paysAutour } from "@/lib/pays";
@@ -58,7 +59,7 @@ export async function GET(request: Request) {
     recupereLe: new Date(trouve.recupereLe).toISOString(),
     perime: trouve.perime,
     manquants,
-    stations: stations.slice(0, LIMITE),
+    stations: garderLesMeilleures(stations, LIMITE, lireVehicule(params)),
     sansPrix: sansPrix.filter((l) => !proches(l)),
     camion: route.camion,
     source: route.source,

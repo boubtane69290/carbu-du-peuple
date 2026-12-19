@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { Plein } from "@/components/Carnet";
+import ChampNombre from "@/components/ChampNombre";
+import CartesFidelite from "@/components/CartesFidelite";
+import FicheAuto from "@/components/FicheAuto";
 import Garee from "@/components/Garee";
+import HorsService from "@/components/HorsService";
 import RappelsConstructeurs from "@/components/RappelsConstructeurs";
 import {
   type Age, AGES, CARNET_VIDE, type CarnetAuto, type Carrosserie, CARROSSERIES, DETAIL_AGES, CONSO_KWH, estimer, etatPoste, type Etat, intervalles, type Lieu, lienMaps, type Moteur,
@@ -15,16 +19,23 @@ import { arrondi, demanderPosition } from "@/lib/lieux";
 import { MARQUES } from "@/lib/marques";
 import { usePays } from "@/lib/ou";
 import { useStocke } from "@/lib/stockage";
+import { convertirConso, deKm, deKwh, enMiles, tk, uniteConso, versKm, versKwh } from "@/lib/unites";
 import type { Carburant } from "@/lib/types";
 
 const VEHICULE: Vehicule = { reservoir: 50, conso: 6 };
+const Calculs = lazy(() => import("@/components/Calculs"));
 const AUCUN_PLEIN: Plein[] = [];
 const champ = "mt-1 h-12 w-full min-w-0 rounded-lg border border-gris/60 bg-white px-3 text-lg";
 
 function aujourdhui() {
   return new Date().toLocaleDateString("sv-SE");
 }
-const enKilometres = (n: number) => t("{n} km", { n: n.toLocaleString(locale()) });
+const enKilometres = (n: number) => tk("{n} km", { n: Math.round(deKm(n)).toLocaleString(locale()) });
+/** Un intervalle moyen converti en miles est arrondi à 500 : « 9 500 mi », pas « 9 321 mi ». */
+const rondIntervalle = (km: number) => (enMiles() ? Math.round(deKm(km) / 500) * 500 : km);
+/** Kilométrage gardé -> texte du champ, et nombre saisi -> kilomètres. */
+const champKm = (km: number | null | undefined) => (km == null ? "" : String(Math.round(deKm(km))));
+const enConso = (n: number, unite: "L" | "kWh") => (unite === "kWh" ? [enDecimal(deKwh(n)), tk("kWh/100 km")] : [enDecimal(convertirConso(n)), uniteConso()]);
 const enDate = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
 /** Entier positif ; null si le champ est vide, NaN s'il est illisible. */
 const entier = (s: string) => {
@@ -91,7 +102,7 @@ function Consommation() {
         <Groupe<Age> nom="Âge" options={AGES} detail={DETAIL_AGES} valeur={p.age} choisir={(age) => changer({ age })} />
         <div aria-live="polite" className="border-t border-trait pt-3">
           <p className="text-3xl leading-tight font-extrabold tabular-nums">
-            {enDecimal(e.conso)} <span className="text-lg">{e.unite === "kWh" ? t("kWh/100 km") : t("L/100 km")}</span>
+            {enConso(e.conso, e.unite)[0]} <span className="text-lg">{enConso(e.conso, e.unite)[1]}</span>
           </p>
           {profil === null ? (
             <button type="button" onClick={() => changer({})} className="mt-2 h-12 w-full rounded-lg bg-route font-semibold text-white">{t("Utiliser cette estimation")}</button>
@@ -99,10 +110,21 @@ function Consommation() {
             <p className="font-semibold text-gain">{e.unite === "kWh" ? t("Utilisée pour le coût de vos trajets.") : t("Utilisée pour votre économie réelle et le coût de vos trajets.")}</p>
           ) : (
             <>
-              <p>{t("Vous avez noté {n} vous-même : c'est ce chiffre qui est utilisé.", { n: `${enDecimal(utilisee)} ${e.unite === "kWh" ? t("kWh/100 km") : t("L/100 km")}` })}</p>
+              <p>{t("Vous avez noté {n} vous-même : c'est ce chiffre qui est utilisé.", { n: enConso(utilisee, e.unite).join(" ") })}</p>
               <button type="button" onClick={() => changer({})} className="h-11 font-semibold text-route underline underline-offset-4">{t("Utiliser cette estimation")}</button>
             </>
           )}
+          <p className="mt-4 font-semibold">{t("Vous connaissez votre vraie consommation ? Écrivez-la ici.")}</p>
+          <div className="mt-1 flex gap-3">
+            {e.unite === "kWh" ? (
+              <ChampNombre id="ma-conso" nom={t("Consommation")} unite={tk("kWh/100 km")} valeur={deKwh(kwh)} min={5} max={150} changer={(n) => setKwh(versKwh(n))} />
+            ) : (
+              <>
+                <ChampNombre id="ma-conso" nom={t("Consommation")} unite={uniteConso()} valeur={convertirConso(vehicule.conso)} min={enMiles() ? 5 : 1} max={enMiles() ? 200 : 60} changer={(n) => setVehicule({ ...vehicule, conso: convertirConso(n) })} />
+                <ChampNombre id="mon-reservoir" nom={t("Votre réservoir")} unite={t("litres")} valeur={vehicule.reservoir} min={5} max={1500} changer={(reservoir) => setVehicule({ ...vehicule, reservoir })} />
+              </>
+            )}
+          </div>
           <p className="mt-1 text-sm text-gris">{t("Moyenne en ville et sur route. Votre carnet de pleins donne votre vrai chiffre.")}</p>
         </div>
       </div>
@@ -138,18 +160,20 @@ function CartePoste({ poste, carnet, changer, pays }: { poste: Poste; carnet: Ca
   const [tousMois, setTousMois] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const c = e && COULEURS[e.niveau];
+  const prefixeKm = s?.tousKm ? champKm(s.tousKm) : defaut.km ? String(rondIntervalle(defaut.km)) : "";
 
   function ouvrir() {
-    setKm(s?.km?.toString() ?? "");
+    setKm(champKm(s?.km));
     setDate(s?.date ?? "");
-    setTousKm(defaut.km?.toString() ?? "");
+    setTousKm(prefixeKm);
     setTousMois(defaut.mois?.toString() ?? "");
     setErreur(null);
     setEdition(!edition);
   }
 
   function enregistrer() {
-    const k = auKm ? entier(km) : null;
+    const lu = auKm ? entier(km) : null;
+    const k = lu === null ? null : versKm(lu);
     const ik = entier(tousKm);
     const im = entier(tousMois);
     const refus =
@@ -169,7 +193,7 @@ function CartePoste({ poste, carnet, changer, pays }: { poste: Poste; carnet: Ca
     changer({
       km: k,
       date: date || null,
-      ...(ik && ik !== p.km && auKm ? { tousKm: ik } : {}),
+      ...(auKm && tousKm === prefixeKm ? (s?.tousKm ? { tousKm: s.tousKm } : {}) : ik && auKm && versKm(ik) !== p.km ? { tousKm: versKm(ik) } : {}),
       ...(im && im !== p.mois ? { tousMois: im } : {}),
     });
     setEdition(false);
@@ -188,7 +212,7 @@ function CartePoste({ poste, carnet, changer, pays }: { poste: Poste; carnet: Ca
         <p className="mt-1.5">{reste(e)}</p>
       ) : (
         <p className="mt-1.5 text-gris">
-          {s && carnet.km === null && auKm ? t("Indiquez votre compteur en haut pour voir la suite.") : t("En moyenne tous les {quoi}.", { quoi: [defaut.km && enKilometres(defaut.km), defaut.mois && (defaut.mois >= 24 && defaut.mois % 12 === 0 ? t("{n} ans", { n: defaut.mois / 12 }) : t("{n} mois", { n: defaut.mois }))].filter(Boolean).join(` ${t("ou")} `) })}
+          {s && carnet.km === null && auKm ? t("Indiquez votre compteur en haut pour voir la suite.") : t("En moyenne tous les {quoi}.", { quoi: [defaut.km && enKilometres(s?.tousKm ?? versKm(rondIntervalle(defaut.km))), defaut.mois && (defaut.mois >= 24 && defaut.mois % 12 === 0 ? t("{n} ans", { n: defaut.mois / 12 }) : t("{n} mois", { n: defaut.mois }))].filter(Boolean).join(` ${t("ou")} `) })}
         </p>
       )}
       <div className="flex flex-wrap gap-x-5">
@@ -214,7 +238,7 @@ function CartePoste({ poste, carnet, changer, pays }: { poste: Poste; carnet: Ca
         <div className="mt-1 grid grid-cols-2 gap-3 rounded-lg bg-brume p-3">
           {auKm && (
             <label>
-              {t("Fait à (km)")}
+              {tk("Fait à (km)")}
               <input className={champ} inputMode="numeric" autoComplete="off" value={km} onChange={(x) => setKm(x.currentTarget.value)} />
             </label>
           )}
@@ -224,7 +248,7 @@ function CartePoste({ poste, carnet, changer, pays }: { poste: Poste; carnet: Ca
           </label>
           {auKm && (
             <label>
-              {t("Tous les (km)")}
+              {tk("Tous les (km)")}
               <input className={champ} inputMode="numeric" autoComplete="off" value={tousKm} onChange={(x) => setTousKm(x.currentTarget.value)} />
             </label>
           )}
@@ -247,22 +271,22 @@ function Entretien({ pays }: { pays: string }) {
   const [saisie, setSaisie] = useState<string | null>(null);
   // Le dernier plein peut donner un compteur plus récent que celui noté ici.
   const duCarnet = pleins.reduce<number | null>((m, p) => (p.km !== null && (m === null || p.km > m) ? p.km : m), null);
-  const propose = duCarnet !== null && duCarnet > (carnet.km ?? 0) ? Math.round(duCarnet) : null;
+  const propose = duCarnet !== null && duCarnet > (carnet.km ?? 0) ? duCarnet : null;
   return (
     <section>
       <h2 className="text-xl font-extrabold">{t("Entretien de la voiture")}</h2>
       <label className="mt-3 block rounded-lg bg-white p-4 font-semibold">
-        {t("Votre compteur aujourd'hui (km)")}
+        {tk("Votre compteur aujourd'hui (km)")}
         <input
           className={champ}
           inputMode="numeric"
           autoComplete="off"
           aria-invalid={saisie !== null && Number.isNaN(entier(saisie))}
-          value={saisie ?? carnet.km ?? ""}
+          value={saisie ?? champKm(carnet.km)}
           onChange={(e) => {
             setSaisie(e.currentTarget.value);
             const k = entier(e.currentTarget.value);
-            if (!Number.isNaN(k)) setCarnet({ ...carnet, km: k });
+            if (!Number.isNaN(k)) setCarnet({ ...carnet, km: k === null ? null : versKm(k) });
           }}
           onBlur={() => setSaisie(null)}
         />
@@ -361,15 +385,34 @@ function ServicesAuto({ pays }: { pays: string }) {
   );
 }
 
+const VUES = ["Ma voiture", "Fiche", "Calculs"] as const;
+
 export default function MonAuto() {
   const [pays] = usePays();
+  const [vue, setVue] = useState<(typeof VUES)[number]>("Ma voiture");
+  const [carnet] = useStocke<CarnetAuto>("entretien", CARNET_VIDE);
+  const [pleins] = useStocke<Plein[]>("pleins", AUCUN_PLEIN);
+  const compteur = pleins.reduce<number | null>((m, p) => (p.km !== null && p.km > (m ?? -1) ? p.km : m), carnet.km);
   return (
     <div className="space-y-8 px-4 py-5">
-      <Garee />
-      <RappelsConstructeurs />
-      <Consommation />
-      <Entretien pays={pays} />
-      <ServicesAuto pays={pays} />
+      <div className="grid grid-cols-3 gap-2">
+        {VUES.map((v) => (
+          <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)} className={`min-h-12 rounded-lg border-2 px-1 leading-tight font-semibold ${vue === v ? "border-route bg-route text-white" : "border-gris/50 bg-white"}`}>{t(v)}</button>
+        ))}
+      </div>
+      {vue === "Ma voiture" && (
+        <>
+          <HorsService />
+          <Garee />
+          <CartesFidelite />
+          <RappelsConstructeurs />
+          <Consommation />
+          <Entretien pays={pays} />
+          <ServicesAuto pays={pays} />
+        </>
+      )}
+      {vue === "Fiche" && <FicheAuto compteur={compteur} />}
+      {vue === "Calculs" && <Suspense fallback={<p role="status">{t("Un instant…")}</p>}><Calculs /></Suspense>}
     </div>
   );
 }

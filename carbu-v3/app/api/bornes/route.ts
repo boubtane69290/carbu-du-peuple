@@ -17,7 +17,7 @@ const INDISPONIBLE = "La base nationale des bornes ne répond pas. Réessayez da
 
 const publier = (liste: (Borne & { points: string[] })[]): Borne[] => liste.map(({ points: _, ...b }) => b);
 
-async function surTrajet(de: Position, vers: Position, ecart: number, puissance: number, france: boolean): Promise<ReponseBornes | null> {
+async function surTrajet(de: Position, vers: Position, ecart: number, puissance: number, france: boolean, gratuit: boolean): Promise<ReponseBornes | null> {
   const route = await calculerItineraire(de, vers, { france });
   if (!route) return null;
   if (!france) {
@@ -47,7 +47,7 @@ async function surTrajet(de: Position, vers: Position, ecart: number, puissance:
   const lues = await parGroupes(zones, 4, (z) => lireZone(z, puissance, 3));
   const mesurer = mesureur(route, ecart);
   const trouvees = regrouper(lues.flatMap((l) => l.lignes)).flatMap((s) => {
-    const m = mesurer(s);
+    const m = gratuit && !s.gratuit ? null : mesurer(s);
     return m ? [{ ...s, distanceKm: Math.round(m.ecartKm * 100) / 100, kmTrajet: Math.round(m.km) }] : [];
   });
   // Les plus puissantes d'abord pour la sélection, puis l'ordre de la route à l'affichage.
@@ -66,7 +66,7 @@ async function surTrajet(de: Position, vers: Position, ecart: number, puissance:
   };
 }
 
-async function autour(centre: Centre, rayon: number, puissance: number): Promise<ReponseBornes> {
+async function autour(centre: Centre, rayon: number, puissance: number, gratuit: boolean): Promise<ReponseBornes> {
   let r = rayon;
   let lu = await lireZone(zoneAutour(centre, r), puissance, PAGES_MAX);
   // Trop de bornes : on resserre la zone pour être sûr de montrer les plus proches.
@@ -77,7 +77,7 @@ async function autour(centre: Centre, rayon: number, puissance: number): Promise
   const mesurer = mesurerDepuis(centre);
   const trouvees = regrouper(lu.lignes)
     .map((s) => ({ ...s, distanceKm: mesurer(s) }))
-    .filter((s) => s.distanceKm <= r)
+    .filter((s) => s.distanceKm <= r && (!gratuit || s.gratuit))
     .sort((a, b) => a.distanceKm - b.distanceKm);
   const retenues = trouvees.slice(0, LIMITE);
   await ajouterDirect(retenues);
@@ -87,6 +87,7 @@ async function autour(centre: Centre, rayon: number, puissance: number): Promise
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const puissance = nombre(params, "puissance") ?? 0;
+  const gratuit = params.get("gratuit") === "1";
   if (!(puissance >= 0 && puissance <= 400)) return erreur("Puissance attendue : 0 à 400 kW", 400);
 
   try {
@@ -97,7 +98,7 @@ export async function GET(request: Request) {
       const ecart = nombre(params, "ecart") ?? 2;
       if (!(ecart >= 0.5 && ecart <= 10)) return erreur("Écart attendu : 0,5 à 10 km", 400);
       const france = params.get("france") !== "0" && [de, vers].every((p) => paysAutour(p.lat, p.lng, 0).includes("FR"));
-      const trouve = await surTrajet(de, vers, ecart, Math.max(puissance, 50), france);
+      const trouve = await surTrajet(de, vers, ecart, Math.max(puissance, 50), france, gratuit);
       if (!trouve) return erreur("Le calcul de trajet hors de France n'est pas encore activé.", 501);
       return Response.json(trouve, { headers: ENTETES });
     }
@@ -115,7 +116,7 @@ export async function GET(request: Request) {
       centre = await localiserCp(cp, []);
       if (!centre) return erreur("Code postal introuvable", 404);
     } else return erreur("Indiquez lat et lng, ou un code postal (cp)", 400);
-    return Response.json(await autour(centre, rayon, puissance), { headers: ENTETES });
+    return Response.json(await autour(centre, rayon, puissance, gratuit), { headers: ENTETES });
   } catch (e) {
     if (e instanceof ItineraireIntrouvable) {
       return erreur("Aucune route trouvée entre ces deux lieux.", 404);

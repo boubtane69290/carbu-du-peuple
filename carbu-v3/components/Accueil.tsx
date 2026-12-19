@@ -137,6 +137,11 @@ function ToutesLesOptions({ pays }: { pays: string }) {
       trace: ICONES.cout,
     },
     {
+      nom: t("Calculs et aide"),
+      texte: t("Le coût de 100 km, réparer ou changer, le temps de charge, la conversion des prix et les mots de la voiture."),
+      trace: "M6 3h12v18H6zM9 7h6M9 12h.1M12 12h.1M15 12h.1M9 16h.1M12 16h.1M15 16h.1",
+    },
+    {
       nom: t("Les rappels constructeurs"),
       texte: t("Airbags Takata, freins, risque d'incendie : vérifiez si votre modèle est rappelé."),
       trace: "M12 3 4 6v6c0 4.5 3.3 7.7 8 9 4.7-1.3 8-4.5 8-9V6zM12 8v4.5M12 15.8v.1",
@@ -204,7 +209,7 @@ function ToutesLesOptions({ pays }: { pays: string }) {
             </li>
           ))}
         </ul>
-        {(!france || langueCourante() !== "fr") && <p className="mt-4">{t("L'Espace Pro est pour l'instant en français, avec la TVA et les règles françaises.")}</p>}
+        {(!france || langueCourante() !== "fr") && <p className="mt-4">{t("L'Espace Pro est dans votre langue et dans votre monnaie. Les règles sur les amendes et la comptabilité sont celles de la France.")}</p>}
         <Link href="/pro" className="mt-5 flex h-14 items-center justify-center rounded-lg bg-white text-lg font-extrabold text-asphalte">
           {t("Découvrir l'Espace Pro")}
         </Link>

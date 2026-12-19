@@ -4,19 +4,21 @@ import { CARTES, type Carte, CODES, CODES_CARTES, type Service, SERVICES } from 
 
 export interface Criteres {
   ouvert: boolean;
+  nonstop?: boolean;
   services: Service[];
   carte: Carte | "";
 }
 export const AUCUN_CRITERE: Criteres = { ouvert: false, services: [], carte: "" };
-export const nombreCriteres = (c: Criteres) => Number(c.ouvert) + c.services.length + Number(c.carte !== "");
+export const nombreCriteres = (c: Criteres) => Number(c.ouvert) + Number(Boolean(c.nonstop)) + c.services.length + Number(c.carte !== "");
 export const enRequete = (c: Criteres): Record<string, string> => ({
   ...(c.ouvert ? { ouvert: "1" } : {}),
+  ...(c.nonstop ? { nonstop: "1" } : {}),
   ...(c.services.length ? { service: c.services.join(",") } : {}),
   ...(c.carte ? { carte: c.carte } : {}),
 });
 
 /** Pays dont on connaît les horaires. */
-export const AVEC_HORAIRES = ["FR", "ES", "AT", "DE"];
+export const AVEC_HORAIRES = ["FR", "ES", "AT", "DE", "GB", "HR", "SI", "AU"];
 const ROUTIER: Service[] = ["adblue", "douches"];
 
 /** `ouvert` : faux quand la question n'a pas de sens, par exemple sur un long trajet. */
@@ -34,6 +36,11 @@ export default function Filtres({ c, changer, pays, ouvert = true, poidsLourd }:
         {horaires && (
           <button type="button" aria-pressed={c.ouvert} onClick={() => changer({ ...c, ouvert: !c.ouvert })} className={puce(c.ouvert)}>
             {t("Ouvert maintenant")}
+          </button>
+        )}
+        {france && (
+          <button type="button" aria-pressed={Boolean(c.nonstop)} onClick={() => changer({ ...c, nonstop: !c.nonstop })} className={puce(Boolean(c.nonstop))}>
+            {t("24h/24")}
           </button>
         )}
         {france && (

@@ -1,4 +1,5 @@
 // Petits outils communs aux routes API (serveur uniquement).
+import { type Vehicule, VOITURE } from "@/lib/economie";
 import type { Position } from "@/lib/stations";
 import type { Filtre } from "@/lib/recherche";
 import { CODES, estCarte, estService } from "@/lib/services";
@@ -28,7 +29,7 @@ export function lireCarburant(params: URLSearchParams): Carburant | undefined {
 export function lireFiltre(params: URLSearchParams): Filtre {
   const services = [...new Set((params.get("service") ?? "").split(",").filter(estService))].slice(0, CODES.length);
   const carte = params.get("carte");
-  return { services, carte: estCarte(carte) ? carte : undefined, ouvert: params.get("ouvert") === "1" };
+  return { services, carte: estCarte(carte) ? carte : undefined, ouvert: params.get("ouvert") === "1", nonstop: params.get("nonstop") === "1" };
 }
 
 /** Lit "45.764,4.835" ; null si illisible. */
@@ -37,4 +38,13 @@ export function position(texte: string | null): Position | null {
   if (!m) return null;
   const p = { lat: Number(m[1]), lng: Number(m[2]) };
   return Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 ? p : null;
+}
+
+/** Litres d'un plein et consommation : plein=50&conso=6. Une valeur absente ou absurde devient celle d'une voiture moyenne. */
+export function lireVehicule(params: URLSearchParams): Vehicule {
+  const entre = (cle: string, min: number, max: number, defaut: number) => {
+    const n = nombre(params, cle);
+    return n !== undefined && n >= min && n <= max ? n : defaut;
+  };
+  return { reservoir: entre("plein", 1, 2000, VOITURE.reservoir), conso: entre("conso", 0.5, 100, VOITURE.conso) };
 }

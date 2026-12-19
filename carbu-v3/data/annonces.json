@@ -2,7 +2,7 @@
   "toutesLes": 4,
   "annonces": [
     {
-      "actif": true,
+      "actif": false,
       "titre": "Votre publicité ici",
       "texte": "Garage, lavage auto, assurance : touchez les automobilistes du coin.",
       "image": "/annonces/exemple.svg",

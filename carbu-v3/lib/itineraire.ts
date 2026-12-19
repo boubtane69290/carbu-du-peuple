@@ -45,14 +45,14 @@ function alleger(brut: Position[]) {
  * France : IGN. Ailleurs, et pour les poids lourds : TomTom, si une clé est installée.
  * `null` : l'itinéraire sort de France et aucune clé n'est installée.
  */
-export async function calculerItineraire(de: Position, vers: Position, options: { camion?: boolean; france?: boolean } = {}): Promise<Itineraire | null> {
-  const { camion = false, france = true } = options;
+export async function calculerItineraire(de: Position, vers: Position, options: { camion?: boolean; france?: boolean; sansAutoroute?: boolean } = {}): Promise<Itineraire | null> {
+  const { camion = false, france = true, sansAutoroute = false } = options;
   const tomtom = cleTomTom();
   if (tomtom && (camion || !france)) {
-    const cle = `T${camion}${[de.lng, de.lat, vers.lng, vers.lat].join(",")}`;
+    const cle = `T${camion}${sansAutoroute}${[de.lng, de.lat, vers.lng, vers.lat].join(",")}`;
     const connu = cache.get(cle);
     if (connu) return connu;
-    const q = new URLSearchParams({ key: tomtom, routeType: "fastest", traffic: "false", travelMode: camion ? "truck" : "car", ...(camion ? { vehicleCommercial: "true" } : {}) });
+    const q = new URLSearchParams({ key: tomtom, routeType: "fastest", traffic: "false", travelMode: camion ? "truck" : "car", ...(camion ? { vehicleCommercial: "true" } : {}), ...(sansAutoroute ? { avoid: "motorways" } : {}) });
     const rep = await fetch(`https://api.tomtom.com/routing/1/calculateRoute/${de.lat},${de.lng}:${vers.lat},${vers.lng}/json?${q}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -70,7 +70,7 @@ export async function calculerItineraire(de: Position, vers: Position, options: 
   }
   if (!france) return null;
 
-  const cle = [de.lng, de.lat, vers.lng, vers.lat].join(",");
+  const cle = `${sansAutoroute ? "S" : ""}${[de.lng, de.lat, vers.lng, vers.lat].join(",")}`;
   const connu = cache.get(cle);
   if (connu) return connu;
 
@@ -87,6 +87,7 @@ export async function calculerItineraire(de: Position, vers: Position, options: 
     distanceUnit: "kilometer",
     timeUnit: "minute",
     crs: "EPSG:4326",
+    ...(sansAutoroute ? { constraints: JSON.stringify({ constraintType: "banned", key: "wayType", operator: "=", value: "autoroute" }) } : {}),
   };
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 

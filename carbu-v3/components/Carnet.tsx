@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import BilanPleins from "@/components/BilanPleins";
 import Depenses from "@/components/Depenses";
 import LireTicket from "@/components/LireTicket";
 import Rappels from "@/components/Rappels";
@@ -11,6 +12,7 @@ import { locale, t } from "@/lib/langue";
 import { deviseDe } from "@/lib/pays";
 import { usePays } from "@/lib/ou";
 import { useStocke } from "@/lib/stockage";
+import { auGallon, convertirConso, deKm, deLitres, dePrixLitre, tk, uniteConso, versKm, versLitres, versPrixLitre } from "@/lib/unites";
 
 export interface Brouillon {
   prix: number;
@@ -28,6 +30,7 @@ export interface Plein {
   km: number | null; // compteur
   lieu: string;
   devise?: string; // absente sur les anciens pleins : euro
+  pro?: boolean; // plein pour le travail
   ref?: Reference; // absente si le plein n'a pas été noté depuis une station
 }
 
@@ -56,27 +59,29 @@ export default function Carnet({ brouillon, oublierBrouillon }: { brouillon: Bro
   const [pays] = usePays();
   const devise = brouillon?.devise ?? deviseDe(pays);
   const [date, setDate] = useState(aujourdhui);
-  const [litres, setLitres] = useState(versTexte(brouillon?.litres));
-  const [prix, setPrix] = useState(versTexte(brouillon?.prix));
+  const [litres, setLitres] = useState(versTexte(brouillon?.litres && Math.round(deLitres(brouillon.litres) * 10) / 10));
+  const [prix, setPrix] = useState(versTexte(brouillon?.prix && Math.round(dePrixLitre(brouillon.prix) * 1000) / 1000));
   const [km, setKm] = useState("");
+  const [pro, setPro] = useState(false);
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
 
   function enregistrer(e: FormEvent) {
     e.preventDefault();
-    const l = lireNombre(litres);
-    const p = lireNombre(prix);
-    const k = km.trim() ? lireNombre(km) : null;
+    // Saisis dans l'unité du pays, gardés en litres et en kilomètres.
+    const l = versLitres(lireNombre(litres));
+    const p = versPrixLitre(lireNombre(prix));
+    const k = km.trim() ? versKm(lireNombre(km)) : null;
     const refus = !date
       ? t("Indiquez la date du plein.")
       : !(l > 0 && l <= 1500)
-        ? t("Indiquez le nombre de litres, entre 1 et 1500.")
+        ? auGallon() ? t("Indiquez le nombre de gallons.") : t("Indiquez le nombre de litres, entre 1 et 1500.")
         : !(p > 0.01 && p < 200_000) || (devise === "EUR" && !(p > 0.2 && p < 5))
-          ? t("Indiquez le prix au litre, par exemple 1,649.")
+          ? auGallon() ? t("Indiquez le prix au gallon.") : t("Indiquez le prix au litre, par exemple 1,649.")
           : k !== null && !(k >= 0 && k < 2_000_000)
             ? t("Le kilométrage doit être un nombre.")
             : null;
     if (refus) return setMessage({ texte: refus, erreur: true });
-    const plein: Plein = { id: Date.now(), date, litres: l, prix: p, km: k, lieu: brouillon?.lieu ?? "", devise, ...(brouillon?.ref ? { ref: brouillon.ref } : {}) };
+    const plein: Plein = { id: Date.now(), date, litres: l, prix: p, km: k, lieu: brouillon?.lieu ?? "", devise, ...(pro ? { pro } : {}), ...(brouillon?.ref ? { ref: brouillon.ref } : {}) };
     setPleins([...pleins, plein].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id));
     setLitres("");
     setPrix("");
@@ -111,11 +116,11 @@ export default function Carnet({ brouillon, oublierBrouillon }: { brouillon: Bro
         </div>
         <form onSubmit={enregistrer} noValidate className="mt-3 grid grid-cols-2 gap-3">
           <label>
-            {t("Litres")}
+            {auGallon() ? t("Gallons") : t("Litres")}
             <input className={champ} inputMode="decimal" autoComplete="off" value={litres} onChange={(e) => setLitres(e.currentTarget.value)} />
           </label>
           <label>
-            {t("Prix au litre")} ({symbole(devise)})
+            {auGallon() ? t("Prix au gallon") : t("Prix au litre")} ({symbole(devise)})
             <input className={champ} inputMode="decimal" autoComplete="off" value={prix} onChange={(e) => setPrix(e.currentTarget.value)} />
           </label>
           <label>
@@ -124,7 +129,11 @@ export default function Carnet({ brouillon, oublierBrouillon }: { brouillon: Bro
           </label>
           <label>
             {t("Compteur (facultatif)")}
-            <input className={champ} inputMode="numeric" autoComplete="off" placeholder={t("en km")} value={km} onChange={(e) => setKm(e.currentTarget.value)} />
+            <input className={champ} inputMode="numeric" autoComplete="off" placeholder={tk("en km")} value={km} onChange={(e) => setKm(e.currentTarget.value)} />
+          </label>
+          <label className="col-span-2 flex min-h-11 items-center gap-3">
+            <input type="checkbox" className="size-6 shrink-0 accent-route" checked={pro} onChange={(e) => setPro(e.currentTarget.checked)} />
+            {t("Plein pour le travail")}
           </label>
           <button type="submit" className="col-span-2 h-12 rounded-lg bg-route font-semibold text-white">
             {t("Enregistrer ce plein")}
@@ -141,7 +150,7 @@ export default function Carnet({ brouillon, oublierBrouillon }: { brouillon: Bro
           <p className="mt-1">
             {t("{montant} dépensés en {annee}.", { montant: depense, annee })}{" "}
             {conso !== null
-              ? t("Consommation moyenne : {n} L/100 km.", { n: enDecimal(conso) })
+              ? t("Consommation moyenne : {n}.", { n: `${enDecimal(convertirConso(conso))} ${uniteConso()}` })
               : t("Notez le compteur à chaque plein pour connaître votre consommation.")}
           </p>
           <ul className="mt-3 divide-y divide-trait rounded-lg border border-trait bg-white">
@@ -150,10 +159,10 @@ export default function Carnet({ brouillon, oublierBrouillon }: { brouillon: Bro
                 <div className="flex-1">
                   <p className="font-semibold">
                     {new Date(p.date + "T12:00").toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" })}
-                    {p.lieu && `, ${p.lieu}`}
+                    {p.lieu && `, ${p.lieu}`}{p.pro && ` (${t("travail")})`}
                   </p>
                   <p className="text-sm text-gris">
-                    {t("{litres} L à {prix}", { litres: enDecimal(p.litres), prix: `${prixLitre(p.prix)} ${symbole(p.devise ?? "EUR")}` })}{p.km !== null && `, ${t("{n} km", { n: p.km.toLocaleString(locale()) })}`}
+                    {t(auGallon() ? "{litres} gal à {prix}" : "{litres} L à {prix}", { litres: enDecimal(deLitres(p.litres)), prix: `${prixLitre(dePrixLitre(p.prix))} ${symbole(p.devise ?? "EUR")}` })}{p.km !== null && `, ${tk("{n} km", { n: Math.round(deKm(p.km)).toLocaleString(locale()) })}`}
                   </p>
                 </div>
                 <p className="font-semibold tabular-nums">{enEuros(p.litres * p.prix, p.devise)}</p>
@@ -170,6 +179,7 @@ export default function Carnet({ brouillon, oublierBrouillon }: { brouillon: Bro
               </li>
             ))}
           </ul>
+          <BilanPleins pleins={pleins} />
         </div>
       )}
 

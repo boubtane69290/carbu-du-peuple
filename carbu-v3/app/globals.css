@@ -33,3 +33,32 @@
   body:has(> .rapport) > :not(.rapport) { display: none; }
   .rapport { display: block; }
 }
+
+/* Grand texte : toutes les tailles suivent la racine. */
+html.grand { font-size: 118.75%; }
+html.grand header a, html.grand header button { font-size: 0.85rem; }
+html.grand header h1 { font-size: 1.25rem; }
+html.grand header > div > div { gap: 0.4rem; }
+html.grand nav li { min-width: 0; }
+html.grand nav button { font-size: 0.72rem; line-height: 1.05; white-space: normal; }
+
+/* Écran sombre. L'impression reste toujours claire. */
+@media screen {
+  html.sombre {
+    color-scheme: dark;
+    --color-brume: #10151d;
+    --color-asphalte: #e9edf4;
+    --color-gris: #a8b3c4;
+    --color-trait: #374253;
+  }
+  .sombre .bg-white { background-color: #1c2430; }
+  .sombre .bg-asphalte { background-color: #070a0f; }
+  .sombre .bg-signal { color: #1c2430; }
+  .sombre .text-route { color: #9dbdf5; }
+  .sombre .border-route { border-color: #5f8fe0; }
+  .sombre .text-gain { color: #5fd39c; }
+  .sombre .text-perte { color: #ff9c94; }
+  .sombre .text-orange { color: #f5b25c; }
+  .sombre dialog::backdrop { background-color: rgb(0 0 0 / 0.75); }
+  .sombre .toujours-clair { background-color: #fff; color: #1c2430; }
+}

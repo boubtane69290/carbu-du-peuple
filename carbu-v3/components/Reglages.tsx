@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import ChoixLangue from "@/components/ChoixLangue";
 import { nomPays } from "@/components/ChoixPays";
 import Installer from "@/components/Installer";
 import Sauvegarde from "@/components/Sauvegarde";
+import { type Theme, useApparence } from "@/lib/apparence";
 import { type Langue, t } from "@/lib/langue";
 import { toutEffacer } from "@/lib/stockage";
 
@@ -16,9 +18,17 @@ const SOURCES: [string, string, string][] = [
   ["DE", "MTS-K, Tankerkönig (CC BY 4.0)", "https://creativecommons.tankerkoenig.de/"],
   ["CA", "Régie de l'énergie du Québec", "https://regieessencequebec.ca/"],
   ["MX", "CNE, precios reportados por los permisionarios", "https://www.gob.mx/cne"],
+  ["GB", "Fuel Finder, GOV.UK (Open Government Licence v3.0)", "https://www.gov.uk/government/collections/fuel-finder"],
+  ["PT", "DGEG, Preços dos combustíveis", "https://precoscombustiveis.dgeg.gov.pt/"],
+  ["RO", "Monitorul Prețurilor Carburanților, Consiliul Concurenței", "https://monitorulpreturilor.info/"],
+  ["HR", "Ministarstvo gospodarstva, mzoe-gor.hr", "https://mzoe-gor.hr/"],
+  ["SI", "goriva.si", "https://goriva.si/"],
+  ["IS", "gasvaktin (MIT)", "https://github.com/gasvaktin/gasvaktin"],
+  ["AU", "FuelWatch © State of Western Australia", "https://www.fuelwatch.wa.gov.au/"],
 ];
 
 export default function Reglages({ langue, setLangue }: { langue: Langue; setLangue: (l: Langue) => void }) {
+  const { theme, setTheme, grand, setGrand } = useApparence();
   const [efface, setEfface] = useState(false);
   const lien = "flex min-h-12 items-center font-semibold text-route underline underline-offset-4";
   return (
@@ -26,6 +36,19 @@ export default function Reglages({ langue, setLangue }: { langue: Langue; setLan
       <div>
         <h2 className="text-xl font-extrabold">{t("Langue")}</h2>
         <ChoixLangue valeur={langue} changer={setLangue} style="mt-2 w-full border border-gris/60 bg-white" />
+      </div>
+      <div>
+        <h2 className="text-xl font-extrabold">{t("Affichage")}</h2>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {([["clair", "Clair"], ["sombre", "Sombre"], ["auto", "Auto"]] as [Theme, string][]).map(([v, nom]) => (
+            <button key={v} type="button" aria-pressed={theme === v} onClick={() => setTheme(v)} className={`min-h-12 rounded-lg border-2 px-1 font-semibold wrap-anywhere ${theme === v ? "border-route bg-route text-white" : "border-gris/50 bg-white"}`}>{t(nom)}</button>
+          ))}
+        </div>
+        <label className="mt-2 flex min-h-12 items-center gap-3">
+          <input type="checkbox" className="size-6 shrink-0 accent-route" checked={grand} onChange={(e) => setGrand(e.currentTarget.checked)} />
+          {t("Grand texte")}
+        </label>
+        <Link className={lien} href="/rapide">{t("Écran simple : seulement la station la moins chère")}</Link>
       </div>
       <Installer />
       <Sauvegarde />
@@ -51,7 +74,7 @@ export default function Reglages({ langue, setLangue }: { langue: Langue; setLan
         <p className="mt-1">
           {t("Les moyennes de la semaine viennent du bulletin pétrolier de la Commission européenne, compilé par fuel-prices.eu (CC BY 4.0), et de l'EIA pour les États-Unis. La tendance compare les prix de gros des 5 derniers jours aux 5 jours d'avant. C'est un indice, pas une promesse.")}{" "}
           <a className="text-route underline" target="_blank" rel="noopener noreferrer" href="https://www.fuel-prices.eu/research/">fuel-prices.eu</a>,{" "}
-          <a className="text-route underline" target="_blank" rel="noopener noreferrer" href="https://fred.stlouisfed.org/series/DHOILNYH">EIA, FRED</a>
+          <a className="text-route underline" target="_blank" rel="noopener noreferrer" href="https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm">EIA</a>
         </p>
         <p className="mt-2">
           {t("En Belgique, l'État fixe chaque jour un prix maximum. Les stations peuvent vendre moins cher.")}{" "}
@@ -67,7 +90,8 @@ export default function Reglages({ langue, setLangue }: { langue: Langue; setLan
         <h2 className="text-xl font-extrabold">{t("Stations et bornes du monde")}</h2>
         <p className="mt-1">
           {t("Là où les prix ne sont pas publics, les lieux viennent de TomTom ou d'OpenStreetMap. Certains peuvent être fermés ou manquer.")}{" "}
-          <a className="text-route underline" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap (ODbL)</a>
+          <a className="text-route underline" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap (ODbL)</a>,{" "}
+          <a className="text-route underline" target="_blank" rel="noopener noreferrer" href="https://afdc.energy.gov/stations/" dir="ltr">AFDC, U.S. Department of Energy</a>
         </p>
       </div>
       <div>

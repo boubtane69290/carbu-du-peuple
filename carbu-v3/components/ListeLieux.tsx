@@ -3,6 +3,7 @@ import { Itineraire } from "@/components/CarteStation";
 import { AvisStation, PanneauSignaler } from "@/components/Signaler";
 import { enKm } from "@/lib/format";
 import { t } from "@/lib/langue";
+import { deKm, tk } from "@/lib/unites";
 import { deviseDe } from "@/lib/pays";
 import { signalementsActifs } from "@/lib/signalements";
 import type { Carburant, Lieu } from "@/lib/types";
@@ -59,9 +60,10 @@ export default function ListeLieux({ lieux, source, vers, poidsLourd = false, ca
                     .filter(Boolean)
                     .join(", ")}
                 </p>
+                {l.tarif && <p className="break-words" dir="ltr">{/^free$/i.test(l.tarif) ? t("Gratuit") : l.tarif}</p>}
               </div>
               <p className="text-end leading-tight">
-                <span className="block text-xl font-semibold whitespace-nowrap">{l.kmTrajet === undefined ? enKm(l.distanceKm) : t("au km {n}", { n: l.kmTrajet })}</span>
+                <span className="block text-xl font-semibold whitespace-nowrap">{l.kmTrajet === undefined ? enKm(l.distanceKm) : tk("au km {n}", { n: Math.round(deKm(l.kmTrajet)) })}</span>
                 {l.kmTrajet !== undefined && <span className="text-sm text-gris">{t("à {km} de la route", { km: enKm(l.distanceKm) })}</span>}
               </p>
             </div>
@@ -73,13 +75,15 @@ export default function ListeLieux({ lieux, source, vers, poidsLourd = false, ca
       <p className="px-1 text-sm text-gris">
         {source === "TomTom" ? (
           "© TomTom"
+        ) : source === "NREL" ? (
+          <a className="underline" href="https://afdc.energy.gov/stations/" target="_blank" rel="noopener noreferrer" dir="ltr">Alternative Fuels Data Center, U.S. Department of Energy</a>
         ) : (
           <>
             © <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> (ODbL),{" "}
             <a className="underline" href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">{t("signaler une erreur")}</a>
           </>
         )}
-        . {t("Le prix et les horaires ne sont pas connus : vérifiez avant de faire un grand détour.")}
+        .{!(source === "NREL" && lieux[0]?.type === "borne") && <> {t("Le prix et les horaires ne sont pas connus : vérifiez avant de faire un grand détour.")}</>}
       </p>
     </>
   );
