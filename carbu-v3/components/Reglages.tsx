@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import ChoixLangue from "@/components/ChoixLangue";
 import { nomPays } from "@/components/ChoixPays";
 import Installer from "@/components/Installer";
 import Sauvegarde from "@/components/Sauvegarde";
+import { oublierCompte } from "@/lib/compte";
+import { deconnecter, proConfigure } from "@/lib/pro";
 import { type Theme, useApparence } from "@/lib/apparence";
 import { type Langue, t } from "@/lib/langue";
+import { viderCoffre } from "@/lib/coffre";
 import { toutEffacer } from "@/lib/stockage";
+
+const Compte = lazy(() => import("@/components/Compte"));
 
 const SOURCES: [string, string, string][] = [
   ["FR", "prix-carburants.gouv.fr (Licence Ouverte 2.0)", "https://www.prix-carburants.gouv.fr/"],
@@ -51,6 +56,7 @@ export default function Reglages({ langue, setLangue }: { langue: Langue; setLan
         <Link className={lien} href="/rapide">{t("Écran simple : seulement la station la moins chère")}</Link>
       </div>
       <Installer />
+      {proConfigure && <Suspense fallback={<p role="status">{t("Un instant…")}</p>}><Compte /></Suspense>}
       <Sauvegarde />
       <div>
         <h2 className="text-xl font-extrabold">{t("D'où viennent les prix")}</h2>
@@ -142,13 +148,17 @@ export default function Reglages({ langue, setLangue }: { langue: Langue; setLan
       <div>
         <h2 className="text-xl font-extrabold">{t("Vos données")}</h2>
         <p className="mt-1">
-          {t("Vos favoris, vos alertes, votre carnet, vos dépenses, vos rappels et les réglages de votre voiture restent sur ce téléphone. Il n'y a pas de compte.")}
+          {t("Vos favoris, vos alertes, votre carnet, vos dépenses, vos rappels et les réglages de votre voiture restent sur ce téléphone. Si vous créez un compte, une copie y est enregistrée.")}
         </p>
         <button
           type="button"
           onClick={() => {
-            if (confirm(t("Effacer vos favoris, vos alertes, votre carnet, vos dépenses, vos rappels et vos réglages ? C'est définitif."))) {
+            if (confirm(t("Effacer vos favoris, vos alertes, votre carnet, vos dépenses, vos rappels et vos réglages ? C'est définitif.") + "\n\n" + t("Les papiers de votre coffre-fort seront effacés aussi."))) {
+              // Déconnecté d'abord : sinon le compte recevrait des données vides.
+              oublierCompte();
+              deconnecter();
               toutEffacer();
+              viderCoffre().catch(() => {});
               setEfface(true);
             }
           }}

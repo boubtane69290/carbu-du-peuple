@@ -98,8 +98,9 @@ export function serveur(phrase: string | null | undefined): string {
 
 function appliquer(l: Langue, d: Textes) {
   if (l === "is") preparerIslandais(() => courante === "is");
+  // Deux écrans peuvent charger la même langue, l'un avec plus de textes : rien ne se perd.
+  textes = courante === l ? { ...textes, ...d } : d;
   courante = l;
-  textes = d;
   document.documentElement.lang = l;
   document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
 }

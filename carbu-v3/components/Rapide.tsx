@@ -5,17 +5,15 @@ import { useCallback, useEffect, useState } from "react";
 import { Itineraire, NomStation } from "@/components/CarteStation";
 import { messageStation } from "@/components/PartagerStation";
 import { nomCarburant } from "@/components/ChoixCarburant";
-import { coutReel, type Vehicule, VOITURE } from "@/lib/economie";
+import { type Vehicule, VOITURE } from "@/lib/economie";
 import { enKm, prixLitre, symbole } from "@/lib/format";
 import { t, useLangue } from "@/lib/langue";
-import { demanderPosition } from "@/lib/lieux";
+import { meilleureStation } from "@/lib/meilleure";
 import { usePays } from "@/lib/ou";
 import { deviseDe, paysDeId } from "@/lib/pays";
 import { partager } from "@/lib/partage";
 import { useStocke } from "@/lib/stockage";
-import type { Carburant, ReponseStations, StationResultat } from "@/lib/types";
-
-const arrondi = (n: number) => Math.round(n * 1000) / 1000;
+import type { Carburant, StationResultat } from "@/lib/types";
 
 /** Une seule station, en très gros : la plus avantageuse autour de soi. */
 export default function Rapide() {
@@ -29,13 +27,8 @@ export default function Rapide() {
   const chercher = useCallback(async () => {
     setEtat("attente");
     try {
-      const { coords } = await demanderPosition(t("Vous pouvez aussi écrire votre ville."));
-      const q = new URLSearchParams({ lat: String(arrondi(coords.latitude)), lng: String(arrondi(coords.longitude)), carburant, rayon: "15", limite: "40" });
-      const rep = await fetch(`/api/stations?${q}`);
-      if (!rep.ok) throw new Error(t("Les prix n'ont pas pu être chargés. Vérifiez votre réseau."));
-      const r = (await rep.json()) as ReponseStations;
-      const meilleure = r.stations.filter((x) => !x.autoroute).sort((a, b) => coutReel(a, vehicule) - coutReel(b, vehicule))[0] ?? r.stations[0];
-      setS(meilleure ?? null);
+      const meilleure = await meilleureStation(carburant, vehicule);
+      setS(meilleure);
       setEtat(meilleure ? "pret" : "rien");
     } catch (e) {
       setEtat(e instanceof Error ? e.message : "");

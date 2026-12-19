@@ -391,6 +391,30 @@ end $$;
 
 alter table carbu.messages add column if not exists hs boolean not null default false; -- « ne peut plus rouler »
 alter table carbu.vehicules add column if not exists conso numeric(5, 1) check (conso between 1 and 150); -- notée par l'entreprise, aux 100 km
+alter table carbu.vehicules add column if not exists carburant2 text; -- deuxième énergie : hybride rechargeable, GPL…
+alter table carbu.vehicules alter column reservoir drop not null; -- facultatif : rien ne bloque s'il n'est pas connu
+
+-- Atelier d'un garage : voitures de clients, à vendre ou à livrer. Tout est facultatif, sauf l'état.
+create table if not exists carbu.atelier (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  statut text not null check (statut in ('a_voir', 'panne', 'devis', 'pieces', 'reparation', 'prete', 'a_vendre', 'vendue', 'a_livrer', 'livree')),
+  fiche jsonb not null default '{}' check (length(fiche::text) <= 15000),
+  par uuid references carbu.membres on delete set null,
+  cree_le timestamptz not null default now(),
+  maj timestamptz not null default now()
+);
+create index if not exists atelier_structure on carbu.atelier (structure_id, maj desc);
+alter table carbu.atelier enable row level security;
+
+-- Données d'un particulier, gardées avec son compte quand il le demande. Les papiers du coffre-fort n'y sont jamais.
+create table if not exists carbu.sauvegardes (
+  user_id uuid primary key references auth.users on delete cascade,
+  donnees text not null check (length(donnees) <= 2500000),
+  version int not null default 1,
+  maj timestamptz not null default now()
+);
+alter table carbu.sauvegardes enable row level security;
 
 -- Plus grand montant accepté, pour arrêter les fautes de frappe.
 create or replace function carbu.plafond(p_structure uuid) returns numeric language sql stable set search_path = '' as $$
@@ -622,25 +646,28 @@ begin
 end $$;
 
 drop function if exists public.pro_enregistrer_vehicule(uuid, uuid, text, text, text, text, numeric, numeric, int, int, boolean);
+drop function if exists public.pro_enregistrer_vehicule(uuid, uuid, text, text, text, text, numeric, numeric, int, int, boolean, text);
 create or replace function public.pro_enregistrer_vehicule(p_structure uuid, p_id uuid, p_plaque text, p_nom text, p_type text,
-  p_carburant text, p_reservoir numeric, p_hauteur numeric, p_tva int, p_km int, p_actif boolean, p_etat text default 'non')
+  p_carburant text, p_reservoir numeric, p_hauteur numeric, p_tva int, p_km int, p_actif boolean, p_etat text default 'non', p_carburant2 text default null)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_plaque text := upper(regexp_replace(coalesce(p_plaque, ''), '\s', '', 'g'));
+declare
+  v_plaque text := upper(regexp_replace(coalesce(p_plaque, ''), '\s', '', 'g'));
+  v_deux text := nullif(nullif(left(trim(p_carburant2), 20), ''), p_carburant);
 begin
   perform carbu.exiger(p_structure, 'equipe');
   if length(v_plaque) < 2 then raise exception 'Indiquez la plaque ou un numéro.'; end if;
-  if p_reservoir is null or p_reservoir not between 1 and 3000 then raise exception 'La capacité du réservoir doit être entre 1 et 3 000 litres.'; end if;
+  if p_reservoir not between 1 and 3000 then raise exception 'La capacité du réservoir doit être entre 1 et 3 000 litres.'; end if;
   if p_hauteur is not null and p_hauteur not between 0.5 and 6 then raise exception 'La hauteur doit être entre 0,5 et 6 mètres.'; end if;
-  if p_km is null or p_km not between 0 and 5000000 then raise exception 'Indiquez le kilométrage actuel.'; end if;
+  if p_km not between 0 and 5000000 then raise exception 'Indiquez le kilométrage actuel.'; end if;
   if p_id is null then
-    insert into carbu.vehicules (structure_id, plaque, nom, type, carburant, reservoir, hauteur_m, tva_pct, km, etat_photos)
-      values (p_structure, v_plaque, trim(coalesce(p_nom, '')), p_type, p_carburant, p_reservoir, p_hauteur, p_tva, p_km, p_etat);
+    insert into carbu.vehicules (structure_id, plaque, nom, type, carburant, reservoir, hauteur_m, tva_pct, km, etat_photos, carburant2)
+      values (p_structure, v_plaque, trim(coalesce(p_nom, '')), p_type, p_carburant, p_reservoir, p_hauteur, p_tva, coalesce(p_km, 0), p_etat, v_deux);
   else
     if not p_actif and exists (select 1 from carbu.attributions where vehicule_id = p_id and fin is null) then
       raise exception 'Ce véhicule est en cours d''utilisation. Clôturez d''abord le trajet.';
     end if;
-    update carbu.vehicules set plaque = v_plaque, nom = trim(coalesce(p_nom, '')), type = p_type, carburant = p_carburant,
-      reservoir = p_reservoir, hauteur_m = p_hauteur, tva_pct = p_tva, km = p_km, actif = p_actif, etat_photos = p_etat
+    update carbu.vehicules set plaque = v_plaque, nom = trim(coalesce(p_nom, '')), type = p_type, carburant = p_carburant, carburant2 = v_deux,
+      reservoir = p_reservoir, hauteur_m = p_hauteur, tva_pct = p_tva, km = coalesce(p_km, km), actif = p_actif, etat_photos = p_etat
       where id = p_id and structure_id = p_structure;
   end if;
 exception when unique_violation then raise exception 'Cette plaque est déjà enregistrée.';
@@ -1118,22 +1145,25 @@ begin
   if exists (select 1 from carbu.absences where membre_id = moi.id and (p_quand at time zone 'Europe/Paris')::date between du and au) then
     w := w || 'Conducteur noté absent ce jour-là'::text;
   end if;
-  if p_litres > v.reservoir * 1.05 then
+  -- Le réservoir noté est celui du premier carburant.
+  if p_litres > v.reservoir * 1.05 and (v.carburant2 is null or p_carburant = v.carburant) then
     w := w || format(case when v.carburant = 'Électrique' then 'Plus d''énergie que la batterie (%s kWh)' else 'Plus de litres que le réservoir (%s L)' end,
       replace(trim_scale(v.reservoir)::text, '.', ','));
   end if;
-  if p_carburant <> v.carburant then
+  if p_carburant <> v.carburant and p_carburant is distinct from v.carburant2 then
     w := w || format('%s au lieu de %s', p_carburant, v.carburant);
   end if;
   if not exists (select 1 from carbu.attributions a where a.vehicule_id = v.id
       and a.debut <= p_quand + interval '15 minutes' and (a.fin is null or a.fin >= p_quand - interval '15 minutes')) then
     w := w || 'Personne n''avait pris le véhicule à ce moment'::text;
   end if;
-  if prec.id is not null and p_quand - prec.quand < interval '24 hours'
+  -- Faire le plein et recharger le même jour est normal avec deux énergies.
+  if prec.id is not null and p_quand - prec.quand < interval '24 hours' and (v.carburant2 is null or prec.carburant = p_carburant)
       and (p_km is null or prec.km is null or p_km - prec.km < 150) then
     w := w || 'Deux pleins en moins de 24 h et 150 km'::text;
   end if;
-  if prec.km is not null and p_km > prec.km + 50 then
+  -- Avec deux énergies, les litres seuls ne disent pas la consommation.
+  if v.carburant2 is null and prec.km is not null and p_km > prec.km + 50 then
     conso := p_litres * 100 / (p_km - prec.km);
     select count(*), sum(litres) * 100 / nullif(sum(ecart), 0) into n, moyenne from (
       select litres, km - lag(km) over (order by quand) as ecart from carbu.tickets
@@ -1185,7 +1215,7 @@ create or replace function carbu.consommations(p_structure uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   with t as (
     select k.vehicule_id, k.quand, k.km, sum(k.litres) over (partition by k.vehicule_id order by k.quand, k.id) as cumul
-    from carbu.tickets k join carbu.vehicules v on v.id = k.vehicule_id and v.actif
+    from carbu.tickets k join carbu.vehicules v on v.id = k.vehicule_id and v.actif and v.carburant2 is null
     where k.structure_id = p_structure and k.annule_le is null and k.quand > now() - interval '13 months'
   ), i as (
     select vehicule_id, quand, km - lag(km) over w as ecart, cumul - lag(cumul) over w as litres
@@ -1219,7 +1249,7 @@ begin
     'moi', jsonb_build_object('id', moi.id, 'nom', moi.nom, 'role', moi.role, 'domicile', moi.retour_domicile,
       'permissions', case when moi.role = 'patron' then array['equipe','trajets','entretien','comptabilite'] else moi.permissions end),
     'vehicules', (select coalesce(jsonb_agg(jsonb_build_object(
-        'id', v.id, 'plaque', v.plaque, 'nom', v.nom, 'type', v.type, 'carburant', v.carburant, 'reservoir', v.reservoir,
+        'id', v.id, 'plaque', v.plaque, 'nom', v.nom, 'type', v.type, 'carburant', v.carburant, 'carburant2', v.carburant2, 'reservoir', v.reservoir,
         'hauteur', v.hauteur_m, 'tva', v.tva_pct, 'km', v.km, 'etat', v.etat_photos, 'statut', v.statut, 'conso', v.conso, 'depot', v.depot_id,
         -- Toute l'équipe voit pourquoi le véhicule ne roule plus.
         'hs', case when v.statut = 'hors_service' then (select jsonb_build_object('texte', g.texte, 'de', d.nom, 'quand', g.cree_le)
@@ -1267,6 +1297,9 @@ begin
       from carbu.avances o join carbu.membres m on m.id = o.membre_id where o.structure_id = p_structure and (compta or o.membre_id = moi.id)),
     'absences', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'du', o.du, 'au', o.au) order by o.du), '[]')
       from carbu.absences o where o.structure_id = p_structure and o.au >= current_date and (trajets or o.membre_id = moi.id)),
+    'atelier', case when equipe or entretien then (select coalesce(jsonb_agg(x.j order by x.maj desc), '[]') from (
+      select a.maj, jsonb_build_object('id', a.id, 'statut', a.statut, 'fiche', a.fiche, 'cree', a.cree_le, 'maj', a.maj, 'par', m.nom) as j
+      from carbu.atelier a left join carbu.membres m on m.id = a.par where a.structure_id = p_structure order by a.statut = 'livree', a.maj desc limit 500) x) else '[]' end,
     'consos', case when trajets or entretien or compta then carbu.consommations(p_structure) else '[]' end,
     'frais', (select coalesce(jsonb_agg(x.j order by x.quand desc), '[]') from (
       select r.quand, jsonb_build_object('id', r.id, 'quand', r.quand, 'plaque', v.plaque, 'nom', m.nom, 'type', r.type, 'montant', r.montant,
@@ -1528,6 +1561,59 @@ begin
   update carbu.membres set actif = false where user_id = auth.uid();
   delete from auth.users where id = auth.uid();
 end $$;
+
+/* ------------------------------ Atelier ------------------------------------- */
+
+-- p_id null : nouvelle voiture. p_fiche null : on l'efface.
+create or replace function public.pro_atelier(p_structure uuid, p_id uuid, p_statut text, p_fiche jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v jsonb;
+begin
+  if not (carbu.peut(moi, 'entretien') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p_fiche is null then delete from carbu.atelier where id = p_id and structure_id = p_structure; return; end if;
+  -- Seuls les champs connus et remplis sont gardés.
+  select coalesce(jsonb_object_agg(key, left(trim(value), case when key in ('panne', 'travaux', 'pieces', 'note', 'options') then 800 else 80 end)), '{}') into v
+    from jsonb_each_text(p_fiche) where trim(coalesce(value, '')) <> ''
+      and key in ('plaque', 'marque', 'modele', 'version', 'vin', 'carrosserie', 'couleur', 'portes', 'places', 'circulation', 'km',
+        'energie', 'moteur', 'boite', 'ch', 'cv', 'conso', 'co2', 'critair', 'proprietaires', 'ct', 'carnet', 'cles', 'etat', 'pneus', 'options', 'garantie',
+        'prix', 'achat', 'acompte', 'emplacement', 'panne', 'travaux', 'pieces', 'client', 'tel', 'prevu', 'note');
+  if p_id is null then
+    if (select count(*) from carbu.atelier where structure_id = p_structure) >= 2000 then raise exception 'L''atelier est plein. Supprimez d''anciennes voitures.'; end if;
+    insert into carbu.atelier (structure_id, statut, fiche, par) values (p_structure, p_statut, v, moi.id);
+  else
+    update carbu.atelier set statut = p_statut, fiche = v, par = moi.id, maj = now() where id = p_id and structure_id = p_structure;
+  end if;
+end $$;
+
+/* ------------------------------ Compte d'un particulier ---------------------- */
+
+-- Renvoie null s'il n'y a rien ; sans les données si l'appareil a déjà cette version.
+create or replace function public.pro_perso_lire(p_version int default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connectez-vous.'; end if;
+  return (select jsonb_build_object('version', version, 'maj', maj, 'donnees', case when version is distinct from p_version then donnees end)
+    from carbu.sauvegardes where user_id = auth.uid());
+end $$;
+
+-- p_version : version connue de l'appareil. Renvoie la nouvelle, ou null si un autre appareil a écrit entre-temps.
+create or replace function public.pro_perso_ecrire(p_donnees text, p_version int) returns int
+language plpgsql security definer set search_path = '' as $$
+declare v int;
+begin
+  if auth.uid() is null then raise exception 'Connectez-vous.'; end if;
+  if p_donnees is null or length(p_donnees) > 2500000 then raise exception 'Vos données sont trop lourdes pour le compte. Retirez des photos de cartes de fidélité.'; end if;
+  perform p_donnees::jsonb;
+  insert into carbu.sauvegardes (user_id, donnees) values (auth.uid(), p_donnees) on conflict (user_id) do nothing returning version into v;
+  if v is null then
+    update carbu.sauvegardes set donnees = p_donnees, version = version + 1, maj = now()
+      where user_id = auth.uid() and version = p_version returning version into v;
+  end if;
+  return v;
+end $$;
+
+create or replace function public.pro_perso_effacer() returns void
+language sql security definer set search_path = '' as $$ delete from carbu.sauvegardes where user_id = auth.uid() $$;
 
 create or replace function carbu.purger_photos() returns void
 language sql security definer set search_path = '' as $$

@@ -5,7 +5,7 @@ import Etats from "@/components/pro/Etats";
 import Journal from "@/components/pro/Journal";
 import Absences from "@/components/pro/Absences";
 import Planning from "@/components/pro/Planning";
-import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, maintenantLocal, nomVehicule, SousOnglets, Texte, RaisonHs } from "@/components/pro/ui";
+import { AMettre, Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, maintenantLocal, nomVehicule, SousOnglets, Texte, RaisonHs } from "@/components/pro/ui";
 import Usage from "@/components/pro/Usage";
 import { EVENEMENTS } from "@/lib/export-pro";
 import { etatVehicule } from "@/lib/parc";
@@ -34,6 +34,7 @@ function Ligne({ v, t, faire }: { v: Vehicule } & PropsPro) {
             ? [T("Depuis {a}", { a: dateHeure(tr.debut!) }), t.projets.find((x) => x.id === tr.projet)?.nom].filter(Boolean).join(", ")
             : [enKmPro(v.km), v.lieu && T("rendu {a} : {b}", { a: dateHeure(v.lieu_le!), b: S(v.lieu) })].filter(Boolean).join(", ")}
         </p>
+        <AMettre v={v} />
         <RaisonHs hs={v.hs} />
         {v.note && <p className="whitespace-pre-line">{v.note}</p>}
         {v.expire.length > 0 && <p className="font-semibold text-perte">{T("Expiré : {a}", { a: v.expire.map(S).join(", ") })}</p>}
@@ -183,9 +184,9 @@ export default function Flotte(p: PropsPro) {
     ...distincts((v) => etatVehicule(v, t).nom).map((x): [string, string] => [`etat:${x}`, T(x)]),
     ...t.depots.filter((d) => t.vehicules.some((v) => v.depot === d.id)).map((d): [string, string] => [`depot:${d.id}`, T("Dépôt {a}", { a: d.nom })]),
     ...distincts((v) => v.type).map((x): [string, string] => [`type:${x}`, TYPES[x]]),
-    ...distincts((v) => v.carburant).map((x): [string, string] => [`carburant:${x}`, S(x)]),
+    ...[...new Set(t.vehicules.flatMap((v) => [v.carburant, v.carburant2 ?? ""]))].filter(Boolean).map((x): [string, string] => [`carburant:${x}`, S(x)]),
   ];
-  const garde = (v: Vehicule) => !filtre || [`etat:${etatVehicule(v, t).nom}`, `depot:${v.depot}`, `type:${v.type}`, `carburant:${v.carburant}`].includes(filtre);
+  const garde = (v: Vehicule) => !filtre || [`etat:${etatVehicule(v, t).nom}`, `depot:${v.depot}`, `type:${v.type}`, `carburant:${v.carburant}`, `carburant:${v.carburant2}`].includes(filtre);
   const liste = t.vehicules.filter(garde).sort((a, b) => ordre(a) - ordre(b));
   return (
     <div className="space-y-7">

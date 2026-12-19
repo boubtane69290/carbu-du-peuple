@@ -9,7 +9,9 @@ import config from "@/data/config.json";
 import { langueCourante, t, useLangue } from "@/lib/langue";
 import { usePays } from "@/lib/ou";
 import { useStocke } from "@/lib/stockage";
+import { proConfigure } from "@/lib/pro";
 import { signalementsActifs } from "@/lib/signalements";
+import MoinsCher from "@/components/MoinsCher";
 import Urgence from "@/components/Urgence";
 import Installer from "@/components/Installer";
 import { AVEC_HORAIRES } from "@/components/Filtres";
@@ -138,6 +140,16 @@ function ToutesLesOptions({ pays }: { pays: string }) {
       trace: ICONES.cout,
     },
     {
+      nom: t("Coffre-fort : mes papiers"),
+      texte: t("Carte grise, assurance, factures : gardez-les en photo ou en PDF. Tout reste sur ce téléphone."),
+      trace: "M6 2.5h8l5 5v14H6zM14 2.5v5h5M9 12.5h7M9 16.5h7",
+    },
+    {
+      nom: t("J'ai prêté ma voiture"),
+      texte: t("Notez à qui et à quelles dates. Si une amende arrive, vous savez qui conduisait."),
+      trace: "M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1.5 20a6.5 6.5 0 0 1 13 0M15 8h7M19 5l3 3-3 3",
+    },
+    {
       nom: t("Calculs et aide"),
       texte: t("Le coût de 100 km, réparer ou changer, le temps de charge, la conversion des prix et les mots de la voiture."),
       trace: "M6 3h12v18H6zM9 7h6M9 12h.1M12 12h.1M15 12h.1M9 16h.1M12 16h.1M15 16h.1",
@@ -221,7 +233,7 @@ function ToutesLesOptions({ pays }: { pays: string }) {
 
 const BOUTONS = [
   { vers: "/particulier", nom: "Trouver du carburant", texte: "Les stations et les bornes autour de vous.", trace: ICONES.station },
-  { vers: "/particulier#trajet", nom: "Préparer un trajet", texte: "Où s'arrêter, et combien ça coûte.", trace: ICONES.route },
+  { vers: "/particulier#trajet", nom: "Trouver des stations sur votre trajet", texte: "Indiquez votre départ et votre arrivée : vous voyez où vous arrêter.", trace: ICONES.route },
   { vers: "/particulier#auto", nom: "Ma voiture", texte: "Entretien, rappels, place de parking.", trace: ICONES.cout },
 ];
 const BOUTONS_PRO = [
@@ -247,7 +259,7 @@ export default function Accueil() {
           <h1 className="text-5xl leading-[1.02] font-extrabold tracking-tight">{config.nom}</h1>
           <Urgence />
         </div>
-        <p className="mt-3 text-xl leading-snug">{t("Le carburant le moins cher autour de vous")}</p>
+        <p className="mt-3 text-xl leading-snug">{t("Le carburant le moins cher et la gestion de véhicule")}</p>
 
         <fieldset className="mt-5">
           <legend className="text-lg font-semibold">{t("Vous êtes :")}</legend>
@@ -260,6 +272,8 @@ export default function Accueil() {
             ))}
           </div>
         </fieldset>
+
+        <MoinsCher key={pays} pays={pays} />
 
         <nav aria-label={t("Choisir un mode")} className="mt-4 space-y-3">
           {(profil === "pro" ? BOUTONS_PRO : BOUTONS).map((b, i) => (
@@ -274,6 +288,16 @@ export default function Accueil() {
             </Link>
           ))}
         </nav>
+        <Link href="/particulier#cout" className="mt-3 flex min-h-12 items-center gap-3 rounded-xl border border-white/70 px-4 py-2 text-lg font-semibold">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d={ICONES.economie} />
+          </svg>
+          <span className="min-w-0 leading-tight">
+            {t("Le coût de votre trajet")}
+            <span className="mt-0.5 block text-base font-normal">{t("Le carburant et les péages, aller-retour, partagés entre passagers.")}</span>
+          </span>
+        </Link>
+        {profil !== "pro" && proConfigure && <Link href="/particulier#compte" className="mt-3 flex min-h-11 items-center font-semibold underline underline-offset-4">{t("Mon compte : garder mes données")}</Link>}
       </div>
 
       <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="flex min-h-16 w-full items-center justify-between gap-3 bg-white px-4 py-3 text-start">

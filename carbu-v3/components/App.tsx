@@ -10,6 +10,7 @@ import Reglages from "@/components/Reglages";
 import Stations from "@/components/Stations";
 import Urgence from "@/components/Urgence";
 import config from "@/data/config.json";
+import { suivre, useCompte } from "@/lib/compte";
 import { enPrix, useAlerte } from "@/lib/alerte";
 import { t, useLangue } from "@/lib/langue";
 import { useApparence } from "@/lib/apparence";
@@ -42,7 +43,16 @@ export default function App() {
   // Liens de l'accueil : /particulier#auto ouvre l'onglet, #trajet le mode trajet (voir Stations).
   useEffect(() => {
     if (location.hash === "#auto") setOnglet("auto");
+    if (location.hash === "#compte") {
+      setOnglet("infos");
+      // La partie « Mon compte » se charge après l'onglet.
+      setTimeout(() => document.getElementById("compte")?.scrollIntoView({ block: "start" }), 600);
+    }
   }, []);
+
+  // Pour qui a un compte : les changements y sont enregistrés tout seuls.
+  const compte = useCompte();
+  useEffect(() => suivre(), []);
 
   function aller(o: Onglet) {
     setOnglet(o);
@@ -67,6 +77,9 @@ export default function App() {
       </header>
 
       <main>
+        {compte.phase === "conflit" && onglet !== "infos" && (
+          <button type="button" onClick={() => aller("infos")} className="w-full bg-signal px-4 py-3 text-start font-semibold">{t("Ce téléphone et votre compte ont des données différentes. Touchez ici pour choisir.")}</button>
+        )}
         {alerte && onglet === "stations" && (
           <button type="button" onClick={() => aller("favoris")} className="w-full bg-signal px-4 py-3 text-start">
             <strong className="font-extrabold">{t("Alerte prix : {carburant} à {prix}", { carburant: nomCarburant(alerte.carburant), prix: enPrix(alerte.prix, alerte.devise) })}</strong>

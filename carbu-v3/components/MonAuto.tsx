@@ -6,6 +6,9 @@ import ChampNombre from "@/components/ChampNombre";
 import CartesFidelite from "@/components/CartesFidelite";
 import FicheAuto from "@/components/FicheAuto";
 import Garee from "@/components/Garee";
+import Coffre from "@/components/Coffre";
+import { AUCUNE_ENERGIE, type Energie, energiesDuPays, nomsEnergies } from "@/components/ChoixCarburant";
+import Prets from "@/components/Prets";
 import HorsService from "@/components/HorsService";
 import RappelsConstructeurs from "@/components/RappelsConstructeurs";
 import {
@@ -65,6 +68,38 @@ function Groupe<C extends string>({ nom, options, valeur, choisir, detail }: { n
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/** Une ou deux énergies. La recherche prévient ensuite si on choisit le mauvais carburant. */
+function BonCarburant({ pays }: { pays: string }) {
+  const [energies, setEnergies] = useStocke<Energie[]>("energies", AUCUNE_ENERGIE);
+  const [carburant, setCarburant] = useStocke<Carburant>("carburant", "Gazole");
+  const [, setElectrique] = useStocke<boolean>("electrique", false);
+
+  function basculer(e: Energie) {
+    const n = energies.includes(e) ? energies.filter((x) => x !== e) : [...energies, e].slice(-2);
+    setEnergies(n);
+    // La recherche part tout de suite avec le bon carburant.
+    const liquide = n.find((x): x is Carburant => x !== "Electrique");
+    if (n.length) setElectrique(!liquide);
+    if (liquide && !n.includes(carburant)) setCarburant(liquide);
+  }
+
+  return (
+    <section>
+      <h2 className="text-xl font-extrabold">{t("Que prend votre voiture ?")}</h2>
+      <p className="mt-1">{t("Choisissez une ou deux énergies, par exemple gazole et électrique. FULLX vous prévient si vous cherchez le mauvais carburant.")}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {energiesDuPays(pays).map((e) => (
+          <button key={e} type="button" aria-pressed={energies.includes(e)} onClick={() => basculer(e)} className={`min-h-12 rounded-lg border-2 px-3 font-semibold ${energies.includes(e) ? "border-route bg-route text-white" : "border-gris/50 bg-white"}`}>
+            {nomsEnergies([e], pays)}
+          </button>
+        ))}
+      </div>
+      {energies.length > 0 && <p className="mt-3 rounded-lg bg-signal px-4 py-3 text-xl font-extrabold text-asphalte">{t("À mettre : {a}", { a: nomsEnergies(energies, pays) })}</p>}
+      <p className="mt-2 text-sm text-gris">{t("En cas de doute, regardez l'étiquette dans la trappe à carburant.")}</p>
+    </section>
   );
 }
 
@@ -402,8 +437,11 @@ export default function MonAuto() {
       </div>
       {vue === "Ma voiture" && (
         <>
+          <BonCarburant pays={pays} />
           <HorsService />
           <Garee />
+          <Prets />
+          <Coffre />
           <CartesFidelite />
           <RappelsConstructeurs />
           <Consommation />

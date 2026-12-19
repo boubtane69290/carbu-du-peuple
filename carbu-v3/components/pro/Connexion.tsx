@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Bouton, Choix, Formulaire, Texte } from "@/components/pro/ui";
+import { attendreLien } from "@/lib/compte";
 import { listeMonnaies } from "@/lib/monnaie-pro";
 import { deviner } from "@/lib/ou";
 import { deviseDe } from "@/lib/pays";
@@ -15,7 +16,7 @@ const verifier = (email: string, mdp: string | null) =>
       ? T("Le mot de passe doit avoir au moins 8 caractères.")
       : undefined;
 
-export default function Connexion({ invitation, suite, creer = false }: { creer?: boolean; invitation: { structure: string; nom: string } | null; suite: () => void }) {
+export default function Connexion({ invitation, suite, creer = false, perso = false }: { creer?: boolean; /** compte d'un particulier */ perso?: boolean; invitation: { structure: string; nom: string } | null; suite: () => void }) {
   const [mode, setMode] = useState<"connexion" | "inscription" | "oubli">(invitation || creer ? "inscription" : "connexion");
   const [email, setEmail] = useState("");
   const [mdp, setMdp] = useState("");
@@ -25,6 +26,7 @@ export default function Connexion({ invitation, suite, creer = false }: { creer?
     setInfo(null);
     const refus = verifier(email, mode === "oubli" ? null : mdp);
     if (refus) return refus;
+    attendreLien(perso && mode !== "connexion");
     if (mode === "oubli") {
       await motDePasseOublie(email.trim());
       return setInfo(T("Si un compte existe avec cet email, vous allez recevoir un lien."));
@@ -34,6 +36,7 @@ export default function Connexion({ invitation, suite, creer = false }: { creer?
       return setInfo(T("Compte créé. Ouvrez le lien reçu par email, puis connectez-vous ici."));
     }
     if (mode === "connexion") await connecter(email.trim(), mdp);
+    attendreLien(false);
     suite();
   }
 
@@ -42,7 +45,7 @@ export default function Connexion({ invitation, suite, creer = false }: { creer?
       {invitation ? (
         <p className="text-lg">{T("Bonjour {a}. {b} vous invite dans son équipe. Créez votre compte, ou connectez-vous si vous en avez déjà un.", { a: invitation.nom, b: invitation.structure })}</p>
       ) : (
-        mode === "inscription" && <p className="text-lg">{T("Gratuit. Vous indiquerez votre entreprise juste après.")}</p>
+        mode === "inscription" && !perso && <p className="text-lg">{T("Gratuit. Vous indiquerez votre entreprise juste après.")}</p>
       )}
       <h2 className="text-2xl font-extrabold">
         {mode === "connexion" ? T("Se connecter") : mode === "inscription" ? T("Créer un compte") : T("Mot de passe oublié")}

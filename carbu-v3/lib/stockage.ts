@@ -87,6 +87,7 @@ const EMPORTABLES: Record<string, (v: unknown) => boolean> = {
   pleins: liste({ id: "number", date: "string", litres: "number", prix: "number", lieu: "string" }),
   depenses: liste({ id: "number", date: "string", type: "string", montant: "number", devise: "string" }),
   rappels: liste({ id: "number", nom: "string" }),
+  prets: liste({ id: "number", nom: "string", debut: "string", fin: "string" }),
   fidelite: liste({ id: "number", nom: "string", numero: "string" }),
   auto: (v) => v === null || objet(v, { carrosserie: "string", moteur: "string", age: "string" }),
   entretien: (v) => {
@@ -100,12 +101,22 @@ const EMPORTABLES: Record<string, (v: unknown) => boolean> = {
   fiche: (v) => typeof v === "object" && v !== null && Object.values(v).every((x) => typeof x === "string"),
   forfait: (v) => v === null || objet(v, { debut: "string", mois: "number", depart: "number", inclus: "number" }),
   budget: (v) => typeof v === "number", carburant: (v) => typeof v === "string", rayon: (v) => typeof v === "number",
-  langue: (v) => typeof v === "string", pays: (v) => typeof v === "string", "poids-lourd": (v) => typeof v === "boolean", calcul: (v) => typeof v === "boolean", profil: (v) => v === "pro" || v === "particulier", electrique: (v) => typeof v === "boolean",
+  langue: (v) => typeof v === "string", pays: (v) => typeof v === "string", "poids-lourd": (v) => typeof v === "boolean", calcul: (v) => typeof v === "boolean", energies: (v) => Array.isArray(v) && v.length < 3 && v.every((x) => typeof x === "string"), profil: (v) => v === "pro" || v === "particulier", electrique: (v) => typeof v === "boolean",
 };
 
-export function exporterDonnees(): string {
+/** Prévient à chaque changement ; renvoie de quoi arrêter. */
+export const surChangement = abonner;
+
+/** Réglages simples : ils ne comptent pas comme des données personnelles à protéger. */
+const REGLAGES = ["langue", "pays", "carburant", "rayon", "poids-lourd", "calcul", "electrique", "profil", "energies", "vehicule", "conso-kwh"];
+/** true sur un téléphone où la personne n'a encore rien noté. */
+export const estVierge = () => Object.keys(EMPORTABLES).every((cle) => REGLAGES.includes(cle) || [null, "null", "[]", "{}", '""'].includes(lireBrut(cle)));
+
+/** `sans` : données à laisser sur l'appareil. */
+export function exporterDonnees(sans: string[] = []): string {
   const donnees: Record<string, unknown> = {};
   for (const cle of Object.keys(EMPORTABLES)) {
+    if (sans.includes(cle)) continue;
     const brut = lireBrut(cle);
     if (brut !== null) donnees[cle] = JSON.parse(brut);
   }

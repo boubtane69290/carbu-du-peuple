@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import Atelier from "@/components/pro/Atelier";
 import Connexion, { CreerStructure, NouveauMotDePasse } from "@/components/pro/Connexion";
 import Flotte from "@/components/pro/Flotte";
 import Gestion from "@/components/pro/Gestion";
@@ -13,6 +14,7 @@ import { alertes as alertesDe } from "@/lib/echeances";
 import Tickets from "@/components/pro/Tickets";
 import { Bouton } from "@/components/pro/ui";
 import { base, deconnecter, type Droit, ErreurPro, estConnecte, lireLienEmail, proConfigure, type PropsPro, type Tableau } from "@/lib/pro";
+import { attendreLien, lienAttendu } from "@/lib/compte";
 import { useLangue } from "@/lib/langue";
 import { fixerMonnaie } from "@/lib/monnaie-pro";
 import { TEXTES_PRO } from "@/lib/langue-pro";
@@ -92,6 +94,12 @@ export default function EspacePro() {
     const lien = lireLienEmail();
     if (lien === "erreur") setInfo({ texte: T("Ce lien n'est plus valable. Demandez-en un nouveau."), erreur: true });
     if (lien === "recovery") return setEcran("motdepasse");
+    // Compte d'un particulier, confirmé par email : retour à son écran.
+    if (lien && lienAttendu()) {
+      attendreLien(false);
+      location.replace("/particulier#compte");
+      return;
+    }
     if (estConnecte()) {
       demarrer(localStorage.getItem("pf:pro-espace")?.replace(/"/g, "") ?? "");
       return;
@@ -258,6 +266,7 @@ export default function EspacePro() {
         )}
         {ecran === "tableau" && t && (
           <>
+            {onglet === "journee" && (droit("entretien") || droit("equipe")) && <Atelier t={t} droit={droit} faire={faire} />}
             {onglet === "journee" && (
               <MaJournee
                 t={t}

@@ -8,8 +8,9 @@ import { useStocke } from "@/lib/stockage";
 import { deKm, tk, versKm } from "@/lib/unites";
 
 const champ = "mt-1 h-12 w-full min-w-0 rounded-lg border border-gris/60 bg-white px-3 text-lg";
-const FICHE: [string, string][] = [["pneus", "Taille des pneus"], ["pression", "Pression des pneus"], ["huile", "Huile moteur"], ["ampoules", "Ampoules"], ["plaque", "Plaque"], ["assurance", "Numéro de contrat d'assurance"]];
+const FICHE: [string, string][] = [["nom", "Nom de la voiture"], ["hauteur", "Hauteur en mètres"], ["note", "Note (bouchon fragile, code…)"], ["pneus", "Taille des pneus"], ["pression", "Pression des pneus"], ["huile", "Huile moteur"], ["ampoules", "Ampoules"], ["plaque", "Plaque"], ["assurance", "Numéro de contrat d'assurance"]];
 const CONTACTS: [string, string][] = [["assistance", "Assistance de l'assurance"], ["garage", "Mon garage"], ["depanneur", "Dépanneur"]];
+const EQUIPEMENTS = ["Extincteur", "Trousse de secours", "Triangle", "Gilets", "Roue de secours", "Disque de stationnement", "Chaînes à neige"];
 const VIDE: Record<string, string> = {};
 interface Forfait {
   debut: string;
@@ -26,6 +27,7 @@ export default function FicheAuto({ compteur }: { compteur: number | null }) {
   const [f, setF] = useState({ debut: "", mois: "12", depart: "", inclus: "" });
   const [ouvert, setOuvert] = useState(false);
   const [erreur, setErreur] = useState(false);
+  const abord = (fiche.equipements ?? "").split("|").filter(Boolean);
   const remplis = [...FICHE, ...CONTACTS].filter(([k]) => fiche[k]);
   const km = (n: number) => tk("{n} km", { n: Math.round(deKm(n)).toLocaleString(locale()) });
   const prevu = forfait && compteur !== null ? projeter(forfait.debut, forfait.mois * 30.44, forfait.depart, compteur) : null;
@@ -57,6 +59,19 @@ export default function FicheAuto({ compteur }: { compteur: number | null }) {
           </div>
         )}
         <button type="button" onClick={() => setEdite(!edite)} className="mt-3 h-12 w-full rounded-lg border-2 border-route bg-white font-semibold text-route">{edite ? t("Enregistrer") : remplis.length ? t("Modifier") : t("Remplir ma fiche")}</button>
+      </section>
+
+      <section>
+        <h2 className="text-xl font-extrabold">{t("Équipements à bord")}</h2>
+        <p className="mt-1">{t("Cochez ce que vous avez dans la voiture.")}</p>
+        <div className="mt-2 grid grid-cols-2 gap-x-3">
+          {EQUIPEMENTS.map((x) => (
+            <label key={x} className="flex min-h-12 min-w-0 items-center gap-3">
+              <input type="checkbox" className="size-6 shrink-0 accent-route" checked={abord.includes(x)} onChange={(e) => setFiche({ ...fiche, equipements: (e.currentTarget.checked ? [...abord, x] : abord.filter((y) => y !== x)).join("|") })} />
+              <span className="min-w-0 wrap-anywhere">{t(x)}</span>
+            </label>
+          ))}
+        </div>
       </section>
 
       <section>

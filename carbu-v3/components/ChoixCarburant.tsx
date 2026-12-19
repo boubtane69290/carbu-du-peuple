@@ -1,4 +1,6 @@
+import { accepte } from "@/lib/energies";
 import { t } from "@/lib/langue";
+import { useStocke } from "@/lib/stockage";
 import type { Carburant } from "@/lib/types";
 
 /**
@@ -7,6 +9,7 @@ import type { Carburant } from "@/lib/types";
  */
 export type Energie = Carburant | "Electrique";
 
+export const AUCUNE_ENERGIE: Energie[] = [];
 const OPTIONS: { id: Energie; nom: string; code: string; forme: "carre" | "rond" | "losange" }[] = [
   { id: "Gazole", nom: "Gazole", code: "B7", forme: "carre" },
   { id: "SP95", nom: "SP95-E5", code: "E5", forme: "rond" },
@@ -24,6 +27,10 @@ export const enAmerique = (pays: string) => pays === "CA" || pays === "MX" || pa
 export const nomCarburant = (c: Energie, pays = "FR") => t((enAmerique(pays) && AMERIQUE[c]) || (c === "Gazole" && enAmerique(pays) ? "Diesel" : null) || nomEurope(c));
 const nomEurope = (c: Energie) => (OPTIONS.find((o) => o.id === c)?.nom ?? c);
 
+/** « Gazole + Électrique » : ce que la personne a noté pour sa voiture. */
+export const nomsEnergies = (l: Energie[], pays = "FR") => l.map((e) => (e === "Electrique" ? t("Électrique") : nomCarburant(e, pays))).join(" + ");
+export const energiesDuPays = (pays: string) => OPTIONS.filter((o) => !enAmerique(pays) || ["Gazole", "SP95", "SP98", "Electrique"].includes(o.id) || (pays === "US" && o.id === "E85")).map((o) => o.id);
+
 export default function ChoixCarburant({
   groupe,
   valeur,
@@ -37,11 +44,12 @@ export default function ChoixCarburant({
   poidsLourd: [boolean, (b: boolean) => void];
   pays?: string;
 }) {
+  const [energies] = useStocke<Energie[]>("energies", AUCUNE_ENERGIE);
   return (
     <fieldset>
       <legend className="sr-only">{t("Votre carburant")}</legend>
       <div className={`grid gap-0.5 ${pays === "US" ? "grid-cols-5" : enAmerique(pays) ? "grid-cols-4" : "grid-cols-7"}`}>
-        {OPTIONS.filter((o) => !enAmerique(pays) || ["Gazole", "SP95", "SP98", "Electrique"].includes(o.id) || (pays === "US" && o.id === "E85")).map((o) => {
+        {OPTIONS.filter((o) => energiesDuPays(pays).includes(o.id)).map((o) => {
           const choisi = o.id === valeur;
           const forme =
             o.forme === "rond" ? "rounded-full" : o.forme === "losange" ? "rotate-45 scale-[.8]" : "";
@@ -82,6 +90,11 @@ export default function ChoixCarburant({
           );
         })}
       </div>
+      {energies.length > 0 && (
+        <p role="status" className={`mt-2 rounded-lg px-3 py-2 font-semibold ${accepte(energies, valeur) ? "border border-white/70 text-white" : "bg-white text-perte"}`}>
+          {accepte(energies, valeur) ? t("Ma voiture prend : {a}", { a: nomsEnergies(energies, pays) }) : t("Attention, ce n'est pas le bon carburant. Ma voiture prend : {a}", { a: nomsEnergies(energies, pays) })}
+        </p>
+      )}
       {valeur !== "Electrique" && (
         <label className="mt-2 flex min-h-11 items-center gap-3 text-white">
           <input type="checkbox" className="size-6 accent-signal" checked={poidsLourd[0]} onChange={(e) => poidsLourd[1](e.currentTarget.checked)} />

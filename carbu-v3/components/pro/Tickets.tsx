@@ -13,6 +13,7 @@ import { telecharger, versTableur } from "@/lib/export-pro";
 import { lireTicket } from "@/lib/lecture";
 import { compresser } from "@/lib/photo";
 import { argent, avecSigne, monnaie, lireArgent } from "@/lib/monnaie-pro";
+import { accepte } from "@/lib/energies";
 import { base, CARBURANTS_PRO, FRAIS, type Frais, type PropsPro, type Ticket } from "@/lib/pro";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 
@@ -93,7 +94,7 @@ function NouveauPlein({ t, faire }: PropsPro) {
   const [vehicule, setVehicule] = useState(mien?.id ?? "");
   const [quand, setQuand] = useState(maintenantLocal);
   const [station, setStation] = useState("");
-  const [carburant, setCarburant] = useState(mien?.carburant ?? "");
+  const [carburant, setCarburant] = useState(mien && !mien.carburant2 ? mien.carburant : "");
   const [litres, setLitres] = useState("");
   const [montant, setMontant] = useState("");
   const [km, setKm] = useState("");
@@ -102,6 +103,9 @@ function NouveauPlein({ t, faire }: PropsPro) {
   const [pays, setPays] = useState(t.structure.pays[0] ?? "");
   const [erreurPhoto, setErreurPhoto] = useState(false);
   const [lecture, setLecture] = useState<"" | "attente" | "lu" | "echec">("");
+
+  const pris = t.vehicules.find((v) => v.id === vehicule);
+  const prevus = [pris?.carburant, pris?.carburant2].filter((c): c is string => !!c);
 
   async function lire() {
     setLecture("attente");
@@ -153,10 +157,14 @@ function NouveauPlein({ t, faire }: PropsPro) {
             options={t.vehicules.map((v) => [v.id, nomVehicule(v)])}
             changer={(id) => {
               setVehicule(id);
-              setCarburant(t.vehicules.find((v) => v.id === id)?.carburant ?? "");
+              const v = t.vehicules.find((x) => x.id === id);
+              setCarburant(v && !v.carburant2 ? v.carburant : ""); // deux énergies : à choisir
             }}
           />
-          <Choix nom={T("Carburant")} valeur={carburant} changer={setCarburant} vide={T("Choisir")} options={CARBURANTS_PRO.map((c) => [c, S(c)])} />
+          <Choix nom={T("Carburant")} valeur={carburant} changer={setCarburant} vide={T("Choisir")} options={[...CARBURANTS_PRO].sort((a, b) => Number(prevus.includes(b)) - Number(prevus.includes(a))).map((c) => [c, S(c)])} />
+          {carburant && !accepte(prevus, carburant) && (
+            <p role="alert" className="rounded-lg border-s-8 border-perte bg-white p-3 font-semibold text-perte">{T("Attention, vous vous trompez peut-être. Ce véhicule prend : {a}.", { a: prevus.map((c) => S(c)).join(" + ") })}</p>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Texte nom={carburant === "Électrique" ? T("kWh") : T("Litres")} inputMode="decimal" valeur={litres} changer={setLitres} />
             <Texte nom={avecSigne(T("Montant payé (€)"))} inputMode="decimal" valeur={montant} changer={setMontant} />

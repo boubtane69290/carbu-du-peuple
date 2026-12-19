@@ -24,6 +24,18 @@ export default function Page() {
         l'appareil. Pour les supprimer, ouvrez l'onglet Infos, puis touchez « Effacer mes données ».
       </p>
       <p>
+        Vous pouvez noter à qui vous avez prêté votre voiture (nom, dates, kilométrage) : ces prêts restent sur votre téléphone,
+        sauf si vous avez un compte. Prévenez la personne que vous gardez ces informations.
+      </p>
+      <h2>Votre compte, si vous en créez un</h2>
+      <p>
+        Le compte est facultatif. Il enregistre votre adresse email, votre mot de passe (illisible pour nous) et une copie de vos
+        favoris, carnet de pleins, dépenses, rappels, cartes de fidélité, prêts, entretien, fiche et réglages de votre voiture, pour les
+        retrouver sur un autre téléphone. Les papiers du coffre-fort et l'endroit où votre voiture est garée n'y sont jamais
+        envoyés. La copie est gardée chez Supabase tant que vous avez un compte. Dans l'onglet Infos, vous pouvez effacer la copie
+        ou supprimer le compte : c'est immédiat.
+      </p>
+      <p>
         Quand une alerte prix est active, votre téléphone demande les prix de vos stations favorites à notre serveur, à
         l'ouverture de l'application et, si vous avez accepté les notifications, de temps en temps en arrière-plan. Votre
         position n'est pas utilisée.
@@ -47,7 +59,11 @@ export default function Page() {
         choisi, votre ville ou votre position arrondie à une centaine de mètres.
       </p>
       <p>
-        Vos cartes de fidélité (nom, numéro, photo éventuelle) restent sur votre téléphone et ne sont envoyées à personne. Les
+        Les papiers rangés dans le coffre-fort de « Ma voiture » (photos, PDF, dates) restent sur votre téléphone et ne sont
+        envoyés à personne, sauf si vous les partagez vous-même. Ils ne vont pas dans le compte. « Effacer mes données » les efface aussi.
+      </p>
+      <p>
+        Vos cartes de fidélité (nom, numéro, photo éventuelle) restent sur votre téléphone, et dans votre compte si vous en avez un. Elles ne sont envoyées à personne d'autre. Les
         cartes de paiement ne doivent pas y être enregistrées. La fiche de votre voiture, vos numéros utiles, votre forfait
         kilométrique et les calculs restent aussi sur votre téléphone. Quand vous touchez « Comparer sans autoroute », le départ
         et l'arrivée sont envoyés à notre serveur, puis à l'IGN en France ou à TomTom ailleurs, pour calculer la route.
@@ -94,7 +110,7 @@ export default function Page() {
       <p>
         L'entreprise qui crée un espace décide de son utilisation : elle est responsable du traitement, et nous hébergeons les
         données pour elle. Sont enregistrés : email et nom des membres, téléphone du responsable, véhicules, dépôts, prises et
-        retours avec leur heure et leur kilométrage, messages, problèmes signalés, entretiens, tickets de carburant, autres frais et leurs
+        retours avec leur heure et leur kilométrage, messages, problèmes signalés, entretiens, voitures de l'atelier d'un garage (avec le nom et le téléphone du client, s'ils sont remplis), tickets de carburant, autres frais et leurs
         photos, chantiers ou clients, réservations, papiers des véhicules, dates de fin de validité des permis et habilitations
         (jamais leur copie ni leur numéro), et matériel confié (4 derniers chiffres au plus). L'entreprise peut
         aussi noter les jours d'absence (les dates seulement, jamais la raison), les sinistres, les avances de frais, ses garages et

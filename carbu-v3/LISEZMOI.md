@@ -55,6 +55,17 @@ Sans clé, les prix anglais viennent du fichier public. Le service anglais refus
 2. Dans Vercel, **Settings**, **Environment Variables** : `FUEL_FINDER_ID` et `FUEL_FINDER_SECRET`. Ne les montrez à personne.
 3. **Deployments**, **Redeploy**.
 
+## Nouveautés de la version 12
+- **Accueil :** choix « Particulier / Professionnel » en haut ; « Le coût de votre trajet » a son propre bouton (`/particulier#cout`).
+- **Compte des particuliers (facultatif) :** email et mot de passe, avec la même connexion que l'Espace Pro. `lib/compte.ts`, table `carbu.sauvegardes`. Les papiers et la place de parking ne partent jamais.
+- **Atelier (garages et mécaniciens) :** fiche complète de chaque voiture, aucune case obligatoire, recherche et filtres, impression pour le client (sans prix d'achat, panne ni coordonnées) ou pour le garage. `lib/atelier.ts`, table `carbu.atelier`. Le bouton est dans « Ma journée » pour les autres métiers.
+- **Accueil :** la station la moins chère en un appui (`components/MoinsCher.tsx`).
+- **Coffre-fort :** papiers en photo ou PDF, gardés dans le navigateur (`lib/coffre.ts`), avec sauvegarde ZIP.
+- **Prêt de la voiture :** à qui, de quand à quand, et qui conduisait le jour d'une amende (`components/Prets.tsx`).
+- **Une ou deux énergies par voiture :** particuliers et Espace Pro, avec un avertissement si le carburant n'est pas le bon (`lib/energies.ts`).
+- **Roumanie :** le site officiel n'envoie pas son certificat intermédiaire ; `lib/certificat.ts` le retrouve, la connexion reste vérifiée.
+- **Après la mise en ligne, exécutez de nouveau `supabase/base-de-donnees.sql`.** Les données existantes sont gardées.
+
 ## Nouveautés de la version 11
 - **Monnaies dans l'Espace Pro :** l'entreprise choisit sa monnaie en créant son espace, puis son taux de TVA dans Gestion, « Réglages de l'entreprise ». Dès qu'un montant est enregistré, la monnaie ne change plus. Code : `lib/monnaie-pro.ts`.
 - **Véhicule hors service :** dans « Ma voiture » (message prêt pour la famille) et dans l'Espace Pro, où toute l'équipe peut le signaler. Le véhicule revient en service quand le problème est réglé.

@@ -16,7 +16,7 @@ function Devis({ t }: PropsPro) {
   const [a, setA] = useState("");
   const v = t.vehicules.find((x) => x.id === vehicule);
   const garages = t.fournisseurs.filter((f) => f.type === "garage" && f.email);
-  const corps = v && T("Bonjour,\n\nPouvez-vous m'envoyer un devis pour ce véhicule ?\n\nVéhicule : {a}\nKilométrage : {b} km\nCarburant : {c}\nTravaux : {d}\n\nMerci de préciser le délai et la durée d'immobilisation.\n\nCordialement,\n{e}\n{f}", { a: nomVehicule(v), b: v.km.toLocaleString(locale()), c: S(v.carburant), d: travaux, e: t.moi.nom, f: t.structure.nom });
+  const corps = v && T("Bonjour,\n\nPouvez-vous m'envoyer un devis pour ce véhicule ?\n\nVéhicule : {a}\nKilométrage : {b} km\nCarburant : {c}\nTravaux : {d}\n\nMerci de préciser le délai et la durée d'immobilisation.\n\nCordialement,\n{e}\n{f}", { a: nomVehicule(v), b: v.km.toLocaleString(locale()), c: [v.carburant, v.carburant2].filter(Boolean).map((x) => S(x)).join(" + "), d: travaux, e: t.moi.nom, f: t.structure.nom });
   return (
     <Bloc titre={T("Demander un devis")}>
       <div className={carte}>

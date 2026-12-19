@@ -23,6 +23,15 @@ export function Texte({ nom, aide, valeur, changer, ...reste }: { nom: string; a
   );
 }
 
+/** Le ou les carburants du véhicule, bien visibles pour ne pas se tromper à la pompe. */
+export function AMettre({ v }: { v: { carburant: string; carburant2?: string | null } }) {
+  return (
+    <p className="mt-1 inline-block rounded-lg bg-signal px-3 py-1 font-extrabold text-asphalte">
+      {T("À mettre : {a}", { a: [v.carburant, v.carburant2].filter(Boolean).map((c) => S(c)).join(" + ") })}
+    </p>
+  );
+}
+
 /** Qui a mis le véhicule hors service, quand et pourquoi. */
 export function RaisonHs({ hs }: { hs?: { texte: string; de: string; quand: string } | null }) {
   if (!hs) return null;

@@ -114,6 +114,7 @@ async function auth(chemin: string, corps: unknown, jeton?: string, method?: str
   return r.donnees;
 }
 
+// Le lien reçu par email ouvre toujours /pro, qui renvoie ensuite les particuliers vers leur écran.
 const retour = () => encodeURIComponent(`${location.origin}/pro`);
 
 /** Renvoie true si la personne est connectée, false si elle doit d'abord confirmer son email. */
@@ -216,7 +217,8 @@ export interface Vehicule {
   nom: string;
   type: string;
   carburant: string;
-  reservoir: number;
+  carburant2?: string | null; // deuxième énergie : hybride rechargeable, GPL…
+  reservoir: number | null;
   hauteur: number | null;
   tva: number;
   km: number;
@@ -391,6 +393,29 @@ export interface Ticket {
   corrections: { par: string; quand: string; litres: number; montant: number; km: number | null }[];
   a_verifier: string[];
 }
+/** Voiture d'un client, à vendre ou à livrer. Chaque champ peut manquer. */
+export type FicheAtelier = Partial<Record<string, string>>;
+export interface VoitureAtelier {
+  id: string;
+  statut: string;
+  fiche: FicheAtelier;
+  cree: string;
+  maj: string;
+  par: string | null;
+}
+export const GARAGE = "Garage ou mécanicien";
+export const STATUTS_ATELIER: Record<string, string> = traduits({
+  a_voir: "À regarder",
+  panne: "En panne",
+  devis: "Devis à accepter",
+  pieces: "Attend une pièce",
+  reparation: "En réparation",
+  prete: "Prête, à rendre",
+  a_vendre: "À vendre",
+  vendue: "Vendue",
+  a_livrer: "À livrer",
+  livree: "Livrée ou rendue",
+});
 export interface Tableau {
   structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean };
   moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[] };
@@ -405,6 +430,7 @@ export interface Tableau {
   habilitations: Habilitation[];
   materiel: Materiel[];
   consos: Conso[];
+  atelier?: VoitureAtelier[]; // absent tant que la base n'est pas à jour
   fournisseurs: Fournisseur[];
   sinistres: Sinistre[];
   avances: Avance[];
@@ -434,6 +460,7 @@ export const DROITS_PAR_ROLE: Record<Role, Droit[]> = {
 };
 export const SECTEURS = [
   "Famille",
+  "Garage ou mécanicien",
   "Entreprise ou livraison en utilitaire",
   "Transport poids lourd",
   "Livraison en scooter ou 2-roues",

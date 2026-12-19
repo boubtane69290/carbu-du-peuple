@@ -5,7 +5,7 @@ import { type Alerte, alertes } from "@/lib/echeances";
 import { enListe, EtatDesLieux, manquePhotos, Papiers, type PhotosEtat } from "@/components/pro/Fichiers";
 import { useProjet } from "@/components/pro/Projets";
 import { Consignes, ControleRetour, DernierRetour, Regles, Resume } from "@/components/pro/Accueil";
-import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nomVehicule, RaisonHs, Texte } from "@/components/pro/ui";
+import { AMettre, Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nomVehicule, RaisonHs, Texte } from "@/components/pro/ui";
 import { demanderPosition } from "@/lib/lieux";
 import { PANNES } from "@/lib/pro";
 import type { PropsPro, Reservation, Tableau, Vehicule } from "@/lib/pro";
@@ -66,6 +66,7 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
           {trajet.pause ? T("En pause. Vous restez responsable du véhicule.") : T("Vous êtes responsable de ce véhicule.")}
         </p>
         <p className="text-gris">{T("Pris {a}, à {b}{c}", { a: dateHeure(trajet.debut!), b: enKmPro(trajet.km!), c: (projet && T(", pour {a}", { a: projet })) || "" })}</p>
+        <AMettre v={v} />
         <Expire v={v} />
         {trajet.demande && <p className="font-semibold">{T("Demande de clôture envoyée à votre responsable.")}</p>}
         <Consignes v={v} />
@@ -192,9 +193,10 @@ function Libre({ v, t, faire }: { v: Vehicule; t: Tableau; faire: PropsPro["fair
       <div>
         <h3 className="text-lg font-semibold">{nomVehicule(v)}</h3>
         <p className="text-gris">
-          {enKmPro(v.km)}, {S(v.carburant)}
+          {enKmPro(v.km)}
           {v.hauteur && T(", hauteur {a} m", { a: String(v.hauteur).replace(".", ",") })}
         </p>
+        <AMettre v={v} />
         {v.lieu && <p className="text-gris">{T("Dernier endroit connu : {a}", { a: S(v.lieu) })}</p>}
         {suivante && (
           <p className={suivante.pour_moi ? "font-semibold text-gain" : "font-semibold"}>

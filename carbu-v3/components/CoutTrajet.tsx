@@ -30,9 +30,20 @@ export default function CoutTrajet({ km, prix, devise, de, vers, poidsLourd = fa
   const part = enEuros(total / personnes, devise);
   const champ = "mt-1 h-12 w-full min-w-0 rounded-lg border border-gris/60 bg-white px-3 text-lg font-semibold";
 
+  // Dans son coin, fermé : la liste des stations reste la première chose à voir.
+  const [ouvert, setOuvert] = useState(() => location.hash === "#cout");
   return (
-    <section className="rounded-lg bg-white p-4" aria-label={t("Coût du trajet")}>
-      <h3 className="text-lg font-extrabold">{t("Coût du trajet")}</h3>
+    <section className="rounded-lg bg-white" aria-label={t("Coût du trajet")}>
+      <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-start text-lg font-extrabold">
+        <span>
+          {t("Le coût de votre trajet")}
+          <span className="block text-base font-normal text-gris">{t("Le carburant et les péages, aller-retour, partagés entre passagers.")}</span>
+        </span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={`size-6 shrink-0 text-route ${ouvert ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m5 9 7 7 7-7" />
+        </svg>
+      </button>
+      <div hidden={!ouvert} className="px-4 pb-4">
       <p className="mt-1 text-3xl leading-tight font-extrabold tabular-nums">{montant}</p>
       <p className="text-gris">
         {electrique ? t("{n} kWh de recharge", { n: enDecimal(litres) }) : t(auGallon() ? "{litres} gal de carburant" : "{litres} L de carburant", { litres: enDecimal(deLitres(litres)) })}
@@ -104,6 +115,7 @@ export default function CoutTrajet({ km, prix, devise, de, vers, poidsLourd = fa
       >
         {t("Partager ce coût")}
       </button>
+      </div>
     </section>
   );
 }

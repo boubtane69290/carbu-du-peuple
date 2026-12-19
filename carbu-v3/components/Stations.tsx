@@ -14,7 +14,7 @@ const MODES = [
 export default function Stations({ noterPlein }: { noterPlein: (b: Brouillon) => void }) {
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("autour");
   useEffect(() => {
-    if (location.hash === "#trajet") setMode("trajet");
+    if (location.hash === "#trajet" || location.hash === "#cout") setMode("trajet");
   }, []);
   return (
     <>

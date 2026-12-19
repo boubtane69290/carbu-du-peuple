@@ -5,7 +5,7 @@ import config from "@/data/config.json";
 import { t } from "@/lib/langue";
 import { exporterDonnees, importerDonnees } from "@/lib/stockage";
 
-/** Copie des données du téléphone dans un fichier, pour changer d'appareil sans compte. */
+/** Copie des données du téléphone dans un fichier, pour changer d'appareil sans créer de compte. */
 export default function Sauvegarde() {
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
 

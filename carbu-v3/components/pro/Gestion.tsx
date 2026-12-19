@@ -136,6 +136,7 @@ function FicheVehicule({ v: existant, modele, t, faire, fermer }: PropsPro & { v
   const [nom, setNom] = useState(v?.nom ?? "");
   const [type, setType] = useState(v?.type ?? "utilitaire");
   const [carburant, setCarburant] = useState(v?.carburant ?? T("Gazole"));
+  const [carburant2, setCarburant2] = useState(v?.carburant2 ?? "");
   const [reservoir, setReservoir] = useState(virgule(v?.reservoir));
   const [hauteur, setHauteur] = useState(virgule(v?.hauteur));
   const [taux, setTaux] = useState(String(v?.tva ?? 100));
@@ -147,6 +148,7 @@ function FicheVehicule({ v: existant, modele, t, faire, fermer }: PropsPro & { v
       {
         p_structure: t.structure.id, p_id: existant?.id ?? null, p_plaque: plaque, p_nom: nom, p_type: type, p_carburant: carburant,
         p_reservoir: nombre(reservoir), p_hauteur: nombre(hauteur), p_tva: nombre(taux), p_km: entier(km), p_actif: actif, p_etat: etat,
+        p_carburant2: carburant === "Électrique" || carburant2 === carburant ? null : carburant2 || null,
       },
       actif ? T("Véhicule enregistré.") : T("Véhicule retiré."),
     );
@@ -173,14 +175,20 @@ function FicheVehicule({ v: existant, modele, t, faire, fermer }: PropsPro & { v
           }}
         />
         <Choix nom={T("Carburant")} valeur={carburant} changer={setCarburant} options={CARBURANTS_PRO.map((c) => [c, S(c)])} />
+        {carburant === "Électrique" ? (
+          <p className="text-sm text-gris">{T("Hybride rechargeable : choisissez d'abord l'essence ou le gazole, puis Électrique en deuxième.")}</p>
+        ) : (
+          <Choix nom={T("Deuxième énergie (hybride, GPL…)")} valeur={carburant2 === carburant ? "" : carburant2} changer={setCarburant2} vide={T("Aucune")} options={CARBURANTS_PRO.filter((c) => c !== carburant).map((c) => [c, S(c)])} />
+        )}
         <Texte
           nom={carburant === "Électrique" ? T("Batterie (kWh)") : T("Capacité totale des réservoirs (litres)")}
           aide={type === "poids_lourd" ? T("Additionnez les deux réservoirs, et celui du groupe frigo") : undefined}
+          placeholder={T("Facultatif")}
           inputMode="decimal"
           valeur={reservoir}
           changer={setReservoir}
         />
-        <Texte nom={T("Kilométrage actuel")} inputMode="numeric" valeur={km} changer={setKm} />
+        <Texte nom={T("Kilométrage actuel")} placeholder={T("Facultatif")} inputMode="numeric" valeur={km} changer={setKm} />
         <Texte nom={T("Hauteur en mètres (facultatif)")} inputMode="decimal" valeur={hauteur} changer={setHauteur} />
         <Texte nom={T("TVA récupérable sur le carburant (%)")} aide={T("En général 100 pour un utilitaire, 80 pour une voiture. À confirmer avec votre comptable.")} inputMode="numeric" valeur={taux} changer={setTaux} />
         <Choix nom={T("Photos à la prise et au retour")} valeur={etat} changer={setEtat} options={[["non", T("Non")], ["proposees", T("Proposées au conducteur")], ["obligatoires", T("Obligatoires (5 photos)")]]} />
@@ -349,7 +357,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
                   <div>
                     <h3 className="text-lg font-semibold">{nomVehicule(v)}</h3>
                     <p className="text-gris">
-                      {TYPES[v.type]}, {S(v.carburant)}, {v.reservoir.toLocaleString(locale())} {v.carburant === "Électrique" ? T("kWh") : "L"}, {enKmPro(v.km)}
+                      {TYPES[v.type]}, {[v.carburant, v.carburant2].filter(Boolean).map((x) => S(x)).join(" + ")}, {v.reservoir && `${v.reservoir.toLocaleString(locale())} ${v.carburant === "Électrique" ? T("kWh") : "L"}, `}{enKmPro(v.km)}
                     </p>
                   </div>
                   <Location v={v} />
