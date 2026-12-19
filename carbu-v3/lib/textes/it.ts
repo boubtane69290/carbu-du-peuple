@@ -887,5 +887,10 @@ const textes: Record<string, string> = {
   "Voiture hors service": "Auto fuori servizio",
   "Vous connaissez votre vraie consommation ? Écrivez-la ici.": "Conosce il suo consumo reale? Lo scriva qui.",
   "Partager la moins chère": "Condividi la più economica",
+  "Vous êtes :": "Sei:",
+  "Particulier": "Privato",
+  "Professionnel": "Professionista",
+  "Ouvrir l'Espace Pro": "Apri lo Spazio Pro",
+  "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "I tuoi veicoli, la tua squadra, gli scontrini e la manutenzione.",
 };
 export default textes;

@@ -887,5 +887,10 @@ const textes: Record<string, string> = {
   "Voiture hors service": "Mașină scoasă din uz",
   "Vous connaissez votre vraie consommation ? Écrivez-la ici.": "Știți consumul real? Scrieți-l aici.",
   "Partager la moins chère": "Trimite cea mai ieftină",
+  "Vous êtes :": "Sunteți:",
+  "Particulier": "Persoană fizică",
+  "Professionnel": "Profesionist",
+  "Ouvrir l'Espace Pro": "Deschide Spațiul Pro",
+  "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "Vehiculele, echipa, bonurile și reviziile dvs.",
 };
 export default textes;

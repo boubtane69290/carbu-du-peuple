@@ -887,5 +887,10 @@ const textes: Record<string, string> = {
   "Voiture hors service": "Auto nije u upotrebi",
   "Vous connaissez votre vraie consommation ? Écrivez-la ici.": "Znate svoju stvarnu potrošnju? Upišite je ovdje.",
   "Partager la moins chère": "Podijeli najjeftiniju",
+  "Vous êtes :": "Vi ste:",
+  "Particulier": "Privatni vozač",
+  "Professionnel": "Poslovni korisnik",
+  "Ouvrir l'Espace Pro": "Otvorite Espace Pro",
+  "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "Vaša vozila, tim, računi i servisi.",
 };
 export default textes;

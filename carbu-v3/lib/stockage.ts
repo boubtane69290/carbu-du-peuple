@@ -100,7 +100,7 @@ const EMPORTABLES: Record<string, (v: unknown) => boolean> = {
   fiche: (v) => typeof v === "object" && v !== null && Object.values(v).every((x) => typeof x === "string"),
   forfait: (v) => v === null || objet(v, { debut: "string", mois: "number", depart: "number", inclus: "number" }),
   budget: (v) => typeof v === "number", carburant: (v) => typeof v === "string", rayon: (v) => typeof v === "number",
-  langue: (v) => typeof v === "string", pays: (v) => typeof v === "string", "poids-lourd": (v) => typeof v === "boolean", calcul: (v) => typeof v === "boolean", electrique: (v) => typeof v === "boolean",
+  langue: (v) => typeof v === "string", pays: (v) => typeof v === "string", "poids-lourd": (v) => typeof v === "boolean", calcul: (v) => typeof v === "boolean", profil: (v) => v === "pro" || v === "particulier", electrique: (v) => typeof v === "boolean",
 };
 
 export function exporterDonnees(): string {

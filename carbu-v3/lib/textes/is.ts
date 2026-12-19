@@ -887,5 +887,10 @@ const textes: Record<string, string> = {
   "Voiture hors service": "Bíllinn er bilaður",
   "Vous connaissez votre vraie consommation ? Écrivez-la ici.": "Veistu raunverulega eyðslu? Skráðu hana hér.",
   "Partager la moins chère": "Deila þeirri ódýrustu",
+  "Vous êtes :": "Þú ert:",
+  "Particulier": "Einstaklingur",
+  "Professionnel": "Fyrirtæki",
+  "Ouvrir l'Espace Pro": "Opna Espace Pro",
+  "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "Ökutækin þín, teymið, kvittanirnar og viðhaldið.",
 };
 export default textes;

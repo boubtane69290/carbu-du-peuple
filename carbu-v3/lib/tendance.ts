@@ -1,6 +1,7 @@
 // Prix moyen du jour ou de la semaine, et indice de hausse ou de baisse. Serveur uniquement.
 // Moyennes hebdomadaires : Weekly Oil Bulletin, Commission européenne, compilé par fuel-prices.eu (CC BY 4.0).
 // États-Unis et prix de gros : U.S. Energy Information Administration, par FRED.
+import config from "@/data/config.json";
 import { lireCsv } from "@/lib/enseignes";
 import { moyenneLocale, parserLieux } from "@/lib/etats-unis";
 import { allemagneActive, getEspagne, getItalie, getMexique, getQuebec } from "@/lib/etranger";
@@ -31,7 +32,7 @@ function garder<T>(cle: string, ms: number, f: () => Promise<T>): Promise<T> {
 }
 
 async function texte(url: string): Promise<string> {
-  const rep = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+  const rep = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10_000), headers: { Accept: "*/*", "User-Agent": `FULLX/11 (${config.site}; ${config.email})` } });
   if (!rep.ok) throw new Error(`HTTP ${rep.status} ${new URL(url).host}`);
   return rep.text();
 }

@@ -8,6 +8,7 @@ import PrixDuJour, { useTendance } from "@/components/PrixDuJour";
 import config from "@/data/config.json";
 import { langueCourante, t, useLangue } from "@/lib/langue";
 import { usePays } from "@/lib/ou";
+import { useStocke } from "@/lib/stockage";
 import { signalementsActifs } from "@/lib/signalements";
 import Urgence from "@/components/Urgence";
 import Installer from "@/components/Installer";
@@ -223,11 +224,17 @@ const BOUTONS = [
   { vers: "/particulier#trajet", nom: "Préparer un trajet", texte: "Où s'arrêter, et combien ça coûte.", trace: ICONES.route },
   { vers: "/particulier#auto", nom: "Ma voiture", texte: "Entretien, rappels, place de parking.", trace: ICONES.cout },
 ];
+const BOUTONS_PRO = [
+  { vers: "/pro", nom: "Ouvrir l'Espace Pro", texte: "Vos véhicules, votre équipe, vos tickets et vos entretiens.", trace: ICONES.camion },
+  ...BOUTONS.slice(0, 2),
+];
+const PROFILS = [["particulier", "Particulier"], ["pro", "Professionnel"]] as const;
 
 export default function Accueil() {
   const [langue, setLangue] = useLangue();
   const [pays, setPays] = usePays();
   const [ouvert, setOuvert] = useState(false);
+  const [profil, setProfil] = useStocke<string>("profil", "particulier");
 
   return (
     <main className="mx-auto min-h-dvh max-w-xl">
@@ -242,8 +249,20 @@ export default function Accueil() {
         </div>
         <p className="mt-3 text-xl leading-snug">{t("Le carburant le moins cher autour de vous")}</p>
 
-        <nav aria-label={t("Choisir un mode")} className="mt-5 space-y-3">
-          {BOUTONS.map((b, i) => (
+        <fieldset className="mt-5">
+          <legend className="text-lg font-semibold">{t("Vous êtes :")}</legend>
+          <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl border border-white/70 p-1">
+            {PROFILS.map(([cle, nom]) => (
+              <button key={cle} type="button" aria-pressed={(profil === "pro") === (cle === "pro")} onClick={() => setProfil(cle)}
+                className={`min-h-14 rounded-lg px-2 py-1 text-lg leading-tight font-extrabold wrap-anywhere ${(profil === "pro") === (cle === "pro") ? "bg-white text-asphalte" : "text-white"}`}>
+                {t(nom)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <nav aria-label={t("Choisir un mode")} className="mt-4 space-y-3">
+          {(profil === "pro" ? BOUTONS_PRO : BOUTONS).map((b, i) => (
             <Link key={b.vers} href={b.vers} className={`flex items-center gap-4 rounded-xl px-4 py-5 text-asphalte active:brightness-95 ${i === 0 ? "bg-signal" : "bg-white"}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true" className="size-11 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d={b.trace} />

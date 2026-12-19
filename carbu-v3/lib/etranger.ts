@@ -3,6 +3,7 @@
 // Italie : MIMIT, Osservaprezzi Carburanti, IODL 2.0.
 // Autriche : E-Control, Spritpreisrechner.
 // Allemagne : MTS-K via Tankerkönig, CC BY 4.0 (clé gratuite dans TANKERKOENIG_CLE).
+import { lireChaineIncomplete } from "@/lib/certificat";
 import { horairesEspagne } from "@/lib/horaires";
 import { distanceKm, type Flux, parisVersIso, type Position } from "@/lib/stations";
 import type { Carburant, Station, StationResultat } from "@/lib/types";
@@ -322,7 +323,12 @@ export async function autourRoumanie(c: Position, rayonKm: number, carburant: Ca
   const lus = await Promise.allSettled(points.map((p) =>
     parPosition(`RO${type}${p.lat.toFixed(2)},${p.lng.toFixed(2)}`, async () => {
       const q = new URLSearchParams({ lat: p.lat.toFixed(5), lon: p.lng.toFixed(5), buffer: "5000", CSVGasCatalogProductIds: String(type), OrderBy: "dist" });
-      return parserRoumanie(await (await lire(`${ROUMANIE}?${q}`, 10_000)).text());
+      const url = `${ROUMANIE}?${q}`;
+      // Le site roumain n'envoie pas son certificat intermédiaire : la lecture simple échoue, la seconde le retrouve.
+      return parserRoumanie(await lire(url, 10_000).then((r) => r.text()).catch((e) => {
+        if (/^HTTP /.test(e?.message ?? "")) throw e;
+        return lireChaineIncomplete(url, 10_000);
+      }));
     })));
   if (lus[0].status === "rejected") throw lus[0].reason;
   const uniques = new Map(lus.flatMap((l) => (l.status === "fulfilled" ? l.value.map((s) => [s.id, s] as const) : [])));
