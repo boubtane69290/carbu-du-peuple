@@ -1,12 +1,12 @@
-# FULLX, version 9
+# FULLX, version 11
 
 Application web (Next.js, Tailwind CSS) : le carburant le moins cher, les bornes électriques et un Espace Pro pour les flottes.
 
 ## Mettre à jour le site
 GitHub accepte 100 fichiers à la fois. La version est donc livrée en deux dossiers.
 1. Ouvrez https://github.com/boubtane69290/carbu-du-peuple/upload/main
-2. Glissez le dossier `carbu-v3` qui est dans `ENVOI-1`, attendez la fin, puis **Commit changes**. Le site ne change pas encore.
-3. Ouvrez de nouveau la même adresse et faites pareil avec le dossier `carbu-v3` qui est dans `ENVOI-2`.
+2. Glissez le dossier `carbu-v3` qui est dans `ENVOI-9A`, attendez la fin, puis **Commit changes**. Le site ne change pas encore.
+3. Ouvrez de nouveau la même adresse et faites pareil avec le dossier `carbu-v3` qui est dans `ENVOI-9B`.
 4. Le site se met à jour tout seul en 2 minutes environ.
 
 ## Ouvrir l'Espace Pro et les signalements des conducteurs
@@ -40,6 +40,36 @@ La clé gratuite est limitée à un nombre de demandes par jour. Au-delà, l'app
 1. Demandez une clé gratuite, à votre nom, sur https://onboarding.tankerkoenig.de
 2. Dans Vercel, **Settings**, **Environment Variables** : nom `TANKERKOENIG_CLE`, valeur : la clé reçue. Ne la montrez à personne.
 3. **Deployments**, **Redeploy**.
+
+## Activer les bornes et l'E85 aux États-Unis
+1. Demandez une clé gratuite, à votre nom, sur https://developer.nlr.gov/signup/ (l'ancien NREL). Elle arrive par e-mail : 40 caractères.
+2. Dans Vercel, **Settings**, **Environment Variables** : nom `NREL_CLE`, valeur : la clé reçue. Ne la montrez à personne.
+3. **Deployments**, **Redeploy**.
+
+Sans cette clé, les bornes viennent de TomTom ou d'OpenStreetMap. Limite : 1 000 demandes par heure. Code : `lib/bornes-us.ts`.
+Les prix moyens américains (EIA) marchent sans clé : `lib/etats-unis.ts`.
+
+## Activer la clé du Royaume-Uni (facultatif)
+Sans clé, les prix anglais viennent du fichier public. Le service anglais refuse souvent les serveurs étrangers : dans ce cas, la copie horaire `matthewgall/fuelfinder-archive` (même licence) prend le relais. Si elle a plus de 3 jours, les prix ne sont pas affichés. La clé donne des prix à jour en 30 minutes.
+1. Créez un compte gratuit sur https://www.developer.fuel-finder.service.gov.uk (GOV.UK One Login).
+2. Dans Vercel, **Settings**, **Environment Variables** : `FUEL_FINDER_ID` et `FUEL_FINDER_SECRET`. Ne les montrez à personne.
+3. **Deployments**, **Redeploy**.
+
+## Nouveautés de la version 11
+- **Monnaies dans l'Espace Pro :** l'entreprise choisit sa monnaie en créant son espace, puis son taux de TVA dans Gestion, « Réglages de l'entreprise ». Dès qu'un montant est enregistré, la monnaie ne change plus. Code : `lib/monnaie-pro.ts`.
+- **Véhicule hors service :** dans « Ma voiture » (message prêt pour la famille) et dans l'Espace Pro, où toute l'équipe peut le signaler. Le véhicule revient en service quand le problème est réglé.
+- **Consommation notée à la main :** dans « Ma voiture », et pour chaque véhicule de l'Espace Pro (Gestion, « Dépôt, note, location »).
+- **Stations en double :** deux stations de la même marque à moins de 120 m sont réunies quand elles viennent de la carte mondiale.
+- **Plus aucune publicité** dans les listes de stations et de bornes.
+- **Adresse complète :** dans la recherche, le trajet et les dépôts. En France, géocodage de l'IGN ; ailleurs, TomTom ou OpenStreetMap.
+- **Partager la moins chère :** un bouton au-dessus des résultats.
+- **Croate, slovène et islandais ajoutés.** Chrome et Edge ne connaissent pas les dates islandaises : `lib/islandais.ts` les écrit.
+- **Après la mise en ligne, exécutez une fois `supabase/base-de-donnees.sql`** dans l'éditeur SQL de Supabase. Les données existantes sont gardées.
+- **Particuliers :** calculs et fiche dans « Ma voiture », filtre 24h/24, bornes gratuites, trajet sans autoroute, hausse ou baisse des favoris, CO₂ et fichier Excel dans le carnet, écran sombre, grand texte, écran simple (`/rapide`).
+- **Pros :** résumé du jour, règles à la prise, statut et coût de chaque véhicule, absences (dates seulement), garages et demandes de devis, sinistres, avances de frais, correction de ticket avec trace, budget, TVA par carburant.
+- **Espace Pro en 14 langues :** textes dans `lib/textes/pro/`. La langue suit celle du téléphone et se change en haut de l'écran.
+- **Version 10 :** chantiers, réservations, états des lieux, papiers, échéances, frais, historique, contrôle anti-vol.
+- Taux de change : Banque centrale européenne, lus par `/api/change`. Route sans autoroute : `/api/sans-autoroute`.
 
 ## Nouveautés de la version 9
 - **Accueil :** trois grands boutons. Le reste est dans « Toutes les options ».
@@ -75,21 +105,24 @@ Avant la première publicité, commission ou facture, prenez l'offre payante de 
 - **Carte :** fonds de l'IGN en France, d'OpenStreetMap ailleurs. Sans clé. Si l'application a beaucoup de visiteurs à l'étranger, il faudra un fournisseur de cartes.
 - **Alerte prix :** elle porte sur les stations favorites. Elle s'affiche à l'ouverture. Application fermée, elle ne marche que sur Android avec Chrome, une fois FULLX installée, et c'est Chrome qui choisit quand vérifier.
 - **Prix sur 30 jours et services des stations :** France seulement.
+- **Espace Pro, version 10 :** échéances, papiers, frais, validités, consommation réelle, chantiers, journal, photos d'état des lieux, planning et matériel. **À faire une fois après la mise en ligne :** exécutez de nouveau `supabase/base-de-donnees.sql` dans Supabase.
+- **Place dans la base :** chaque structure a 120 Mo pour ses photos et ses papiers (`verifier_place` dans le fichier SQL). La base gratuite fait 500 Mo en tout.
 - **Photo des tickets :** Espace Pro. Si la base est déjà installée, exécutez de nouveau `supabase/base-de-donnees.sql` dans Supabase. Rien n'est effacé.
 
 ## Langues et pays
-- Textes : `lib/textes/`. À gauche le français, à droite la traduction.
-- Prix de chaque station : France, Espagne, Italie, Autriche, Allemagne (avec la clé), Québec, Mexique.
-- Prix moyen de la semaine : les autres pays de l'Union européenne, la Suisse, le Royaume-Uni, la Norvège, les États-Unis.
+- 14 langues : français, espagnol, allemand, anglais, italien, portugais, néerlandais, polonais, roumain, croate, slovène, islandais, turc, arabe. Textes : `lib/textes/`. À gauche le français, à droite la traduction.
+- Prix de chaque station : France, Espagne, Italie, Autriche, Allemagne (avec la clé), Québec, Mexique, Royaume-Uni, Portugal, Roumanie, Croatie, Slovénie, Islande, Australie-Occidentale.
+- Prix moyen de la semaine : les autres pays de l'Union européenne, la Suisse, la Norvège, les États-Unis.
+- Prix fixé par l'État : Algérie, Tunisie, Côte d'Ivoire, Sénégal, Cameroun, Bénin, Togo, Égypte. Ces prix sont écrits à la main dans `data/prix-officiels.json` : vérifiez-les chaque mois. Sans vérification pendant 4 mois, ils disparaissent.
 - Autres pays : stations et bornes proches, sans prix. L'application le dit clairement.
-- Pays : `lib/pays.ts` et `lib/etranger.ts`. Monde : `lib/monde.ts`. Tendance : `lib/tendance.ts`.
+- Pays : `lib/pays.ts`, `lib/etranger.ts`, `lib/royaume-uni.ts` et `lib/ouverts.ts`. Monde : `lib/monde.ts`. Tendance : `lib/tendance.ts`.
 
 ## Ce que vous pouvez modifier
 Sur GitHub, ouvrez le fichier, cliquez sur le crayon, modifiez entre les guillemets, puis **Commit changes**. Le site se met à jour tout seul.
 
 - `data/config.json` : nom de l'application, votre nom (`editeur`), votre adresse `email`.
   Si vous changez le nom, changez-le aussi dans `public/manifest.json`.
-- `data/annonces.json` : les publicités.
+- `data/annonces.json` : les publicités. Elles sont toutes coupées. Avant d'en remettre une, corrigez la partie « Publicités » de `app/confidentialite/page.tsx`.
   - `actif` : `true` pour afficher, `false` pour cacher.
   - `titre`, `texte`, `lien` : ce que voit l'utilisateur et la page ouverte (commencez par `https://`).
   - `image` : image carrée à déposer dans `public/annonces/`, par exemple `/annonces/garage.jpg`.
