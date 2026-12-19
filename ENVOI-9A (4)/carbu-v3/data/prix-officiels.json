@@ -1,0 +1,11 @@
+{
+  "LISEZ-MOI": "Pays où l'État fixe le prix du carburant, en monnaie locale par litre. Quand un prix change : modifiez gazole, essence, depuis et verifie, puis Commit changes. Un prix vérifié il y a plus de 4 mois n'est plus affiché.",
+  "DZ": { "essence": 47, "gazole": 31, "depuis": "2026-01-01", "verifie": "2026-12-17" },
+  "TN": { "essence": 2.525, "gazole": 2.205, "depuis": "2022-11-24", "verifie": "2026-12-17" },
+  "CI": { "essence": 905, "gazole": 725, "depuis": "2026-12-01", "verifie": "2026-12-17" },
+  "SN": { "essence": 990, "gazole": 755, "depuis": "2026-08-15", "verifie": "2026-12-17" },
+  "CM": { "essence": 840, "gazole": 828, "depuis": "2024-02-03", "verifie": "2026-12-17" },
+  "BJ": { "essence": 725, "gazole": 750, "depuis": "2026-05-01", "verifie": "2026-12-17" },
+  "TG": { "essence": 817, "gazole": 766, "depuis": "2026-09-11", "verifie": "2026-12-17" },
+  "EG": { "essence": 24.5, "gazole": 22.5, "depuis": "2026-12-10", "verifie": "2026-12-17" }
+}
