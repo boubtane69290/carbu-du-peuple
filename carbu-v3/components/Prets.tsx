@@ -1,5 +1,6 @@
 "use client";
 
+import Tiroir from "@/components/Tiroir";
 import { type FormEvent, useState } from "react";
 import { locale, t } from "@/lib/langue";
 import { usePays } from "@/lib/ou";
@@ -93,8 +94,7 @@ export default function Prets() {
   );
 
   return (
-    <section>
-      <h2 className="text-xl font-extrabold">{t("J'ai prêté ma voiture")}</h2>
+    <Tiroir titre={t("J'ai prêté ma voiture")} sous={tries.filter((p) => p.debut <= ici && (!p.fin || p.fin > ici)).map((p) => p.nom).join(", ")}>
       <p className="mt-1">{t("Notez à qui et à quelles dates. Si une amende arrive, vous savez qui conduisait.")}</p>
       {tries.length > 0 && (
         <ul className="mt-3 space-y-2">
@@ -144,6 +144,6 @@ export default function Prets() {
           )}
         </div>
       )}
-    </section>
+    </Tiroir>
   );
 }

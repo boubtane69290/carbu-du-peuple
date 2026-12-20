@@ -1,7 +1,10 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import { BoutonPlus } from "@/components/Tiroir";
 import { useState } from "react";
 import Garages, { Passees } from "@/components/pro/Garages";
+import { Envoyer, Fichier } from "@/components/pro/Messages";
 import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nomVehicule, SousOnglets, Texte } from "@/components/pro/ui";
 import { delai, niveauEntretien, texteDate } from "@/lib/echeances";
 import { argent, avecSigne, lireArgent } from "@/lib/monnaie-pro";
@@ -69,6 +72,7 @@ function Echeance({ e, v, t, faire }: { e: Entretien; v: Vehicule | undefined; t
           }}
         >{T("C'est fait")}</Bouton>
       )}
+      {!fait && <Partager texte={() => [S(e.libelle), v && nomVehicule(v), [e.km !== null && T("À {a}", { a: enKmPro(e.km) }), e.le && T("avant le {a}", { a: texteDate(e.le) })].filter(Boolean).join(` ${T("ou")} `)]} />}
     </article>
   );
 }
@@ -78,7 +82,7 @@ function Consommations({ t }: PropsPro) {
   const parId = new Map(t.vehicules.map((v) => [v.id, v]));
   const liste = [...t.consos].sort((a, b) => Number(b.alerte) - Number(a.alerte));
   return (
-    <Bloc titre={T("Consommation réelle")}>
+    <Bloc titre={T("Consommation réelle")} range nombre={liste.length}>
       {liste.length === 0 && <p>{T("Elle s'affiche dès qu'un véhicule a deux pleins notés avec le kilométrage.")}</p>}
       {liste.length > 0 && (
         <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
@@ -110,6 +114,7 @@ function Consommations({ t }: PropsPro) {
 export default function Suivi(p: PropsPro) {
   const { t, droit, faire } = p;
   const entretien = droit("entretien");
+  const [ajout, setAjout] = useState(false);
   const [a, setA] = useState("");
   const [texte, setTexte] = useState("");
   const [vehicule, setVehicule] = useState("");
@@ -124,59 +129,60 @@ export default function Suivi(p: PropsPro) {
 
   const parId = new Map(t.vehicules.map((v) => [v.id, v]));
   const problemes = t.messages.filter((m) => m.type === "probleme" && !m.regle);
-  const envoyes = t.messages.filter((m) => m.type === "consigne" && !m.pour_moi).slice(0, 10);
   const entretiens = t.entretiens
     .map((e) => ({ e, v: parId.get(e.vehicule), u: niveauEntretien(e, parId.get(e.vehicule)) }))
     .sort((x, y) => x.u - y.u || (x.e.le ?? "9").localeCompare(y.e.le ?? "9"));
   const choixVehicules = t.vehicules.map((v): [string, string] => [v.id, nomVehicule(v)]);
 
   const echeances = (
-        <Bloc titre={T("À renouveler et à entretenir")}>
+        <Bloc titre={T("À renouveler et à entretenir")} range nombre={entretiens.length} ouvert={entretiens.some((x) => x.u < 2)}>
           {aVenir(90) > 0 && <p>{T("À prévoir : {a} sous 30 jours, {b} sous 90 jours.", { a: argent(aVenir(30)), b: argent(aVenir(90)) })}</p>}
           {entretiens.length === 0 && <p>{T("Rien de prévu pour le moment.")}</p>}
           {entretiens.map(({ e, v }) => (
             <Echeance key={e.id} e={e} v={v} t={t} faire={faire} />
           ))}
-          <div className={carte}>
-            <h3 className="text-lg font-semibold">{T("Ajouter un rappel")}</h3>
-            <Formulaire
-              bouton={T("Ajouter le rappel")}
-              envoyer={async () => {
-                if (!vehicule) return T("Choisissez le véhicule.");
-                if (km.trim() && entier(km) === null) return T("Le kilométrage doit être un nombre.");
-                if (await faire("entretien", { p_vehicule: vehicule, p_libelle: type === "entretien" || (type === "visite" && libelle.trim()) ? libelle : ECHEANCES_FR[type], p_km: entier(km), p_le: le || null, p_type: type, p_mois: mois ? Number(mois) : null, p_cout: cout.trim() ? lireArgent(cout) : null }, T("Rappel ajouté."))) {
-                  setCout("");
-                  setLibelle("");
-                  setKm("");
-                  setLe("");
-                }
-              }}
-            >
-              <Choix nom={T("Véhicule")} valeur={vehicule} changer={setVehicule} vide={T("Choisir")} options={choixVehicules} />
-              <Choix nom={T("Type d'échéance")} valeur={type} changer={setType} options={Object.entries(ECHEANCES)} />
-              {(type === "entretien" || type === "visite") && <Texte nom={type === "visite" ? T("Quelle visite ?") : T("Entretien")} list="entretiens" placeholder={type === "visite" ? T("Visite du hayon") : T("Vidange")} maxLength={120} valeur={libelle} changer={setLibelle} />}
-              <datalist id="entretiens">
-                {SUGGESTIONS.map((x) => T(x)).map((s) => (
-                  <option key={s} value={s} />
-                ))}
-              </datalist>
-              <Texte nom={T("Avant quelle date ?")} type="date" valeur={le} changer={setLe} />
-              <Choix nom={T("Se répète")} valeur={mois} changer={setMois} vide={T("Non")} options={[["6", T("Tous les 6 mois")], ["12", T("Tous les ans")], ["24", T("Tous les 2 ans")], ["48", T("Tous les 4 ans")]]} />
-              <Texte nom={avecSigne(T("Coût prévu (€)"))} inputMode="decimal" placeholder={T("Facultatif")} valeur={cout} changer={setCout} />
-              <Texte nom={T("À quel kilométrage ?")} inputMode="numeric" placeholder={T("Facultatif")} valeur={km} changer={setKm} />
-            </Formulaire>
+          <BoutonPlus nom={T("Ajouter un rappel")} ouvert={ajout} basculer={() => setAjout(!ajout)} style="w-full justify-between text-route" />
+          <div hidden={!ajout}>
+            <div className={carte}>
+              <Formulaire
+                bouton={T("Ajouter le rappel")}
+                envoyer={async () => {
+                  if (!vehicule) return T("Choisissez le véhicule.");
+                  if (km.trim() && entier(km) === null) return T("Le kilométrage doit être un nombre.");
+                  if (await faire("entretien", { p_vehicule: vehicule, p_libelle: type === "entretien" || (type === "visite" && libelle.trim()) ? libelle : ECHEANCES_FR[type], p_km: entier(km), p_le: le || null, p_type: type, p_mois: mois ? Number(mois) : null, p_cout: cout.trim() ? lireArgent(cout) : null }, T("Rappel ajouté."))) {
+                    setCout("");
+                    setLibelle("");
+                    setKm("");
+                    setLe("");
+                  }
+                }}
+              >
+                <Choix nom={T("Véhicule")} valeur={vehicule} changer={setVehicule} vide={T("Choisir")} options={choixVehicules} />
+                <Choix nom={T("Type d'échéance")} valeur={type} changer={setType} options={Object.entries(ECHEANCES)} />
+                {(type === "entretien" || type === "visite") && <Texte nom={type === "visite" ? T("Quelle visite ?") : T("Entretien")} list="entretiens" placeholder={type === "visite" ? T("Visite du hayon") : T("Vidange")} maxLength={120} valeur={libelle} changer={setLibelle} />}
+                <datalist id="entretiens">
+                  {SUGGESTIONS.map((x) => T(x)).map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
+                <Texte nom={T("Avant quelle date ?")} type="date" valeur={le} changer={setLe} />
+                <Choix nom={T("Se répète")} valeur={mois} changer={setMois} vide={T("Non")} options={[["6", T("Tous les 6 mois")], ["12", T("Tous les ans")], ["24", T("Tous les 2 ans")], ["48", T("Tous les 4 ans")]]} />
+                <Texte nom={avecSigne(T("Coût prévu (€)"))} inputMode="decimal" placeholder={T("Facultatif")} valeur={cout} changer={setCout} />
+                <Texte nom={T("À quel kilométrage ?")} inputMode="numeric" placeholder={T("Facultatif")} valeur={km} changer={setKm} />
+              </Formulaire>
+            </div>
           </div>
         </Bloc>
   );
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-2.5">
       {entretien && <SousOnglets nom={T("Suivi")} valeur={vue} changer={setVue} choix={[["faire", T("À faire")], ["garages", T("Garages et sinistres")], ["passe", T("Déjà fait")]]} />}
       {vue === "garages" && <Garages {...p} />}
       {vue === "passe" && <Passees {...p} />}
       {vue === "faire" && (
       <>
-      <Bloc titre={T("Problèmes signalés")}>
+      <Bloc titre={T("Problèmes signalés")} range nombre={problemes.length} ouvert={problemes.length > 0}>
         {problemes.length === 0 && <p>{T("Aucun problème en cours.")}</p>}
         {problemes.map((m) => (
           <article key={m.id} className={`${carte} border-s-8 border-s-perte`}>
@@ -185,6 +191,8 @@ export default function Suivi(p: PropsPro) {
             <p className="text-sm text-gris">
               {[S(m.categorie), m.plaque, m.de, dateHeure(m.quand)].filter(Boolean).join(", ")}
             </p>
+            <Fichier m={m} />
+            <Partager texte={() => [m.plaque, S(m.categorie), m.texte, dateHeure(m.quand)]} />
             {entretien && (
               <Bouton style="clair" onClick={() => faire("probleme_regle", { p_message: m.id }, T("Problème réglé."))}>{T("C'est réglé")}</Bouton>
             )}
@@ -192,36 +200,10 @@ export default function Suivi(p: PropsPro) {
         ))}
       </Bloc>
 
+      <Envoyer {...p} />
+
       {entretien && echeances}
       <Consommations {...p} />
-
-      <Bloc titre={T("Envoyer une consigne")}>
-        <div className={carte}>
-          <Formulaire
-            bouton={T("Envoyer")}
-            envoyer={async () => {
-              if (!a) return T("Choisissez à qui envoyer le message.");
-              if (!texte.trim()) return T("Écrivez un message.");
-              if (await faire("message", { p_structure: t.structure.id, p_type: "consigne", p_a: a, p_vehicule: null, p_texte: texte }, T("Message envoyé."))) setTexte("");
-            }}
-          >
-            <Choix nom={T("À")} valeur={a} changer={setA} vide={T("Choisir")} options={t.membres.filter((m) => m.id !== t.moi.id && m.inscrit).map((m) => [m.id, m.nom])} />
-            <Texte nom={T("Message")} maxLength={1000} valeur={texte} changer={setTexte} />
-          </Formulaire>
-        </div>
-        {envoyes.length > 0 && (
-          <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
-            {envoyes.map((m) => (
-              <li key={m.id} className="px-4 py-3">
-                <p>{m.texte}</p>
-                <p className="text-sm text-gris">
-                  {T("À")} {m.a}, {m.lu ? T("lu {a}", { a: dateHeure(m.lu) }) : T("pas encore lu")}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Bloc>
 
       </>
       )}

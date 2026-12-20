@@ -1,5 +1,8 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import { TYPES, type Vehicule } from "@/lib/pro";
+import Tiroir, { BoutonPlus } from "@/components/Tiroir";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 
@@ -107,12 +110,43 @@ export function Formulaire({ envoyer, bouton, children, annuler }: { envoyer: ()
   );
 }
 
-export function Bloc({ titre, children }: { titre: string; children: ReactNode }) {
+/** `range` : fermée au départ, on l'ouvre en touchant son nom. `nombre` : ce qu'elle contient, visible sans l'ouvrir. */
+export function Bloc({ titre, children, range = false, ouvert, nombre }: { titre: string; children: ReactNode; range?: boolean; ouvert?: boolean; nombre?: number }) {
+  if (range) return <Tiroir titre={titre} ouvert={ouvert} nombre={nombre}><div className="space-y-3">{children}</div></Tiroir>;
   return (
     <section className="space-y-3">
       <h2 className="text-xl font-extrabold">{titre}</h2>
       {children}
     </section>
+  );
+}
+
+/** Fiche d'un véhicule à envoyer : à un garage, à un chauffeur, à un assureur. La note interne reste ici : elle peut contenir un code. */
+export function PartagerVehicule({ v }: { v: Vehicule }) {
+  return (
+    <Partager
+      nom={T("Partager la fiche")}
+      texte={() => [
+        nomVehicule(v),
+        TYPES[v.type],
+        T("À mettre : {a}", { a: [v.carburant, v.carburant2].filter(Boolean).map((c) => S(c)).join(" + ") }),
+        `${T("Kilométrage")} : ${enKmPro(v.km)}`,
+        v.reservoir && `${v.carburant === "Électrique" ? T("Batterie (kWh)") : T("Capacité totale des réservoirs (litres)")} : ${v.reservoir.toLocaleString(locale())}`,
+        v.hauteur && `${T("Hauteur en mètres (facultatif)").replace(/\s*\(.*\)$/, "")} : ${v.hauteur.toLocaleString(locale())}`,
+        v.expire.length > 0 && T("Expiré : {a}", { a: v.expire.map((x) => S(x)).join(", ") }),
+      ]}
+    />
+  );
+}
+
+/** Les actions moins courantes d'une fiche, derrière « Plus d'options ». */
+export function Plus({ children }: { children: ReactNode }) {
+  const [vu, setVu] = useState(false);
+  return (
+    <div>
+      <BoutonPlus nom={T("Plus d'options")} ouvert={vu} basculer={() => setVu(!vu)} style="text-route" />
+      <div hidden={!vu} className="space-y-3 pt-1">{children}</div>
+    </div>
   );
 }
 

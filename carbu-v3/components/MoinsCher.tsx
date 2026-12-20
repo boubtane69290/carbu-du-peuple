@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Itineraire, NomStation } from "@/components/CarteStation";
+import { DatePrix, Itineraire, NomStation } from "@/components/CarteStation";
 import { type Energie, energiesDuPays, nomCarburant } from "@/components/ChoixCarburant";
 import { useTendance } from "@/components/PrixDuJour";
 import { type Vehicule, VOITURE } from "@/lib/economie";
@@ -33,7 +33,7 @@ export default function MoinsCher({ pays }: { pays: string }) {
   const s = typeof etat === "object" && "s" in etat ? etat.s : null;
 
   return (
-    <section aria-label={t("Le moins cher près de vous")} className="mt-4 rounded-xl bg-white p-4 text-asphalte">
+    <section aria-label={t("Le moins cher près de vous")} className="mt-5 rounded-xl bg-white p-4 text-asphalte">
       <div className="flex items-center justify-between gap-3">
         <h2 className="min-w-0 text-lg leading-tight font-extrabold">{t("Le moins cher près de vous")}</h2>
         <label className="min-w-0">
@@ -47,6 +47,7 @@ export default function MoinsCher({ pays }: { pays: string }) {
         {s && (
           <div className="mt-2">
             <p className="font-extrabold"><span dir="ltr" className="text-5xl leading-none tabular-nums">{prixLitre(s.prix)}</span> <span className="text-lg">{symbole(deviseDe(paysDeId(s.id)))}/L, {enKm(s.distanceKm)}</span></p>
+            <DatePrix maj={s.maj} />
             <div className="my-3"><NomStation station={s} /></div>
             <Itineraire lat={s.lat} lng={s.lng} />
           </div>

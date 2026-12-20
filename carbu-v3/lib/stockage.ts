@@ -14,6 +14,13 @@ function lireBrut(cle: string): string | null {
   }
 }
 
+/** Vrai si rien n'est enregistré sous ce nom. À l'ouverture, `useStocke` donne d'abord la valeur par défaut :
+ *  avant d'enregistrer une valeur devinée, il faut regarder ce qui est vraiment gardé. */
+export function jamaisChoisi(cle: string): boolean {
+  const brut = lireBrut(cle);
+  return brut === null || brut === '""';
+}
+
 function lire<T>(cle: string, defaut: T): T {
   const brut = lireBrut(cle);
   const connu = memoire.get(cle);

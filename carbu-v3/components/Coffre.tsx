@@ -1,5 +1,8 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import { partagerFichiers, telechargerFichier } from "@/lib/partage";
+import Tiroir from "@/components/Tiroir";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { estPdf, lirePapiers, lireSauvegarde, nomFichier, type Papier, POIDS_PDF, rangerPapiers, retirerPapier, sauverCoffre } from "@/lib/coffre";
 import { locale, t } from "@/lib/langue";
@@ -7,7 +10,7 @@ import { compresser } from "@/lib/photo";
 
 const TYPES = ["Carte grise", "Assurance", "Permis de conduire", "Contrôle technique", "Facture", "Photos de la voiture", "Autre"];
 const champ = "mt-1 h-12 w-full min-w-0 rounded-lg border border-gris/60 bg-white px-3 text-lg";
-const choix = "flex min-h-12 cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-center font-semibold focus-within:outline-3 focus-within:outline-signal";
+const choix = "flex min-h-12 cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-center font-semibold focus-within:outline-3 focus-within:outline-route";
 const titre = (p: Papier) => p.nom || (TYPES.includes(p.type) ? t(p.type) : p.type);
 const enDate = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
 
@@ -23,24 +26,13 @@ function Validite({ fin }: { fin: string }) {
   );
 }
 
-function telecharger(b: Blob, nom: string) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(b);
-  a.download = nom;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-}
-
-/** Le menu de partage du téléphone quand il accepte les fichiers, sinon un téléchargement. */
-async function envoyer(b: Blob, nom: string) {
-  const fichier = new File([b], nom, { type: b.type });
-  if (!navigator.canShare?.({ files: [fichier] })) return telecharger(b, nom);
-  try {
-    await navigator.share({ files: [fichier] });
-  } catch (e) {
-    if ((e as Error).name !== "AbortError") telecharger(b, nom);
-  }
-}
+const enFichiers = (l: Papier[]) =>
+  l.map((p, i) => {
+    const nom = nomFichier(p, titre(p));
+    // Deux factures du même nom ne doivent pas s'écraser.
+    const double = l.slice(0, i).filter((x) => nomFichier(x, titre(x)) === nom).length;
+    return new File([p.octets], double ? nom.replace(/(\.\w+)$/, `-${double + 1}$1`) : nom, { type: p.mime });
+  });
 
 function Montrer({ papier, fermer, supprimer }: { papier: Papier; fermer: () => void; supprimer: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -64,7 +56,7 @@ function Montrer({ papier, fermer, supprimer }: { papier: Papier; fermer: () => 
       {url && papier.mime === "application/pdf" && (
         <a href={url} target="_blank" rel="noreferrer" className="mt-4 flex min-h-12 items-center justify-center rounded-lg border-2 border-route px-3 font-semibold text-route">{t("Ouvrir le PDF")}</a>
       )}
-      <button type="button" onClick={() => envoyer(new Blob([papier.octets], { type: papier.mime }), nomFichier(papier, titre(papier)))} className="mt-3 min-h-12 w-full rounded-lg border-2 border-route px-3 font-semibold text-route">{t("Envoyer ou enregistrer")}</button>
+      <button type="button" onClick={() => partagerFichiers(enFichiers([papier]))} className="mt-3 min-h-12 w-full rounded-lg border-2 border-route px-3 font-semibold text-route">{t("Partager ce papier")}</button>
       <button type="button" onClick={() => ref.current?.close()} className="mt-3 h-12 w-full rounded-lg bg-route font-semibold text-white">{t("Fermer")}</button>
       <button type="button" onClick={() => confirm(t("Supprimer ce papier ? C'est définitif.")) && supprimer()} className="mt-1 min-h-11 w-full font-semibold text-perte underline underline-offset-4">{t("Supprimer ce papier")}</button>
     </dialog>
@@ -76,6 +68,7 @@ export default function Coffre() {
   const [papiers, setPapiers] = useState<Papier[]>([]);
   const [ouvert, setOuvert] = useState<Papier | null>(null);
   const [ajout, setAjout] = useState(false);
+  const [choisis, setChoisis] = useState<number[] | null>(null); // papiers cochés, pour en envoyer plusieurs
   const [type, setType] = useState(TYPES[0]);
   const [nom, setNom] = useState("");
   const [fin, setFin] = useState("");
@@ -132,14 +125,14 @@ export default function Coffre() {
   }
 
   return (
-    <section>
-      <h2 className="text-xl font-extrabold">{t("Coffre-fort : mes papiers")}</h2>
+    <Tiroir titre={t("Coffre-fort : mes papiers")}>
       <p className="mt-1">{t("Carte grise, assurance, factures : gardez-les en photo ou en PDF. Tout reste sur ce téléphone.")}</p>
       {papiers.length > 0 && (
         <ul className="mt-3 space-y-2">
           {papiers.map((p) => (
             <li key={p.id}>
-              <button type="button" onClick={() => setOuvert(p)} className="flex min-h-16 w-full items-center gap-3 rounded-lg border border-trait bg-white p-3 text-start active:bg-brume">
+              <button type="button" aria-pressed={choisis ? choisis.includes(p.id) : undefined} onClick={() => (choisis ? setChoisis(choisis.includes(p.id) ? choisis.filter((x) => x !== p.id) : [...choisis, p.id]) : setOuvert(p))} className="flex min-h-16 w-full items-center gap-3 rounded-lg border border-trait bg-white p-3 text-start active:bg-brume">
+                {choisis && <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded border-2 text-lg font-extrabold ${choisis.includes(p.id) ? "border-route bg-route text-white" : "border-gris/60"}`}>{choisis.includes(p.id) && "✓"}</span>}
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="size-8 shrink-0 text-route" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M6 2.5h8l5 5v14H6zM14 2.5v5h5M9 12.5h7M9 16.5h7" />
                 </svg>
@@ -153,7 +146,16 @@ export default function Coffre() {
           ))}
         </ul>
       )}
-      {!ajout && <button type="button" onClick={() => { setAjout(true); setMessage(null); }} className="mt-3 min-h-12 w-full rounded-lg border-2 border-route bg-white px-3 font-semibold text-route">{t("Ajouter un papier")}</button>}
+      {choisis ? (
+        <div className="mt-3 space-y-1">
+          <p>{t("Touchez les papiers à envoyer.")}</p>
+          {choisis.length > 0 && <Partager large nom={t("Partager ({n})", { n: choisis.length })} faire={() => partagerFichiers(enFichiers(papiers.filter((p) => choisis.includes(p.id)))).then(() => setChoisis(null))} />}
+          <button type="button" onClick={() => setChoisis(null)} className="min-h-11 w-full font-semibold text-route underline underline-offset-4">{t("Annuler")}</button>
+        </div>
+      ) : (
+        papiers.length > 1 && <div className="mt-2"><Partager nom={t("Partager plusieurs papiers")} faire={() => setChoisis([])} /></div>
+      )}
+      {!ajout && !choisis && <button type="button" onClick={() => { setAjout(true); setMessage(null); }} className="mt-3 min-h-12 w-full rounded-lg border-2 border-route bg-white px-3 font-semibold text-route">{t("Ajouter un papier")}</button>}
       {ajout && (
         <form onSubmit={enregistrer} noValidate className="mt-3 space-y-3 rounded-lg bg-white p-4">
           <label className="block">
@@ -191,7 +193,7 @@ export default function Coffre() {
           type="button"
           disabled={attente || papiers.length === 0}
           onClick={() => occupe(async () => {
-            telecharger(await sauverCoffre(papiers, titre), `fullx-papiers-${new Date().toLocaleDateString("sv-SE")}.zip`);
+            telechargerFichier(await sauverCoffre(papiers, titre), `fullx-papiers-${new Date().toLocaleDateString("sv-SE")}.zip`);
             setMessage({ texte: t("Fichier créé. Gardez-le dans un endroit sûr : il contient vos papiers."), erreur: false });
           }, plein())}
           className="min-h-12 rounded-lg border border-gris/60 bg-white px-2 py-2 font-semibold disabled:opacity-50"
@@ -214,6 +216,6 @@ export default function Coffre() {
         </label>
       </div>
       {ouvert && <Montrer key={ouvert.id} papier={ouvert} fermer={() => setOuvert(null)} supprimer={() => occupe(async () => { await retirerPapier(ouvert.id); setOuvert(null); await relire(); }, plein())} />}
-    </section>
+    </Tiroir>
   );
 }

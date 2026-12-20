@@ -1,5 +1,7 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import Tiroir from "@/components/Tiroir";
 import { type FormEvent, useEffect, useState } from "react";
 import { locale, t } from "@/lib/langue";
 import { lireReponse } from "@/lib/lieux";
@@ -50,8 +52,7 @@ export default function RappelsConstructeurs() {
   const airbag = r?.rappels.some((x) => x.airbag);
   const champ = "mt-1 h-12 w-full min-w-0 rounded-lg border border-gris/60 bg-white px-3 text-lg";
   return (
-    <section>
-      <h2 className="text-xl font-extrabold">{t("Votre voiture est-elle rappelée ?")}</h2>
+    <Tiroir titre={t("Votre voiture est-elle rappelée ?")}>
       <p className="mt-1">{t("Airbags Takata, freins, risque d'incendie : la réparation d'un rappel de sécurité est gratuite chez le constructeur.")}</p>
       <form onSubmit={chercher} className="mt-3 grid grid-cols-2 gap-3">
         <label>
@@ -109,6 +110,7 @@ export default function RappelsConstructeurs() {
                 <p className="text-[0.95rem]">{x.motif}</p>
                 {x.numeros && <p className="text-sm wrap-anywhere text-gris">{x.numeros}</p>}
                 <a className="flex min-h-11 items-center font-semibold text-route underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={x.lien}>{t("Lire la fiche officielle")}</a>
+                <Partager texte={() => [t("Votre voiture est-elle rappelée ?"), x.modeles, x.risque, x.lien]} />
               </li>
             ))}
           </ul>
@@ -123,6 +125,6 @@ export default function RappelsConstructeurs() {
         {t("Source : RappelConso, base officielle française, textes en français.")}{" "}
         <a className="underline" target="_blank" rel="noopener noreferrer" href="https://rappel.conso.gouv.fr/">rappel.conso.gouv.fr</a>
       </p>
-    </section>
+    </Tiroir>
   );
 }

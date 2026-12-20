@@ -2,8 +2,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PageVille from "@/components/PageVille";
-import { prixVille } from "@/lib/prix-ville";
-import { aVille, villeParSlug } from "@/lib/villes";
+import { prixVille, RAYON_VILLE } from "@/lib/prix-ville";
+import { aVille, villeParSlug, villesProches } from "@/lib/villes";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;
@@ -23,5 +23,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const v = villeParSlug((await params).ville);
   if (!v) notFound();
-  return <PageVille ville={v} prix={await prixVille(v)} faitLe={Date.now()} />;
+  return <PageVille nom={v.nom} aNom={aVille(v.nom)} proches={villesProches(v, 8).map(({ nom, slug }) => ({ nom, slug }))} rayon={RAYON_VILLE} prix={await prixVille(v)} faitLe={Date.now()} />;
 }

@@ -8,8 +8,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#eaeef4",
-  "theme_color": "#12459b",
+  "background_color": "#f5f5f6",
+  "theme_color": "#f5f5f6",
   "categories": ["navigation", "travel", "utilities"],
   "shortcuts": [{ "name": "Trouver une station", "url": "/particulier" }],
   "icons": [

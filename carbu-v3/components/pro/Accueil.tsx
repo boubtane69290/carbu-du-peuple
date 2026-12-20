@@ -69,7 +69,7 @@ export function Resume({ t }: { t: Tableau }) {
   return (
     <section aria-label={T("Résumé du jour")} className="grid grid-cols-3 gap-2">
       {chiffres.map(([n, nom], i) => (
-        <p key={nom} className="rounded-lg border border-trait bg-white p-3 leading-tight">
+        <p key={nom} className="compteur min-w-0 rounded-lg border border-trait bg-white p-3 leading-tight break-words hyphens-auto">
           <strong className={`block text-3xl font-extrabold ${i > 0 && n > 0 ? "text-perte" : ""}`}>{n}</strong>
           <span className="text-sm">{nom}</span>
         </p>

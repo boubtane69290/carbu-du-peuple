@@ -3,7 +3,7 @@
 // Aucune position n'est demandée.
 import { useEffect } from "react";
 import { PAYS_MONDE } from "@/lib/pays";
-import { useStocke } from "@/lib/stockage";
+import { jamaisChoisi, useStocke } from "@/lib/stockage";
 import { reglerUnites } from "@/lib/unites";
 
 const FUSEAUX: Record<string, string> = {
@@ -33,7 +33,7 @@ export function deviner(): string {
 export function usePays(): [string, (p: string) => void] {
   const [brut, setPays] = useStocke<string>("pays", "");
   useEffect(() => {
-    if (!brut) setPays(deviner());
+    if (!brut && jamaisChoisi("pays")) setPays(deviner());
   }, [brut, setPays]);
   reglerUnites(brut || "FR"); // miles et gallons pour tout ce qui s'affiche ensuite
   return [brut || "FR", setPays];

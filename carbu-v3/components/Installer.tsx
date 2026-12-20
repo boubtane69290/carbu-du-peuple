@@ -1,5 +1,6 @@
 "use client";
 
+import Tiroir from "@/components/Tiroir";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import config from "@/data/config.json";
 import { t } from "@/lib/langue";
@@ -60,9 +61,8 @@ export default function Installer({ bandeau = false }: { bandeau?: boolean }) {
   const titre = t("Mettre {app} sur l'écran d'accueil", { app: config.nom });
   if (type === "installee") return <p className="font-semibold text-gain">{t("{app} est déjà installée sur cet appareil.", { app: config.nom })}</p>;
 
-  return (
-    <section aria-label={titre} className={bandeau ? "mt-3 rounded-xl bg-white p-4" : ""}>
-      <h2 className={bandeau ? "text-lg leading-snug font-extrabold" : "text-xl font-extrabold"}>{titre}</h2>
+  const contenu = (
+    <>
       <p className="mt-1">{t("Elle s'ouvre comme une application, sans passer par un magasin. C'est gratuit et très léger.")}</p>
       {pret ? (
         <button
@@ -93,6 +93,13 @@ export default function Installer({ bandeau = false }: { bandeau?: boolean }) {
           {t("Non merci")}
         </button>
       )}
+    </>
+  );
+  if (!bandeau) return <Tiroir titre={titre}>{contenu}</Tiroir>;
+  return (
+    <section aria-label={titre} className="mt-3 rounded-xl bg-white p-4">
+      <h2 className="text-lg leading-snug font-extrabold">{titre}</h2>
+      {contenu}
     </section>
   );
 }

@@ -1,3 +1,5 @@
+import Partager from "@/components/Partager";
+import { carteMaps } from "@/lib/partage";
 import Annonce, { annonceApres } from "@/components/Annonce";
 import { Fragment } from "react";
 import { Itineraire } from "@/components/CarteStation";
@@ -66,7 +68,7 @@ function CarteBorne({ b, vers }: { b: Borne; vers?: { lat: number; lng: number }
       <Direct b={b} />
       <div>
         <h3 className="text-xl leading-snug font-semibold">{joliNom(b.nom) || t("Borne de recharge")}</h3>
-        {b.adresse && <p>{joliNom(b.adresse)}</p>}
+        {b.adresse && <p><bdi>{joliNom(b.adresse)}</bdi></p>}
         <p className="text-gris">
           {b.nombre > 1 ? t("{n} points de charge", { n: b.nombre }) : t("1 point de charge")}
           {b.prises.length > 0 && `, ${b.prises.map((p) => t(p)).join(", ")}`}
@@ -79,6 +81,7 @@ function CarteBorne({ b, vers }: { b: Borne; vers?: { lat: number; lng: number }
         )}
       </div>
       <Itineraire lat={b.lat} lng={b.lng} vers={vers} />
+      <Partager texte={() => [joliNom(b.nom) || t("Borne de recharge"), joliNom(b.adresse), b.prises.map((p) => t(p)).join(", "), carteMaps(b.lat, b.lng)]} />
     </article>
   );
 }

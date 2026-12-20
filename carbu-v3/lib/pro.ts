@@ -161,7 +161,7 @@ export async function appelPublic<T>(fonction: string, args: Record<string, unkn
 
 let renouvellement: Promise<string> | null = null;
 
-async function jeton(): Promise<string> {
+export async function jeton(): Promise<string> {
   const s = lireSession();
   if (!s) throw new ErreurPro("Connectez-vous.", true);
   if (s.expire - Date.now() > 60_000) return s.acces;
@@ -354,6 +354,8 @@ export interface MessagePro {
   type: "consigne" | "probleme";
   hs?: boolean; // le véhicule ne peut plus rouler
   de: string;
+  de_id?: string;
+  fichier?: { id: string; nom: string; pdf: boolean } | null;
   a: string | null;
   pour_moi: boolean | null;
   de_moi: boolean;

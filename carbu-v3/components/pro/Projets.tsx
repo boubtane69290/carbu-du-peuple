@@ -25,7 +25,7 @@ export default function Projets({ t, faire }: PropsPro) {
   const [termines, setTermines] = useState(false);
   const liste = t.projets.filter((p) => p.actif || termines);
   return (
-    <Bloc titre={T("Chantiers, clients et tournées")}>
+    <Bloc titre={T("Chantiers, clients et tournées")} range nombre={liste.length}>
       <p>{T("Chacun peut en choisir un en prenant un véhicule ou en notant un plein. Vous voyez ensuite ce que coûte chaque chantier, dans Tickets.")}</p>
       {liste.length > 0 && (
         <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">

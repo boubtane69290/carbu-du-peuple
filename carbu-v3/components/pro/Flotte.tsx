@@ -1,11 +1,13 @@
 "use client";
 
+import Partager from "@/components/Partager";
 import { useState } from "react";
 import Etats from "@/components/pro/Etats";
 import Journal from "@/components/pro/Journal";
 import Absences from "@/components/pro/Absences";
 import Planning from "@/components/pro/Planning";
-import { AMettre, Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, maintenantLocal, nomVehicule, SousOnglets, Texte, RaisonHs } from "@/components/pro/ui";
+import { AMettre, Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, maintenantLocal, nomVehicule, PartagerVehicule, Plus, SousOnglets, Texte, RaisonHs } from "@/components/pro/ui";
+import { useChercherVehicule } from "@/components/pro/ChercherVehicule";
 import Usage from "@/components/pro/Usage";
 import { EVENEMENTS } from "@/lib/export-pro";
 import { etatVehicule } from "@/lib/parc";
@@ -40,7 +42,6 @@ function Ligne({ v, t, faire }: { v: Vehicule } & PropsPro) {
         {v.expire.length > 0 && <p className="font-semibold text-perte">{T("Expiré : {a}", { a: v.expire.map(S).join(", ") })}</p>}
         {tr?.demande && <p className="mt-1">{T("Demande de clôture : {a}", { a: tr.motif || T("sans motif") })}</p>}
       </div>
-      {!tr && <Choix nom={T("Statut")} valeur={v.statut} changer={(s) => faire("statut", { p_vehicule: v.id, p_statut: s }, T("Statut changé."))} options={Object.entries(STATUTS)} />}
       {!ouvert ? (
         <Bouton style={tr?.demande ? "fort" : "clair"} onClick={() => setOuvert(true)}>
           {tr ? T("Clôturer à distance") : T("Attribuer à quelqu'un")}
@@ -64,6 +65,11 @@ function Ligne({ v, t, faire }: { v: Vehicule } & PropsPro) {
           {tr && <Texte nom={T("Motif (facultatif)")} maxLength={300} valeur={motif} changer={setMotif} />}
         </Formulaire>
       )}
+      <Plus>
+        {!tr && <Choix nom={T("Statut")} valeur={v.statut} changer={(s) => faire("statut", { p_vehicule: v.id, p_statut: s }, T("Statut changé."))} options={Object.entries(STATUTS)} />}
+        <PartagerVehicule v={v} />
+        {tr && <Partager nom={T("Partager où il en est")} texte={() => [nomVehicule(v), etat, T("Depuis {a}", { a: dateHeure(tr.debut!) })]} />}
+      </Plus>
     </li>
   );
 }
@@ -91,7 +97,7 @@ function QuiConduisait({ t }: PropsPro) {
   const [copie, setCopie] = useState(false);
   const [resultat, setResultat] = useState<Conduite | null | undefined>(undefined);
   return (
-    <Bloc titre={T("Qui conduisait ?")}>
+    <Bloc titre={T("Qui conduisait ?")} range>
       <p>{T("Pour une amende : choisissez le véhicule, puis la date et l'heure inscrites sur l'avis. Une société a 45 jours pour désigner le conducteur sur antai.gouv.fr.")}</p>
       <div className={carte}>
         <Formulaire
@@ -141,7 +147,7 @@ function Historique({ t }: PropsPro) {
   const [lignes, setLignes] = useState<Evenement[] | null>(null);
   const [fini, setFini] = useState(false);
   return (
-    <Bloc titre={T("Historique")}>
+    <Bloc titre={T("Historique")} range>
       <p>{T("Chaque action garde son auteur et son heure. Personne ne peut la modifier. Elle est effacée au bout de 12 mois.")}</p>
       {lignes && lignes.length > 0 && (
         <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
@@ -187,12 +193,14 @@ export default function Flotte(p: PropsPro) {
     ...[...new Set(t.vehicules.flatMap((v) => [v.carburant, v.carburant2 ?? ""]))].filter(Boolean).map((x): [string, string] => [`carburant:${x}`, S(x)]),
   ];
   const garde = (v: Vehicule) => !filtre || [`etat:${etatVehicule(v, t).nom}`, `depot:${v.depot}`, `type:${v.type}`, `carburant:${v.carburant}`, `carburant:${v.carburant2}`].includes(filtre);
-  const liste = t.vehicules.filter(garde).sort((a, b) => ordre(a) - ordre(b));
+  const [trouves, recherche] = useChercherVehicule(t, t.vehicules);
+  const liste = trouves.filter(garde).sort((a, b) => ordre(a) - ordre(b));
   return (
-    <div className="space-y-7">
+    <div className="space-y-2.5">
       <SousOnglets nom={T("Flotte")} valeur={vue} changer={setVue} choix={[["vehicules", T("Véhicules")], ["planning", T("Planning")], ["etats", T("État des lieux")], ["historique", T("Historique")], ["usage", T("Coûts et usage")]]} />
       {vue === "vehicules" && (
       <Bloc titre={T("Où en sont les véhicules")}>
+        {recherche}
         {t.vehicules.length > 3 && <Choix nom={T("Afficher")} valeur={filtre} changer={setFiltre} vide={T("Tous les véhicules")} options={filtres} />}
         {t.vehicules.length === 0 && <p>{T("Ajoutez vos véhicules dans l'onglet Gestion.")}</p>}
         <ul className="space-y-3">

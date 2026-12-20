@@ -1,5 +1,7 @@
 "use client";
 // Photos et papiers de l'Espace Pro : les choisir, les prendre, les revoir.
+import Partager from "@/components/Partager";
+import { partagerFichiers } from "@/lib/partage";
 import { type ReactNode, useEffect, useState } from "react";
 import { Bouton, Choix, Formulaire, Texte } from "@/components/pro/ui";
 import { compresser } from "@/lib/photo";
@@ -11,7 +13,7 @@ const ILLISIBLE = "Cette photo ne peut pas être lue. Essayez-en une autre.";
 /** Bouton qui ouvre l'appareil photo ou les fichiers. */
 export function ChoisirFichier({ children, accept = T("image/*"), camera = false, choisi, className = "min-h-12 rounded-lg border border-gris/60 bg-white px-4" }: { children: ReactNode; accept?: string; camera?: boolean; choisi: (f: File) => void; className?: string }) {
   return (
-    <label className={`flex cursor-pointer items-center justify-center text-center font-semibold focus-within:outline-3 focus-within:outline-signal ${className}`}>
+    <label className={`flex cursor-pointer items-center justify-center text-center font-semibold focus-within:outline-3 focus-within:outline-route ${className}`}>
       {children}
       <input
         type="file"
@@ -33,13 +35,31 @@ export function VoirFichier({ id, nom, pdf = false }: { id: string; nom: string;
   const [url, setUrl] = useState("");
   const [etat, setEtat] = useState<"" | "attente" | "panne">("");
   useEffect(() => () => void (url.startsWith("blob:") && URL.revokeObjectURL(url)), [url]);
+  // Le partage du téléphone demande un nouvel appui : il vient donc une fois le fichier chargé.
+  const envoyer = (
+    <Partager
+      faire={async () => {
+        const b = await (await fetch(url)).blob();
+        partagerFichiers([new File([b], `${nom.replace(/[^\p{L}\p{N} _-]+/gu, " ").trim().slice(0, 60) || "fichier"}.${b.type === "application/pdf" ? "pdf" : "jpg"}`, { type: b.type })]);
+      }}
+    />
+  );
   if (url && pdf) {
     return (
-      <a href={url} target="_blank" rel="noopener" className="flex min-h-12 items-center justify-center rounded-lg bg-asphalte px-4 text-center font-semibold text-white">{T("Ouvrir : {a}", { a: nom })}</a>
+      <div>
+        <a href={url} target="_blank" rel="noopener" className="flex min-h-12 items-center justify-center rounded-lg bg-asphalte px-4 text-center font-semibold text-white">{T("Ouvrir : {a}", { a: nom })}</a>
+        {envoyer}
+      </div>
     );
   }
-  // eslint-disable-next-line @next/next/no-img-element
-  if (url) return <a href={url} target="_blank" rel="noopener"><img src={url} alt={nom} className="w-full rounded-lg border border-trait" /></a>;
+  if (url)
+    return (
+      <div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <a href={url} target="_blank" rel="noopener"><img src={url} alt={nom} className="w-full rounded-lg border border-trait" /></a>
+        {envoyer}
+      </div>
+    );
   return (
     <div>
       <Bouton

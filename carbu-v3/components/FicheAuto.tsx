@@ -1,5 +1,6 @@
 "use client";
 
+import Partager from "@/components/Partager";
 import { useState } from "react";
 import { projeter } from "@/lib/calculs";
 import { lireNombre } from "@/lib/format";
@@ -59,6 +60,16 @@ export default function FicheAuto({ compteur }: { compteur: number | null }) {
           </div>
         )}
         <button type="button" onClick={() => setEdite(!edite)} className="mt-3 h-12 w-full rounded-lg border-2 border-route bg-white font-semibold text-route">{edite ? t("Enregistrer") : remplis.length ? t("Modifier") : t("Remplir ma fiche")}</button>
+        {!edite && remplis.length > 0 && (
+          <div className="mt-2">
+            <Partager
+              large
+              nom={t("Partager ma fiche")}
+              texte={() => [t("Fiche de ma voiture"), ...remplis.map(([k, nom]) => `${t(nom)} : ${fiche[k]}`), compteur !== null && `${t("Compteur")} : ${km(compteur)}`, abord.length > 0 && `${t("Équipements à bord")} : ${abord.map((x) => t(x)).join(", ")}`]}
+            />
+            <p className="mt-1 text-sm text-gris">{t("Tout ce qui est écrit dans la fiche part avec : plaque, note et numéro de contrat compris.")}</p>
+          </div>
+        )}
       </section>
 
       <section>
@@ -68,7 +79,7 @@ export default function FicheAuto({ compteur }: { compteur: number | null }) {
           {EQUIPEMENTS.map((x) => (
             <label key={x} className="flex min-h-12 min-w-0 items-center gap-3">
               <input type="checkbox" className="size-6 shrink-0 accent-route" checked={abord.includes(x)} onChange={(e) => setFiche({ ...fiche, equipements: (e.currentTarget.checked ? [...abord, x] : abord.filter((y) => y !== x)).join("|") })} />
-              <span className="min-w-0 wrap-anywhere">{t(x)}</span>
+              <span className="min-w-0 wrap-break-word hyphens-auto">{t(x)}</span>
             </label>
           ))}
         </div>

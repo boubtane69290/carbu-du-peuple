@@ -1,3 +1,5 @@
+import Partager from "@/components/Partager";
+import Tiroir from "@/components/Tiroir";
 import { type FormEvent, useState } from "react";
 import config from "@/data/config.json";
 import { lireNombre } from "@/lib/format";
@@ -66,8 +68,7 @@ export default function Rappels({ compteur }: { compteur: number | null }) {
 
   const tries = rappels.map((r) => ({ r, u: urgence(r, compteur) })).sort((a, b) => a.u - b.u || (a.r.le ?? "9").localeCompare(b.r.le ?? "9"));
   return (
-    <div>
-      <h2 className="text-xl font-extrabold">{t("Rappels de votre voiture")}</h2>
+    <Tiroir titre={t("Rappels de votre voiture")}>
       {tries.length > 0 && (
         <ul className="mt-3 space-y-3">
           {tries.map(({ r, u }) => (
@@ -83,7 +84,8 @@ export default function Rappels({ compteur }: { compteur: number | null }) {
                     {t("Mettre dans mon calendrier")}
                   </button>
                 )}
-                <button type="button" onClick={() => setRappels(rappels.filter((x) => x.id !== r.id))} className="h-11 font-semibold text-route underline underline-offset-4">
+                <Partager texte={() => [`${t("À ne pas oublier")} : ${r.nom}`, [r.le && new Date(`${r.le}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }), r.km !== null && tk("{n} km", { n: Math.round(deKm(r.km)).toLocaleString(locale()) })].filter(Boolean).join(", ")]} />
+                <button type="button" onClick={() => setRappels(rappels.filter((x) => x.id !== r.id))} className="h-11 min-w-11 font-semibold text-route underline underline-offset-4">
                   {t("C'est fait")}
                 </button>
               </div>
@@ -113,6 +115,6 @@ export default function Rappels({ compteur }: { compteur: number | null }) {
         <button type="submit" className="col-span-2 h-12 rounded-lg border-2 border-route bg-white font-semibold text-route">{t("Ajouter le rappel")}</button>
       </form>
       <p className="mt-2 text-sm text-gris">{t("Pour être prévenu par votre téléphone, touchez « Mettre dans mon calendrier ».")}</p>
-    </div>
+    </Tiroir>
   );
 }

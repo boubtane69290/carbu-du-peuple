@@ -1,9 +1,11 @@
+import Partager from "@/components/Partager";
 import type { Plein } from "@/components/Carnet";
 import { co2, telechargerTexte } from "@/lib/calculs";
 import { enDecimal, enEuros, prixLitre, symbole } from "@/lib/format";
-import { t } from "@/lib/langue";
+import { locale, t } from "@/lib/langue";
+import { fichierTexte, partagerFichiers } from "@/lib/partage";
 import { useStocke } from "@/lib/stockage";
-import { auGallon, dePrixLitre } from "@/lib/unites";
+import { auGallon, deLitres, dePrixLitre } from "@/lib/unites";
 import type { Carburant } from "@/lib/types";
 
 const champ = (x: string | number) => (typeof x === "number" ? String(Math.round(x * 1000) / 1000).replace(".", ",") : `"${(/^[=+\-@]/.test(x) ? `'${x}` : x).replaceAll('"', '""')}"`);
@@ -27,9 +29,9 @@ export default function BilanPleins({ pleins }: { pleins: Plein[] }) {
     </li>
   );
 
-  function exporter() {
+  function tableau() {
     const lignes = [["Date", t("Litres"), t("Prix au litre"), t("Montant"), t("Monnaie"), "km", t("Station"), t("travail")], ...pleins.map((p) => [p.date, p.litres, p.prix, p.litres * p.prix, p.devise ?? "EUR", p.km ?? "", p.lieu, p.pro ? "x" : ""])];
-    telechargerTexte("fullx-pleins.csv", "\ufeff" + lignes.map((l) => l.map(champ).join(";")).join("\r\n"), "text/csv");
+    return "\ufeff" + lignes.map((l) => l.map(champ).join(";")).join("\r\n");
   }
 
   return (
@@ -43,7 +45,14 @@ export default function BilanPleins({ pleins }: { pleins: Plein[] }) {
           <p className="mt-2 text-sm text-gris">{t("Prix moyen payé, à des dates différentes.")}</p>
         </details>
       )}
-      <button type="button" onClick={exporter} className="h-12 w-full rounded-lg border-2 border-route bg-white font-semibold text-route">{t("Exporter mes pleins pour Excel")}</button>
+      <button type="button" onClick={() => telechargerTexte("fullx-pleins.csv", tableau(), "text/csv")} className="h-12 w-full rounded-lg border-2 border-route bg-white font-semibold text-route">{t("Exporter mes pleins pour Excel")}</button>
+      <div className="flex flex-wrap gap-x-5">
+        <Partager
+          nom={t("Partager mes pleins")}
+          texte={() => [t("Vos pleins"), ...pleins.slice(0, 15).map((p) => `${new Date(`${p.date}T12:00`).toLocaleDateString(locale())} : ${enDecimal(deLitres(p.litres))} ${auGallon() ? "gal" : "L"}, ${enEuros(p.litres * p.prix, p.devise)}${p.lieu && `, ${p.lieu}`}`)]}
+        />
+        <Partager nom={t("Partager le fichier Excel")} faire={() => partagerFichiers([fichierTexte("fullx-pleins.csv", tableau())])} />
+      </div>
     </div>
   );
 }

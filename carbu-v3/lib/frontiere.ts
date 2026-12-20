@@ -1,8 +1,9 @@
 // Le carburant est-il moins cher de l'autre côté de la frontière ? Serveur uniquement.
+import { prixDepuis } from "@/lib/api";
 import { getEspagne, getItalie } from "@/lib/etranger";
 import { getCroatie, getPortugal, getSlovenie } from "@/lib/ouverts";
 import { paysAutour } from "@/lib/pays";
-import { distanceKm, getFlux, heureParis, type Position } from "@/lib/stations";
+import { distanceKm, getFlux, type Position } from "@/lib/stations";
 import { prixNational } from "@/lib/tendance";
 import type { Carburant, Voisin } from "@/lib/types";
 
@@ -24,7 +25,7 @@ const PASSAGES: [pays: string, nom: string, lat: number, lng: number][] = [
 const FICHIERS = [["FR", getFlux], ["ES", getEspagne], ["IT", getItalie], ["PT", getPortugal], ["HR", getCroatie], ["SI", getSlovenie]] as const;
 
 export async function voisins(centre: Position, ici: string, carburant: Carburant): Promise<Voisin[]> {
-  const majMin = heureParis(Date.now() - 7 * 86_400_000); // un prix trop ancien fausserait la comparaison
+  const majMin = prixDepuis(); // un prix trop ancien fausserait la comparaison
   const proches = paysAutour(centre.lat, centre.lng, DISTANCE_MAX_KM);
   const sortie: Voisin[] = [];
   await Promise.all([

@@ -1,5 +1,6 @@
 "use client";
 
+import { BoutonPlus } from "@/components/Tiroir";
 import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import Annonce, { annonceApres } from "@/components/Annonce";
 import type { Brouillon } from "@/components/Carnet";
@@ -9,7 +10,7 @@ import ChoixPays, { nomPays } from "@/components/ChoixPays";
 import { PartagerMoinsChere } from "@/components/PartagerStation";
 import CoutTrajet from "@/components/CoutTrajet";
 import ChoixCarburant, { nomCarburant } from "@/components/ChoixCarburant";
-import Filtres, { AUCUN_CRITERE, type Criteres, enRequete } from "@/components/Filtres";
+import Filtres, { AUCUN_CRITERE, type Criteres, enRequete, nombreCriteres } from "@/components/Filtres";
 import ListeBornes, { ChoixPuissance } from "@/components/ListeBornes";
 import ListeLieux from "@/components/ListeLieux";
 import { SansAutoroute, Sortie } from "@/components/TrajetPlus";
@@ -72,9 +73,9 @@ function ChampVille({ id, nom, aide, texte, ecrire, choisir, pays, setPays }: { 
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) fermer();
       }}
     >
-      <div className="flex items-center justify-between gap-3 text-white">
+      <div className="flex items-center justify-between gap-3">
         <label htmlFor={id}>{nom}</label>
-        <ChoixPays valeur={pays} changer={setPays} style="max-w-[60%] border border-white/70 bg-route" />
+        <ChoixPays valeur={pays} changer={setPays} style="max-w-[60%] border border-gris/40 bg-white" />
       </div>
       <input
         id={id}
@@ -149,6 +150,7 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
   const [resultat, setResultat] = useState<ReponseTrajet | null>(null);
   const [bornes, setBornes] = useState<ReponseBornes | null>(null);
   const [criteres, setCriteres] = useState<Criteres>(AUCUN_CRITERE);
+  const [outils, setOutils] = useState(false); // tri et filtres
   const filtre = new URLSearchParams(enRequete(criteres)).toString();
   useVersionAvis(); // les avis arrivent après la liste
   const [carte, setCarte] = useState(false);
@@ -300,7 +302,7 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
 
   return (
     <>
-      <section aria-label={t("Votre trajet")} className="space-y-4 bg-route px-4 pb-5">
+      <section aria-label={t("Votre trajet")} className="space-y-4 bg-brume px-4 pb-5">
         <ChoixCarburant pays={pays} groupe="carburant-trajet" poidsLourd={[poidsLourd, setPoidsLourd]} valeur={electrique ? "Electrique" : carburant} changer={(e) => {
             setElectrique(e === "Electrique");
             if (e !== "Electrique") setCarburant(e);
@@ -428,6 +430,9 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <ChoixEcart valeur={ecart} changer={(km) => { setEcart(km); recharger(km); }} />
                 {liste.length > 0 && <ListeOuCarte carte={carte} changer={setCarte} />}
+                <BoutonPlus nom={<>{t("Trier et filtrer")}{nombreCriteres(criteres) > 0 && ` (${nombreCriteres(criteres)})`}</>} ouvert={outils} basculer={() => setOutils(!outils)} style="text-route" />
+              </div>
+              <div hidden={!outils} className="mt-2 space-y-2">
                 <label className="flex items-center gap-2">
                   {t("Trier par")}
                   <select value={tri} onChange={(e) => setTri(e.currentTarget.value as "economie" | "prix" | "route")} className="h-11 rounded-lg border border-gris/60 bg-white px-2 font-semibold">
@@ -458,7 +463,6 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
               </p>
             )}
 
-            <PartagerMoinsChere stations={liste} carburant={resultat.carburant} />
             {resultat.stations.length > 0 && (
               <CoutTrajet poidsLourd={poidsLourd} km={resultat.distanceKm} prix={resultat.stations[0].prix} devise={deviseDe(paysDeId(resultat.stations[0].id))} de={trajet.de.nom} vers={trajet.vers.nom} />
             )}
@@ -493,6 +497,7 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
                 </Fragment>
               ))}
             </ul>
+            <PartagerMoinsChere stations={liste} carburant={resultat.carburant} />
             {liste.length > 0 && (
               <p className="px-1 text-sm text-gris">
                 {resultat.source === "IGN" ? t("Itinéraire : IGN, Géoplateforme.") : "© TomTom."}{" "}

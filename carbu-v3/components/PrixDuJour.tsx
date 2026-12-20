@@ -82,18 +82,19 @@ export default function PrixDuJour({ pays, td }: { pays: string; td: Tendance | 
       )}
       {td && td !== "panne" && !prix && <p className="mt-2">{t("Le prix du carburant n'est pas disponible pour ce pays. Dans beaucoup de pays, l'État le fixe lui-même.")}</p>}
       {p && (
-        <div className={`mt-4 border-s-8 ps-3 ${p.gazole === "hausse" ? "border-s-perte" : p.gazole === "baisse" ? "border-s-gain" : "border-s-gris"}`}>
-          <p className={`flex items-center gap-1 text-lg font-extrabold ${couleur(p.gazole)}`}>
+        <details className={`mt-3 border-s-8 ps-3 ${p.gazole === "hausse" ? "border-s-perte" : p.gazole === "baisse" ? "border-s-gain" : "border-s-gris"}`}>
+          <summary className={`flex min-h-11 cursor-pointer items-center gap-1 text-lg font-extrabold ${couleur(p.gazole)}`}>
             <Fleche sens={p.gazole} />
             {p.gazole === "hausse" ? t("Hausse possible") : p.gazole === "baisse" ? t("Baisse possible") : t("Prix plutôt stables")}
-          </p>
+            <span className="ms-2 text-base font-semibold text-route underline underline-offset-4">{t("En savoir plus")}</span>
+          </summary>
           <p className="mt-1">{t(CONSEILS[p.gazole])}</p>
           <p className="mt-1 text-sm text-gris">
             {t("Indice calculé sur le prix de gros du gazole aux États-Unis au {date}. Ce n'est pas une certitude : les taxes et les décisions de chaque pays comptent aussi.", {
               date: new Date(`${p.date}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long" }),
             })}
           </p>
-        </div>
+        </details>
       )}
     </section>
   );

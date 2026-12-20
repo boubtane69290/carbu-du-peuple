@@ -1,5 +1,7 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import Tiroir from "@/components/Tiroir";
 import { type FormEvent, useState } from "react";
 import type { Plein } from "@/components/Carnet";
 import { enDecimal, enEuros, lireNombre, symbole } from "@/lib/format";
@@ -52,8 +54,7 @@ export default function Depenses({ pleins, devise, aujourdhui }: { pleins: Plein
   }
 
   return (
-    <div>
-      <h2 className="text-xl font-extrabold">{t("Toutes vos dépenses")}</h2>
+    <Tiroir titre={t("Toutes vos dépenses")}>
       <div className="mt-3 rounded-lg bg-white p-4">
         <p className="first-letter:uppercase">{new Date(`${mois}-15T12:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" })}</p>
         <p className="text-3xl leading-tight font-extrabold tabular-nums">{enEuros(total, devise)}</p>
@@ -80,6 +81,12 @@ export default function Depenses({ pleins, devise, aujourdhui }: { pleins: Plein
               </li>
             ))}
           </ul>
+        )}
+        {total > 0 && (
+          <Partager
+            nom={t("Partager mes dépenses")}
+            texte={() => [`${new Date(`${mois}-15T12:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" })} : ${enEuros(total, devise)}`, ...lignes.map(([nom, n]) => `${t(nom)} : ${enEuros(n, devise)}`)]}
+          />
         )}
         <label className="mt-3 block">
           {t("Budget par mois")} ({symbole(devise)})
@@ -141,6 +148,6 @@ export default function Depenses({ pleins, devise, aujourdhui }: { pleins: Plein
           ))}
         </ul>
       )}
-    </div>
+    </Tiroir>
   );
 }

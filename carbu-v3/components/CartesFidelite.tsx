@@ -1,5 +1,8 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import { partager, partagerFichiers } from "@/lib/partage";
+import Tiroir from "@/components/Tiroir";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { code128, ean13, estEan13, ressembleAPaiement } from "@/lib/code-barres";
 import { t } from "@/lib/langue";
@@ -61,6 +64,16 @@ function Montrer({ carte, fermer, supprimer }: { carte: CarteFidelite; fermer: (
         {carte.numero && <p className="mt-2 px-3 text-center text-xl font-semibold tracking-wide wrap-anywhere tabular-nums select-all">{carte.numero}</p>}
       </div>
       <p className="mt-3 text-sm text-gris">{t("Montez la luminosité de l'écran si la caisse ne lit pas le code. Sinon, donnez le numéro.")}</p>
+      <div className="mt-3">
+        <Partager
+          large
+          nom={t("Partager cette carte")}
+          faire={async () => {
+            if (carte.photo) await partagerFichiers([new File([await (await fetch(carte.photo)).blob()], "carte.jpg", { type: "image/jpeg" })]);
+            else await partager(`${carte.nom} : ${carte.numero}`);
+          }}
+        />
+      </div>
       <button type="button" onClick={() => ref.current?.close()} className="mt-3 h-12 w-full rounded-lg bg-route font-semibold text-white">{t("Fermer")}</button>
       <button type="button" onClick={() => confirm(t("Supprimer cette carte ?")) && supprimer()} className="mt-1 h-11 w-full font-semibold text-perte underline underline-offset-4">{t("Supprimer cette carte")}</button>
     </dialog>
@@ -125,8 +138,7 @@ export default function CartesFidelite() {
   }
 
   return (
-    <section>
-      <h2 className="text-xl font-extrabold">{t("Mes cartes de fidélité")}</h2>
+    <Tiroir titre={t("Mes cartes de fidélité")}>
       <p className="mt-1">{t("Montrez votre code-barres à la caisse, sans sortir la carte. Tout reste sur ce téléphone.")}</p>
       {cartes.length > 0 && (
         <ul className="mt-3 grid grid-cols-2 gap-2">
@@ -154,7 +166,7 @@ export default function CartesFidelite() {
               ))}
             </datalist>
           </label>
-          <label className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border-2 border-route px-4 text-center font-semibold text-route focus-within:outline-3 focus-within:outline-signal ${attente ? "opacity-60" : ""}`}>
+          <label className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border-2 border-route px-4 text-center font-semibold text-route focus-within:outline-3 focus-within:outline-route ${attente ? "opacity-60" : ""}`}>
             {attente ? t("Un instant…") : t("Photographier le code-barres")}
             <input
               type="file"
@@ -183,6 +195,6 @@ export default function CartesFidelite() {
         </form>
       )}
       {ouverte && <Montrer key={ouverte.id} carte={ouverte} fermer={() => setOuverte(null)} supprimer={() => { setCartes(cartes.filter((c) => c.id !== ouverte.id)); setOuverte(null); }} />}
-    </section>
+    </Tiroir>
   );
 }

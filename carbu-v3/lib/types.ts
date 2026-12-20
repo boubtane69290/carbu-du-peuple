@@ -21,6 +21,7 @@ export interface Station {
   ouvert?: boolean; // donné tel quel par le pays (Allemagne, Autriche)
   /** Carburants en rupture déclarée depuis peu : date de début, heure de Paris puis ISO dans les réponses. */
   ruptures?: Partial<Record<Carburant, string>>;
+  anciens?: Carburant[]; // favoris : carburants dont le prix a plus de 5 jours
   enseigne: string | null;
   lat: number;
   lng: number;

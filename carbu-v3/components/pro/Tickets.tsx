@@ -1,5 +1,7 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import { fichierTexte, partagerFichiers } from "@/lib/partage";
 import { useState } from "react";
 import Corriger from "@/components/pro/Corriger";
 import { Avances, Comparaison, TvaParCarburant } from "@/components/pro/Finances";
@@ -7,7 +9,7 @@ import { ListeFrais, NouveauFrais } from "@/components/pro/Frais";
 import { useProjet } from "@/components/pro/Projets";
 import RapportMois from "@/components/pro/RapportMois";
 import Releve from "@/components/pro/Releve";
-import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, maintenantLocal, nomVehicule, SousOnglets, Texte } from "@/components/pro/ui";
+import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, maintenantLocal, nomVehicule, Plus, SousOnglets, Texte } from "@/components/pro/ui";
 import { lireNombre } from "@/lib/format";
 import { telecharger, versTableur } from "@/lib/export-pro";
 import { lireTicket } from "@/lib/lecture";
@@ -60,7 +62,12 @@ function Photo({ ticket }: { ticket: string }) {
   const [etat, setEtat] = useState<"" | "attente" | "panne">("");
   if (image) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={image} alt={T("Photo du ticket")} className="w-full rounded-lg border border-trait" />;
+    return (
+      <div>
+        <img src={image} alt={T("Photo du ticket")} className="w-full rounded-lg border border-trait" />
+        <Partager nom={T("Partager la photo")} faire={async () => partagerFichiers([new File([await (await fetch(image)).blob()], "ticket.jpg", { type: "image/jpeg" })])} />
+      </div>
+    );
   }
   return (
     <div>
@@ -174,7 +181,7 @@ function NouveauPlein({ t, faire }: PropsPro) {
           {champProjet}
           {t.structure.pays.length > 0 && <Choix nom={T("Pays du plein")} valeur={pays} changer={setPays} options={[...new Set([...t.structure.pays, T("FR"), T("BE"), T("LU"), T("DE"), T("CH"), T("IT"), T("ES"), T("PT"), T("NL"), T("GB"), T("AT"), T("PL")])].map((c) => [c, new Intl.DisplayNames(locale(), { type: "region" }).of(c) ?? c])} />}
           <Texte nom={T("Date et heure du ticket")} type="datetime-local" max={maintenantLocal()} valeur={quand} changer={setQuand} />
-          <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-gris/60 bg-white px-4 font-semibold focus-within:outline-3 focus-within:outline-signal">
+          <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-gris/60 bg-white px-4 font-semibold focus-within:outline-3 focus-within:outline-route">
             {photo ? T("Changer la photo du ticket") : T("Photographier le ticket (facultatif)")}
             <input
               type="file"
@@ -224,7 +231,7 @@ function NouveauPlein({ t, faire }: PropsPro) {
 function Nouveau(p: PropsPro) {
   const [genre, setGenre] = useState<"plein" | "frais">("plein");
   return (
-    <Bloc titre={genre === "plein" ? T("Noter un plein") : T("Noter un frais")}>
+    <Bloc titre={genre === "plein" ? T("Noter un plein") : T("Noter un frais")} range ouvert>
       <SousOnglets nom={T("Type de ticket")} valeur={genre} changer={setGenre} choix={[["plein", T("Carburant")], ["frais", T("Autre frais")]]} />
       <div className={carte}>{genre === "plein" ? <NouveauPlein {...p} /> : <NouveauFrais {...p} />}</div>
     </Bloc>
@@ -245,11 +252,12 @@ export default function Tickets(p: PropsPro) {
   const total = liste.reduce((s, x) => s + x.montant, 0);
   const recuperable = liste.reduce((s, x) => s + tva(x).recuperable, 0);
 
+  const tableau = () => {
+    const f = frais.filter((x) => quoi === "tout" || (quoi === "peage" ? x.type === "peage" : quoi === "divers" && x.type !== "peage"));
+    return versCsv(quoi === "tout" || quoi === "carburant" ? liste : [], f);
+  };
   async function exporter() {
-    if (quoi !== "entretien") {
-      const f = frais.filter((x) => quoi === "tout" || (quoi === "peage" ? x.type === "peage" : quoi === "divers" && x.type !== "peage"));
-      return telecharger(`${quoi === "tout" ? "tickets" : quoi}-${actuel}.csv`, versCsv(quoi === "tout" || quoi === "carburant" ? liste : [], f));
-    }
+    if (quoi !== "entretien") return telecharger(`${quoi === "tout" ? "tickets" : quoi}-${actuel}.csv`, tableau());
     // Les entretiens ne sont chargés que si on les demande ; il faut avoir le droit de les voir.
     try {
       const { faits } = await base<{ faits: { quand: string; vehicule: string; libelle: string; cout: number | null; garage: string | null }[] }>("interventions", { p_structure: t.structure.id });
@@ -261,13 +269,13 @@ export default function Tickets(p: PropsPro) {
   }
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-2.5">
       <Nouveau {...p} />
       {compta && <Releve t={t} peutChercher={droit("trajets")} tickets={t.tickets} plaques={t.vehicules.map((v) => v.plaque)} />}
       <Avances {...p} />
       {compta && actuel && <Comparaison {...p} mois={actuel} />}
       {compta && projets.some((x) => x.nom !== T("Sans chantier ni client")) && (
-        <Bloc titre={T("Coût par chantier ou client")}>
+        <Bloc titre={T("Coût par chantier ou client")} range nombre={projets.length}>
           <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
             {projets.map((x) => (
               <li key={x.nom} className="flex items-start justify-between gap-3 px-4 py-3">
@@ -284,7 +292,7 @@ export default function Tickets(p: PropsPro) {
           <p className="text-sm text-gris">{T("Mois affiché : {a}.", { a: new Date(`${actuel}-15T12:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" }) })}</p>
         </Bloc>
       )}
-      <Bloc titre={compta ? T("Tickets de l'équipe") : T("Vos derniers tickets")}>
+      <Bloc titre={compta ? T("Tickets de l'équipe") : T("Vos derniers tickets")} range nombre={liste.length}>
         {liste.length === 0 && <p>{T("Aucun ticket pour le moment.")}</p>}
         {compta && liste.length + frais.length > 0 && (
           <div className={carte}>
@@ -297,6 +305,7 @@ export default function Tickets(p: PropsPro) {
             {liste.some((x) => tva(x).totale > 0) && <TvaParCarburant tickets={liste} tva={tva} />}
             <Choix nom={T("À exporter")} valeur={quoi} changer={setQuoi} options={[["tout", T("Tout")], ["carburant", T("Carburant seulement")], ["peage", T("Péages seulement")], ["divers", T("Parking, lavage, AdBlue et divers")], ["entretien", T("Entretiens payés")]]} />
             <Bouton onClick={exporter}>{T("Télécharger pour Excel (CSV)")}</Bouton>
+            {quoi !== "entretien" && <Partager large nom={T("Envoyer au comptable")} faire={() => partagerFichiers([fichierTexte(`${quoi === "tout" ? "tickets" : quoi}-${actuel}.csv`, tableau())])} />}
             <RapportMois structure={t.structure.nom} mois={actuel} tickets={liste} frais={frais} t={t} />
           </div>
         )}
@@ -327,9 +336,12 @@ export default function Tickets(p: PropsPro) {
                 </div>
               )}
               {x.photo && <Photo ticket={x.id} />}
-              {compta && <Corriger key={x.corrections.length} x={x} faire={faire} />}
+              <Partager texte={() => [x.plaque, dateHeure(x.quand), x.station, x.carburant === "Électrique" ? `${x.litres.toLocaleString(locale())} kWh` : T("{a} L de {b}", { a: x.litres.toLocaleString(locale()), b: S(x.carburant) }), argent(x.montant)]} />
               {compta && (
-                <Bouton style="clair" onClick={() => confirm(T("Annuler ce ticket ?")) && faire("annuler_ticket", { p_ticket: x.id }, T("Ticket annulé."))}>{T("Annuler ce ticket")}</Bouton>
+                <Plus>
+                  <Corriger key={x.corrections.length} x={x} faire={faire} />
+                  <Bouton style="clair" onClick={() => confirm(T("Annuler ce ticket ?")) && faire("annuler_ticket", { p_ticket: x.id }, T("Ticket annulé."))}>{T("Annuler ce ticket")}</Bouton>
+                </Plus>
               )}
             </li>
           ))}

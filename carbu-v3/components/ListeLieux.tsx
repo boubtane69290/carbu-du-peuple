@@ -1,3 +1,5 @@
+import Partager from "@/components/Partager";
+import { carteMaps } from "@/lib/partage";
 import { useState } from "react";
 import { Itineraire } from "@/components/CarteStation";
 import { AvisStation, PanneauSignaler } from "@/components/Signaler";
@@ -48,7 +50,7 @@ export default function ListeLieux({ lieux, source, vers, poidsLourd = false, ca
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-xl leading-snug font-semibold">{l.nom || (l.type === "borne" ? t("Borne de recharge") : t("Station-service"))}</h3>
-                {(l.adresse || l.ville) && <p>{[l.adresse, l.ville].filter(Boolean).join(", ")}</p>}
+                {(l.adresse || l.ville) && <p><bdi>{[l.adresse, l.ville].filter(Boolean).join(", ")}</bdi></p>}
                 <p className="text-gris">
                   {[
                     l.puissance && `${l.puissance} kW`,
@@ -68,6 +70,7 @@ export default function ListeLieux({ lieux, source, vers, poidsLourd = false, ca
               </p>
             </div>
             <Itineraire lat={l.lat} lng={l.lng} vers={vers} />
+            <Partager texte={() => [l.nom || (l.type === "borne" ? t("Borne de recharge") : t("Station-service")), [l.adresse, l.ville].filter(Boolean).join(", "), carteMaps(l.lat, l.lng)]} />
             {signalementsActifs && carburant && pays && l.type === "carburant" && <Participer lieu={l} carburant={carburant} pays={pays} />}
           </li>
         ))}

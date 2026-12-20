@@ -1,5 +1,5 @@
 // Permet d'ouvrir l'application sans réseau. Les prix ne sont jamais mis en cache ici.
-const CACHE = "fullx-v12";
+const CACHE = "fullx-v15";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/particulier", "/pro", "/rapide"])).then(() => self.skipWaiting()));
@@ -61,7 +61,19 @@ async function verifierAlerte() {
   await self.registration.showNotification(a.titre, { body: `${texte} ${a.devise}/L, ${s.enseigne || s.adresse}`, icon: "/icons/icon-192.png", tag: "alerte-prix" });
 }
 
+// Espace Pro : un message est arrivé. Son texte n'est jamais dans la notification, il se lit dans l'application.
+self.addEventListener("push", (e) => {
+  const d = e.data?.json() ?? {};
+  e.waitUntil(self.registration.showNotification(d.titre ?? "FULLX", { body: d.texte ?? "", icon: "/icons/icon-192.png", tag: "message-pro", renotify: true, vibrate: [200, 100, 200], data: { url: d.url === "/pro" ? "/pro" : "/" } }));
+});
+
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  e.waitUntil(self.clients.openWindow("/particulier"));
+  const url = e.notification.data?.url ?? "/particulier";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window" }).then((l) => {
+      const deja = l.find((c) => new URL(c.url).pathname === url);
+      return deja ? deja.focus() : self.clients.openWindow(url);
+    }),
+  );
 });

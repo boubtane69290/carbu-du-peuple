@@ -110,10 +110,10 @@ export default function Releve({ tickets, plaques, t, peutChercher }: { tickets:
 
   const alertes = r ? r.sansTicket.length + r.ecarts.length + r.sansPaiement.length : 0;
   return (
-    <Bloc titre={T("Contrôle anti-vol de carburant")}>
+    <Bloc titre={T("Contrôle anti-vol de carburant")} range>
       <div className={carte}>
         <p>{T("Importez le relevé de vos cartes carburant (TotalEnergies, DKV, AS 24, UTA, Shell…) : PDF, photo, capture d'écran, Excel, Word ou CSV. Chaque paiement est comparé aux tickets de l'équipe.")}</p>
-        <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg bg-asphalte px-4 text-center font-semibold text-white focus-within:outline-3 focus-within:outline-signal">
+        <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg bg-asphalte px-4 text-center font-semibold text-white focus-within:outline-3 focus-within:outline-route">
           {attente ? T("Un instant…") : T("Choisir le relevé")}
           <input
             type="file"

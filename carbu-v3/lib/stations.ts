@@ -8,7 +8,9 @@ import { CARBURANTS, type Carburant, type Station } from "@/lib/types";
 // Ce fichier contient aussi les ruptures de carburant, que « instantane » n'a pas.
 const FLUX_URL = "https://donnees.roulez-eco.fr/opendata/instantane_ruptures";
 const FLUX_SECOURS = "https://donnees.roulez-eco.fr/opendata/instantane";
-const RUPTURE_RECENTE_JOURS = 60; // beaucoup de ruptures « temporaires » durent depuis des années : le carburant n'est plus vendu
+// Une rupture plus ancienne n'apprend rien : la station n'a pas mis sa déclaration à jour, ou ne vend plus ce carburant.
+// Elle n'est plus annoncée, et la station n'est pas proposée pour ce carburant : on n'envoie personne à une pompe vide.
+const RUPTURE_RECENTE_JOURS = 3;
 const DUREE_CACHE_MS = 10 * 60 * 1000;
 const DELAI_APRES_ECHEC_MS = 60 * 1000; // évite de marteler l'État s'il est en panne
 const TIMEOUT_MS = 20_000;

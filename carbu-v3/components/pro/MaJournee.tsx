@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { type Alerte, alertes } from "@/lib/echeances";
 import { enListe, EtatDesLieux, manquePhotos, Papiers, type PhotosEtat } from "@/components/pro/Fichiers";
+import { useChercherVehicule } from "@/components/pro/ChercherVehicule";
 import { useProjet } from "@/components/pro/Projets";
 import { Consignes, ControleRetour, DernierRetour, Regles, Resume } from "@/components/pro/Accueil";
 import { AMettre, Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nomVehicule, RaisonHs, Texte } from "@/components/pro/ui";
 import { demanderPosition } from "@/lib/lieux";
+import { ChoixJoint, Envoyer, Recus } from "@/components/pro/Messages";
 import { PANNES } from "@/lib/pro";
 import type { PropsPro, Reservation, Tableau, Vehicule } from "@/lib/pro";
 import { serveur as S, t as T } from "@/lib/langue";
@@ -24,17 +26,19 @@ function Probleme({ v, t, faire, fermer, horsService = false }: { v: Vehicule; t
   const [texte, setTexte] = useState("");
   const [categorie, setCategorie] = useState("");
   const [hs, setHs] = useState(horsService);
+  const [joint, setJoint] = useState<{ nom: string; donnees: string } | null>(null);
   return (
     <Formulaire
       bouton={T("Envoyer")}
       annuler={fermer}
       envoyer={async () => {
         if (!texte.trim()) return T("Décrivez le problème.");
-        if (await faire("message", { p_structure: t.structure.id, p_type: "probleme", p_a: null, p_vehicule: v.id, p_texte: texte, p_categorie: categorie, p_hs: hs }, hs ? T("Véhicule mis hors service. Toute l'équipe le voit.") : T("Problème signalé."))) fermer();
+        if (await faire("message", { p_structure: t.structure.id, p_type: "probleme", p_a: null, p_vehicule: v.id, p_texte: texte, p_categorie: categorie, p_hs: hs, p_fichier: joint?.donnees ?? null, p_nom_fichier: joint?.nom ?? "" }, hs ? T("Véhicule mis hors service. Toute l'équipe le voit.") : T("Problème signalé."))) fermer();
       }}
     >
       <Choix nom={T("Où est le problème ? (facultatif)")} valeur={categorie} changer={setCategorie} vide={T("Choisir")} options={PANNES.map((x) => [x, T(x)])} />
       <Texte nom={T("Que se passe-t-il ?")} aide={T("Par exemple : voyant moteur allumé, pneu crevé, choc à l'arrière")} maxLength={1000} valeur={texte} changer={setTexte} />
+      <ChoixJoint joint={joint} changer={setJoint} />
       <label className="flex min-h-12 items-center gap-3 font-semibold">
         <input type="checkbox" className="size-6 shrink-0 accent-asphalte" checked={hs} onChange={(e) => setHs(e.currentTarget.checked)} />
         {T("Le véhicule ne peut plus rouler (hors service)")}
@@ -271,25 +275,12 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"]) =
   const { t, faire } = p;
   const miens = t.vehicules.filter((v) => v.trajet?.membre === t.moi.id);
   const libres = t.vehicules.filter((v) => !v.trajet);
-  const consignes = t.messages.filter((m) => m.pour_moi && !m.lu);
+  const [trouves, recherche] = useChercherVehicule(t, libres);
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-2.5">
       {p.droit("trajets") && t.vehicules.length > 0 && <Resume t={t} />}
-      {consignes.length > 0 && (
-        <Bloc titre={T("Messages pour vous")}>
-          {consignes.map((m) => (
-            <article key={m.id} className={`${carte} border-s-8 border-s-route`}>
-              <p className="whitespace-pre-line">{m.texte}</p>
-              <p className="text-sm text-gris">
-                {m.de}, {dateHeure(m.quand)}
-                {m.plaque && `, ${m.plaque}`}
-              </p>
-              <Bouton onClick={() => faire("message_lu", { p_message: m.id })}>{T("J'ai lu")}</Bouton>
-            </article>
-          ))}
-        </Bloc>
-      )}
+      <Recus {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
       {miens.length > 0 && (
         <Bloc titre={miens.length === 1 ? T("Votre véhicule") : T("Vos véhicules")}>
@@ -298,7 +289,8 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"]) =
           ))}
         </Bloc>
       )}
-      <Bloc titre={T("Véhicules disponibles")}>
+      <Bloc titre={T("Véhicules disponibles")} range nombre={libres.length} ouvert={miens.length === 0}>
+        {recherche}
         {libres.length === 0 ? (
           <p>
             {t.vehicules.length === 0
@@ -307,12 +299,13 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"]) =
           </p>
         ) : (
           <ul className="space-y-3">
-            {libres.map((v) => (
+            {trouves.map((v) => (
               <Libre key={v.id} v={v} t={t} faire={faire} />
             ))}
           </ul>
         )}
       </Bloc>
+      {!p.droit("trajets") && !p.droit("entretien") && <Envoyer {...p} />}
     </div>
   );
 }

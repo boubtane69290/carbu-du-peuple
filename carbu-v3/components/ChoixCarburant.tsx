@@ -41,14 +41,15 @@ export default function ChoixCarburant({
   groupe: string; // nom du groupe de boutons, unique sur la page
   valeur: Energie;
   changer: (c: Energie) => void;
-  poidsLourd: [boolean, (b: boolean) => void];
+  /** Absent : la case est rangée ailleurs. */
+  poidsLourd?: [boolean, (b: boolean) => void];
   pays?: string;
 }) {
   const [energies] = useStocke<Energie[]>("energies", AUCUNE_ENERGIE);
   return (
     <fieldset>
       <legend className="sr-only">{t("Votre carburant")}</legend>
-      <div className={`grid gap-0.5 ${pays === "US" ? "grid-cols-5" : enAmerique(pays) ? "grid-cols-4" : "grid-cols-7"}`}>
+      <div className={`choix-carburant grid gap-0.5 ${pays === "US" ? "grid-cols-5" : enAmerique(pays) ? "grid-cols-4" : "grid-cols-7"}`}>
         {OPTIONS.filter((o) => energiesDuPays(pays).includes(o.id)).map((o) => {
           const choisi = o.id === valeur;
           const forme =
@@ -56,7 +57,7 @@ export default function ChoixCarburant({
           return (
             <label
               key={o.id}
-              className="flex cursor-pointer flex-col items-center gap-1.5 rounded-lg py-1 text-center text-[0.78rem] leading-tight text-white has-focus-visible:outline-3 has-focus-visible:outline-signal"
+              className="flex cursor-pointer flex-col items-center gap-1.5 rounded-lg py-1 text-center text-[0.78rem] leading-tight has-focus-visible:outline-3 has-focus-visible:outline-route"
             >
               <input
                 type="radio"
@@ -69,7 +70,7 @@ export default function ChoixCarburant({
               <span
                 aria-hidden="true"
                 className={`grid size-10 place-items-center border-2 text-sm font-extrabold ${forme} ${
-                  choisi ? "border-signal bg-signal text-asphalte" : "border-white/70 text-white"
+                  choisi ? "border-route bg-route text-white" : "border-gris/50 bg-white"
                 }`}
               >
                 <span className={o.forme === "losange" ? "-rotate-45" : ""}>
@@ -91,13 +92,13 @@ export default function ChoixCarburant({
         })}
       </div>
       {energies.length > 0 && (
-        <p role="status" className={`mt-2 rounded-lg px-3 py-2 font-semibold ${accepte(energies, valeur) ? "border border-white/70 text-white" : "bg-white text-perte"}`}>
+        <p role="status" className={`mt-2 rounded-lg px-3 py-2 font-semibold ${accepte(energies, valeur) ? "border border-trait bg-white" : "bg-white text-perte"}`}>
           {accepte(energies, valeur) ? t("Ma voiture prend : {a}", { a: nomsEnergies(energies, pays) }) : t("Attention, ce n'est pas le bon carburant. Ma voiture prend : {a}", { a: nomsEnergies(energies, pays) })}
         </p>
       )}
-      {valeur !== "Electrique" && (
-        <label className="mt-2 flex min-h-11 items-center gap-3 text-white">
-          <input type="checkbox" className="size-6 accent-signal" checked={poidsLourd[0]} onChange={(e) => poidsLourd[1](e.currentTarget.checked)} />
+      {poidsLourd && valeur !== "Electrique" && (
+        <label className="mt-2 flex min-h-11 items-center gap-3">
+          <input type="checkbox" className="size-6 accent-route" checked={poidsLourd[0]} onChange={(e) => poidsLourd[1](e.currentTarget.checked)} />
           {t("Poids lourd : stations avec piste adaptée")}
         </label>
       )}

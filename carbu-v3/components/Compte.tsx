@@ -1,5 +1,6 @@
 "use client";
 
+import Tiroir from "@/components/Tiroir";
 import { useEffect, useState } from "react";
 import Connexion from "@/components/pro/Connexion";
 import { compteActif, effacerCopie, oublierCompte, synchroniser, useCompte } from "@/lib/compte";
@@ -17,6 +18,7 @@ export default function Compte() {
   const [ouvert, setOuvert] = useState(false);
   const [connecte, setConnecte] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [demande] = useState(() => location.hash === "#compte"); // lien « Mon compte » de l'accueil
   useEffect(() => setConnecte(estConnecte()), [etat]);
   const actif = connecte && compteActif();
 
@@ -37,8 +39,7 @@ export default function Compte() {
   }
 
   return (
-    <section id="compte">
-      <h2 className="text-xl font-extrabold">{t("Mon compte")}</h2>
+    <Tiroir id="compte" titre={t("Mon compte")} sous={connecte && etat.phase !== "erreur" && emailConnecte()} ouvert={demande || etat.phase === "conflit" || etat.phase === "erreur"}>
       {!connecte ? (
         <>
           <p className="mt-1">{t("Facultatif et gratuit. Avec votre adresse email et un mot de passe, vous retrouvez vos favoris, votre carnet et votre voiture sur un autre téléphone.")}</p>
@@ -76,6 +77,6 @@ export default function Compte() {
           </div>
         </div>
       )}
-    </section>
+    </Tiroir>
   );
 }

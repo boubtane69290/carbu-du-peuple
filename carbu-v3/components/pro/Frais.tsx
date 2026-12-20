@@ -68,7 +68,7 @@ export function NouveauFrais({ t, faire }: PropsPro) {
 export function ListeFrais({ frais, compta, faire }: { frais: Frais[]; compta: boolean; faire: PropsPro["faire"] }) {
   if (frais.length === 0) return null;
   return (
-    <Bloc titre={compta ? T("Autres frais de l'équipe") : T("Vos autres frais")}>
+    <Bloc titre={compta ? T("Autres frais de l'équipe") : T("Vos autres frais")} range nombre={frais.length}>
       <ul className="space-y-3">
         {frais.map((f) => (
           <li key={f.id} className={carte}>

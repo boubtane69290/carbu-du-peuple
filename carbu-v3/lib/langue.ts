@@ -106,6 +106,8 @@ function appliquer(l: Langue, d: Textes) {
 }
 
 function langueDuTelephone(): Langue {
+  // Les robots des moteurs de recherche s'annoncent en anglais : ils gardent la page française, celle qui est indexée.
+  if (/bot|crawl|spider|slurp|inspection/i.test(navigator.userAgent)) return "fr";
   for (const l of navigator.languages ?? [navigator.language]) {
     const id = l.slice(0, 2).toLowerCase();
     if (LANGUES.some((x) => x.id === id)) return id as Langue;

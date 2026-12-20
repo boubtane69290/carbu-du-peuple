@@ -149,8 +149,8 @@ export default function Carte({ points, repere, choisi, choisir, france }: { poi
             aria-label={p.texte}
             className={
               etiquette
-                ? `absolute -translate-x-1/2 -translate-y-full rounded-md border-2 px-1.5 py-1 text-base leading-none font-extrabold tabular-nums ${p.id === choisi ? "border-asphalte bg-asphalte text-white" : p.id === points[0]?.id ? "border-asphalte bg-signal" : "border-route bg-white"}`
-                : "absolute size-3.5 -translate-1/2 rounded-full border-2 border-white bg-route"
+                ? `after:absolute after:-inset-x-1 after:-inset-y-2 absolute -translate-x-1/2 -translate-y-full rounded-md border-2 px-1.5 py-1 text-base leading-none font-extrabold tabular-nums ${p.id === choisi ? "border-asphalte bg-asphalte text-white" : p.id === points[0]?.id ? "border-asphalte bg-signal" : "border-route bg-white"}`
+                : "absolute size-3.5 -translate-1/2 rounded-full border-2 border-white bg-route after:absolute after:-inset-2.5"
             }
             style={{ left: x, top: y }}
           >

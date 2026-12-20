@@ -1,5 +1,6 @@
 "use client";
 
+import { BoutonPlus } from "@/components/Tiroir";
 import { type FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Annonce, { annonceApres } from "@/components/Annonce";
 import type { Brouillon } from "@/components/Carnet";
@@ -72,7 +73,8 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
   const [pays, setPays] = usePays();
   const [favoris, setFavoris] = useStocke<string[]>("favoris", AUCUN);
   const [rayon, setRayon] = useStocke<number>("rayon", 10);
-  const [calcul, setCalcul] = useStocke<boolean>("calcul", true); // ouvert dès le début ; le choix de le replier est gardé
+  const [reglages, setReglages] = useState(false); // pays, poids lourd, réservoir et consommation
+  const [outils, setOutils] = useState(false); // tri et filtres
   const [criteres, setCriteres] = useState<Criteres>(AUCUN_CRITERE);
   // Les services et les cartes ne sont connus qu'en France, les horaires dans quelques pays.
   const actifs: Criteres = { ouvert: criteres.ouvert && AVEC_HORAIRES.includes(pays), services: pays === "FR" ? criteres.services : AUCUN_CRITERE.services, carte: pays === "FR" ? criteres.carte : "", nonstop: pays === "FR" && criteres.nonstop };
@@ -249,6 +251,7 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
         : t("autour de {ville}", { ville: nomVille });
   useChargerAvis([...liste.map((s) => s.id), ...(autour?.type === "carburant" ? (autour.rep?.lieux ?? []).map((l) => l.id) : [])]);
   const paysAffiches = [...new Set(liste.map((s) => paysDeId(s.id)))];
+  const avecCalcul = !electrique && statutReel(pays, td) === "stations";
   const choixRayon = (
     <label className="flex items-center gap-2">
       {t("Rayon")}
@@ -332,11 +335,10 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
 
   return (
     <>
-      <section aria-label={t("Recherche")} className="space-y-4 bg-route px-4 pb-5">
+      <section aria-label={t("Recherche")} className="space-y-4 bg-brume px-4 pb-5">
         <ChoixCarburant
           groupe="carburant"
           pays={pays}
-          poidsLourd={[poidsLourd, setPoidsLourd]}
           valeur={electrique ? "Electrique" : carburant}
           changer={(e: Energie) => {
             setElectrique(e === "Electrique");
@@ -354,19 +356,6 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
           </svg>
           {t("Trouver autour de moi")}
         </button>
-        <div className="flex items-center gap-3 text-white">
-          <label htmlFor="pays">{t("Pays")}</label>
-          <ChoixPays
-            id="pays"
-            valeur={pays}
-            changer={(p) => {
-              setPays(p);
-              setSaisie("");
-              setVilles([]);
-            }}
-            style="flex-1 bg-white text-asphalte"
-          />
-        </div>
         {statutReel(pays, td) !== "stations" && <p className="rounded-lg bg-white p-3 text-asphalte">{phrasePrix(pays, td)}</p>}
         <form onSubmit={soumettre} role="search">
           <div className="flex">
@@ -402,34 +391,51 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
             </ul>
           </div>
         )}
-      </section>
-
-      <section hidden={electrique || statutReel(pays, td) !== "stations"} className="border-b border-trait bg-white px-4">
-        <h2>
-          <button
-            type="button"
-            aria-expanded={calcul}
-            aria-controls="calculateur"
-            onClick={() => setCalcul(!calcul)}
-            className="flex min-h-13 w-full items-center justify-between gap-3 py-2 text-start font-semibold"
-          >
-            <span>
-              {t("Calculer mon économie réelle")}
-              <span className="block text-[0.95rem] font-normal text-gris">{t("Plein de {litres} L, {conso}", { litres: enDecimal(vehicule.reservoir), conso: `${enDecimal(convertirConso(vehicule.conso))} ${uniteConso()}` })}</span>
-            </span>
-            <svg viewBox="0 0 24 24" aria-hidden="true" className={`size-6 shrink-0 transition-transform motion-reduce:transition-none ${calcul ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-        </h2>
-        <div id="calculateur" hidden={!calcul} className="pb-4">
-        <p className="mb-3 text-[0.95rem] text-gris">
-          {t("Chaque station affiche ce que vous gagnez sur un plein par rapport à la plus proche, une fois le détour payé.")}
-        </p>
-        <div className="flex gap-3">
-          <ChampNombre id="reservoir" nom={t("Votre réservoir")} unite={t("litres")} valeur={vehicule.reservoir} min={5} max={1500} changer={(reservoir) => setVehicule({ ...vehicule, reservoir })} />
-          <ChampNombre id="conso" nom={t("Consommation")} unite={uniteConso()} valeur={convertirConso(vehicule.conso)} min={enMiles() ? 5 : 1} max={enMiles() ? 200 : 60} changer={(v) => setVehicule({ ...vehicule, conso: convertirConso(v) })} />
-        </div>
+        <div>
+          <BoutonPlus
+            ouvert={reglages}
+            basculer={() => setReglages(!reglages)}
+            style="w-full justify-between"
+            nom={
+              <span className="min-w-0">
+                {t("Plus de réglages")}
+                <span className="block text-[0.95rem] font-normal">
+                  {[nomPays(pays), !electrique && poidsLourd && t("Poids lourds"), avecCalcul && t("Plein de {litres} L, {conso}", { litres: enDecimal(vehicule.reservoir), conso: `${enDecimal(convertirConso(vehicule.conso))} ${uniteConso()}` })].filter(Boolean).join(" / ")}
+                </span>
+              </span>
+            }
+          />
+          <div hidden={!reglages} className="mt-2 space-y-4">
+            <div className="flex items-center gap-3">
+              <label htmlFor="pays">{t("Pays")}</label>
+              <ChoixPays
+                id="pays"
+                valeur={pays}
+                changer={(p) => {
+                  setPays(p);
+                  setSaisie("");
+                  setVilles([]);
+                }}
+                style="flex-1 bg-white text-asphalte"
+              />
+            </div>
+            {!electrique && (
+              <label className="flex min-h-11 items-center gap-3">
+                <input type="checkbox" className="size-6 accent-route" checked={poidsLourd} onChange={(e) => setPoidsLourd(e.currentTarget.checked)} />
+                {t("Poids lourd : stations avec piste adaptée")}
+              </label>
+            )}
+            <div hidden={!avecCalcul} className="rounded-lg bg-white p-3 text-asphalte">
+              <h2 className="font-semibold">{t("Calculer mon économie réelle")}</h2>
+              <p className="mb-3 text-[0.95rem] text-gris">
+                {t("Chaque station affiche ce que vous gagnez sur un plein par rapport à la plus proche, une fois le détour payé.")}
+              </p>
+              <div className="flex gap-3">
+                <ChampNombre id="reservoir" nom={t("Votre réservoir")} unite={t("litres")} valeur={vehicule.reservoir} min={5} max={1500} changer={(reservoir) => setVehicule({ ...vehicule, reservoir })} />
+                <ChampNombre id="conso" nom={t("Consommation")} unite={uniteConso()} valeur={convertirConso(vehicule.conso)} min={enMiles() ? 5 : 1} max={enMiles() ? 200 : 60} changer={(v) => setVehicule({ ...vehicule, conso: convertirConso(v) })} />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -453,12 +459,7 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
           <div className="px-1 py-2">
             <h2 className="text-xl font-extrabold">{t(electrique ? "Où recharger ?" : "Où faire le plein ?")}</h2>
             <p className="mt-1 max-w-prose">
-              {t("Utilisez votre position, ou écrivez une adresse, une ville ou un code postal.")}{" "}
-              {electrique
-                ? t("Les bornes s'affichent de la plus proche à la plus éloignée.")
-                : statutReel(pays, td) === "stations"
-                  ? t("La station la plus avantageuse s'affiche en premier, carburant du trajet compris. Près d'une frontière, vous voyez les deux pays.")
-                  : t("Les stations s'affichent de la plus proche à la plus éloignée.")}
+              {t("Utilisez votre position, ou écrivez une adresse, une ville ou un code postal.")}
             </p>
             <div className="-mx-1 mt-4">
               <PrixDuJour pays={pays} td={td} />
@@ -510,6 +511,9 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                 {choixRayon}
                 {liste.length > 0 && <ListeOuCarte carte={carte} changer={setCarte} />}
+                <BoutonPlus nom={<>{t("Trier et filtrer")}{nombreCriteres(actifs) > 0 && ` (${nombreCriteres(actifs)})`}</>} ouvert={outils} basculer={() => setOutils(!outils)} style="text-route" />
+              </div>
+              <div hidden={!outils} className="mt-2 space-y-2">
                 {liste.length > 0 && !carte && (
                 <label className="flex items-center gap-2">
                   {t("Trier par")}
@@ -589,8 +593,6 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
               </>
             )}
 
-            <PartagerMoinsChere stations={liste} carburant={resultat.carburant} />
-
             <ul hidden={carte} className={`space-y-3 ${attente ? "opacity-50" : ""}`}>
               {liste.map((s, i) => (
                 <Fragment key={s.id}>
@@ -605,10 +607,11 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
                 </Fragment>
               ))}
             </ul>
+            <PartagerMoinsChere stations={liste} carburant={resultat.carburant} />
             {liste.length > 0 && (
               <p className="px-1 text-sm text-gris">
                 {t("Prix officiels déclarés par les stations :")} <span dir="ltr">{paysAffiches.map((p) => SOURCES[p]).join(" ; ")}</span>.{" "}
-                {t("Distances à vol d'oiseau.")} {calcul && `${t("Le détour est estimé aller-retour avec 30 % de route en plus.")} `}
+                {t("Distances à vol d'oiseau.")} {`${t("Le détour est estimé aller-retour avec 30 % de route en plus.")} `}
                 {t("Le prix affiché à la pompe fait foi.")}
               </p>
             )}

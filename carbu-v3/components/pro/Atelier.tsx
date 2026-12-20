@@ -1,8 +1,9 @@
 "use client";
 // Atelier : voitures des clients, à vendre ou à livrer. Aucune case n'est obligatoire.
+import Partager from "@/components/Partager";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bloc, Bouton, carte, champ, Champ, Choix, Formulaire, Texte } from "@/components/pro/ui";
+import { Bloc, Bouton, carte, champ, Champ, Choix, Formulaire, Texte, Plus } from "@/components/pro/ui";
 import { BOITES, type ChampAtelier, ENERGIES_ATELIER, filtrer, type FiltresAtelier, SANS_FILTRE, SECTIONS, valeur, valeursDe } from "@/lib/atelier";
 import { texteDate } from "@/lib/echeances";
 import { locale, t as T } from "@/lib/langue";
@@ -85,6 +86,16 @@ function Feuille({ quoi, garage, fini }: { quoi: Impression; garage: string; fin
 const KM = SECTIONS[0].champs.find((c) => c.cle === "km")!;
 const PRIX = SECTIONS[3].champs[0];
 
+/** Fiche à envoyer. Sans `tout`, les champs internes (prix d'achat, panne, client…) sont laissés de côté, comme à l'impression. */
+const sansClient = (f: FicheAtelier) => titre({ ...f, client: undefined }); // sans marque ni plaque, le titre serait le nom du client
+const texteFiche = (v: VoitureAtelier, tout: boolean) => [
+  tout ? titre(v.fiche) : sansClient(v.fiche),
+  v.fiche.prix && lire(PRIX, v.fiche.prix),
+  ...SECTIONS.flatMap((s) => s.champs)
+    .filter((c) => v.fiche[c.cle] && c.cle !== "prix" && (tout || !c.interne))
+    .map((c) => `${nomCourt(c)} : ${lire(c, v.fiche[c.cle]!)}`),
+];
+
 /* ----------------------------------- Fiche ----------------------------------- */
 
 function Fiche({ v, voitures, enregistrer, fermer }: { v?: VoitureAtelier; voitures: VoitureAtelier[]; enregistrer: (statut: string, f: FicheAtelier) => Promise<boolean>; fermer: () => void }) {
@@ -153,7 +164,7 @@ function Filtres({ voitures, x, changer }: { voitures: VoitureAtelier[]; x: Filt
           <Choix nom={T("Marque")} valeur={x.marque} changer={met("marque")} vide={T("Toutes")} options={valeursDe(voitures, "marque").map((m) => [m, m])} />
           <Choix nom={T("Couleur")} valeur={x.couleur} changer={met("couleur")} vide={T("Toutes")} options={valeursDe(voitures, "couleur").map((m) => [m, m])} />
           <Texte nom={T("Moteur")} valeur={x.moteur} changer={met("moteur")} />
-          <Choix nom={T("Trier par")} valeur={x.tri} changer={met("tri")} options={[["recent", T("Plus récente fiche")], ["prix", T("Prix, du moins cher")], ["prix-haut", T("Prix, du plus cher")], ["km", T("Moins de kilomètres")], ["annee", T("Année, la plus récente")]]} />
+          <div className="col-span-2"><Choix nom={T("Trier par")} valeur={x.tri} changer={met("tri")} options={[["recent", T("Plus récente fiche")], ["prix", T("Prix, du moins cher")], ["prix-haut", T("Prix, du plus cher")], ["km", T("Moins de kilomètres")], ["annee", T("Année, la plus récente")]]} /></div>
         </div>
         {actifs > 0 && <p className="mt-2 text-sm text-gris">{T("Une voiture dont l'information manque n'est pas montrée.")}</p>}
       </details>
@@ -193,6 +204,7 @@ export default function Atelier({ t, faire }: PropsPro) {
             <Filtres voitures={voitures} x={x} changer={setX} />
             <p role="status" className="font-semibold">{liste.length === 0 ? T("Aucune voiture ne correspond.") : T("Voitures trouvées : {a}", { a: liste.length })}</p>
             {liste.length > 0 && <Bouton style="clair" onClick={() => setImpression({ genre: "liste", voitures: liste })}>{T("Imprimer cette liste")}</Bouton>}
+            {liste.length > 0 && <Partager large nom={T("Partager cette liste")} texte={() => [T("Nos voitures ({a})", { a: liste.length }), t.structure.nom, ...liste.map(({ fiche: f }) => [sansClient(f), f.circulation?.slice(0, 4), f.km && lire(KM, f.km), f.energie && T(f.energie), f.boite && T(f.boite), f.prix && lire(PRIX, f.prix)].filter(Boolean).join(", "))]} />}
           </>
         )}
         <ul className="space-y-3">
@@ -223,13 +235,20 @@ export default function Atelier({ t, faire }: PropsPro) {
                 )}
                 <div className="grid grid-cols-2 gap-2">
                   <Bouton style="clair" onClick={() => setOuvert(v.id)}>{T("Modifier")}</Bouton>
-                  {tous.length > 0 && <Bouton style="clair" aria-expanded={detail === v.id} onClick={() => setDetail(detail === v.id ? "" : v.id)}>{detail === v.id ? T("Fermer") : T("Toute la fiche")}</Bouton>}
-                  <Bouton style="clair" onClick={() => setImpression({ genre: "client", v })}>{T("Imprimer pour le client")}</Bouton>
-                  <Bouton style="clair" onClick={() => setImpression({ genre: "complete", v })}>{T("Imprimer pour le garage")}</Bouton>
                   {f.tel && <a href={`tel:${f.tel.replace(/[^\d+]/g, "")}`} className="flex min-h-12 items-center justify-center rounded-lg border border-gris/60 bg-white px-3 font-semibold">{T("Appeler")}</a>}
-                  <Bouton style="clair" onClick={() => partager(v.statut === "prete" ? T("Bonjour, votre voiture est prête ({a}). Vous pouvez venir la chercher. {b}", { a: titre(f), b: t.structure.nom }) : T("Bonjour, des nouvelles de votre voiture ({a}) : {b}. {c}", { a: titre(f), b: STATUTS_ATELIER[v.statut], c: t.structure.nom }))}>{T("Prévenir le client")}</Bouton>
-                  <Bouton style="clair" onClick={() => confirm(T("Supprimer cette voiture de l'atelier ? C'est définitif.")) && envoyer(v.id, v.statut, null, T("Voiture supprimée."))}>{T("Supprimer")}</Bouton>
+                  {tous.length > 0 && <Bouton style="clair" aria-expanded={detail === v.id} onClick={() => setDetail(detail === v.id ? "" : v.id)}>{detail === v.id ? T("Fermer") : T("Toute la fiche")}</Bouton>}
                 </div>
+                <Partager nom={T("Partager la fiche")} texte={() => texteFiche(v, false)} />
+                <Plus>
+                  <p className="text-sm text-gris">{T("« Partager la fiche » n'envoie ni le prix d'achat, ni la panne, ni les coordonnées du client.")}</p>
+                  <Partager nom={T("Partager toute la fiche, avec les informations privées")} texte={() => texteFiche(v, true)} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <Bouton style="clair" onClick={() => partager(v.statut === "prete" ? T("Bonjour, votre voiture est prête ({a}). Vous pouvez venir la chercher. {b}", { a: titre(f), b: t.structure.nom }) : T("Bonjour, des nouvelles de votre voiture ({a}) : {b}. {c}", { a: titre(f), b: STATUTS_ATELIER[v.statut], c: t.structure.nom }))}>{T("Prévenir le client")}</Bouton>
+                    <Bouton style="clair" onClick={() => setImpression({ genre: "client", v })}>{T("Imprimer pour le client")}</Bouton>
+                    <Bouton style="clair" onClick={() => setImpression({ genre: "complete", v })}>{T("Imprimer pour le garage")}</Bouton>
+                    <Bouton style="clair" onClick={() => confirm(T("Supprimer cette voiture de l'atelier ? C'est définitif.")) && envoyer(v.id, v.statut, null, T("Voiture supprimée."))}>{T("Supprimer")}</Bouton>
+                  </div>
+                </Plus>
               </li>
             );
           })}

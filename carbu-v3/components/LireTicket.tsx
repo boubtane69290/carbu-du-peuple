@@ -10,7 +10,7 @@ export default function LireTicket({ lu }: { lu: (r: TicketLu) => void }) {
   const [etat, setEtat] = useState<"" | "attente" | "lu" | "rien" | "panne">("");
   return (
     <div>
-      <label className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border-2 border-route bg-white px-4 text-center font-semibold text-route focus-within:outline-3 focus-within:outline-signal ${etat === "attente" ? "opacity-60" : ""}`}>
+      <label className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border-2 border-route bg-white px-4 text-center font-semibold text-route focus-within:outline-3 focus-within:outline-route ${etat === "attente" ? "opacity-60" : ""}`}>
         {etat === "attente" ? t("Lecture du ticket…") : t("Remplir avec une photo du ticket")}
         <input
           type="file"

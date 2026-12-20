@@ -34,7 +34,7 @@ export default function Usage({ t }: PropsPro) {
     })
     .filter((d) => d.n > 0);
   return (
-    <div className="space-y-7">
+    <div className="space-y-2.5">
       <Bloc titre={T("Utilisation sur 90 jours")}>
         <ul className="space-y-3">
           {[...lignes].sort((a, b) => total(b) - total(a)).map((l) => {

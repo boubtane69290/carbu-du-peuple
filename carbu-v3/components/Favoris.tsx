@@ -1,12 +1,15 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import { nomEtVille } from "@/components/PartagerStation";
+import { carteMaps } from "@/lib/partage";
 import { useEffect, useState } from "react";
 import OuvertureStation from "@/components/Ouverture";
 import { AvisStation } from "@/components/Signaler";
 import ActionsStation from "@/components/ActionsStation";
 import Alerte from "@/components/Alerte";
 import type { Brouillon } from "@/components/Carnet";
-import { Etoile, Itineraire, NomStation, Totem } from "@/components/CarteStation";
+import { DatePrix, Etoile, Itineraire, NomStation, Totem } from "@/components/CarteStation";
 import { nomCarburant } from "@/components/ChoixCarburant";
 import { ilYA, joliNom, prixLitre, symbole } from "@/lib/format";
 import { t } from "@/lib/langue";
@@ -95,14 +98,14 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
                 {p ? (
                   <div>
                     <Totem prix={p.valeur} devise={deviseDe(paysDeId(s.id))} />
-                    <p className="mt-1.5 text-sm text-gris">{p.maj ? t("Prix mis à jour {quand}", { quand: ilYA(p.maj) }) : t("Prix officiel en vigueur")}</p>
+                    <DatePrix maj={p.maj} />
                     {avant && Math.abs(ecart) / avant >= 0.025 && (
                       <p className={`font-semibold ${ecart > 0 ? "text-perte" : "text-gain"}`}>{t(ecart > 0 ? "En hausse de {montant} depuis votre dernière visite" : "En baisse de {montant} depuis votre dernière visite", { montant: `${prixLitre(Math.abs(ecart))} ${symbole(deviseDe(paysDeId(s.id)))}/L` })}</p>
                     )}
                   </div>
                 ) : (
                   <div>
-                    <p className="font-semibold text-perte">{t("Pas de {carburant} en ce moment", { carburant: nomCarburant(carburant, paysDeId(s.id)) })}</p>
+                    <p className="font-semibold text-perte">{s.anciens?.includes(carburant) ? t("Prix de plus de 5 jours : il n'est plus affiché.") : t("Pas de {carburant} en ce moment", { carburant: nomCarburant(carburant, paysDeId(s.id)) })}</p>
                     {s.ruptures?.[carburant] && <p className="text-sm text-gris">{t("En rupture, déclaré {quand}", { quand: ilYA(s.ruptures[carburant]!) })}</p>}
                   </div>
                 )}
@@ -123,11 +126,18 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
                   {t("Noter un plein ici")}
                 </button>
               )}
-              {p && <ActionsStation station={s} carburant={carburant} prix={p.valeur} />}
+              {p && <ActionsStation station={s} carburant={carburant} prix={p.valeur} maj={p.maj} />}
             </li>
           );
         })}
       </ul>
+      {!!donnees && (
+        <Partager
+          large
+          nom={t("Partager mes stations")}
+          texte={() => [t("Vos stations favorites"), ...stations.map((s) => { const p = s.prix[carburant]; return `${nomEtVille(s)}${p ? ` : ${nomCarburant(carburant, paysDeId(s.id))} ${prixLitre(p.valeur)} ${symbole(deviseDe(paysDeId(s.id)))}` : ""}\n${carteMaps(s.lat, s.lng)}`; })]}
+        />
+      )}
       {absentes.length > 0 && (
         <div className="rounded-lg bg-white p-4">
           <p>

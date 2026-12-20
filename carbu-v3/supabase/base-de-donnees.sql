@@ -407,6 +407,28 @@ create table if not exists carbu.atelier (
 create index if not exists atelier_structure on carbu.atelier (structure_id, maj desc);
 alter table carbu.atelier enable row level security;
 
+-- Une photo ou un PDF joint à un message, pour une seule personne.
+alter table carbu.fichiers add column if not exists message_id uuid references carbu.messages on delete cascade;
+create index if not exists fichiers_message on carbu.fichiers (message_id) where message_id is not null;
+alter table carbu.fichiers drop constraint if exists fichiers_usage_check;
+alter table carbu.fichiers add constraint fichiers_usage_check check (usage in ('document', 'prise', 'retour', 'frais', 'message'));
+alter table carbu.fichiers drop constraint if exists fichiers_check;
+alter table carbu.fichiers add constraint fichiers_check check (
+  case usage when 'document' then vehicule_id is not null when 'frais' then frais_id is not null when 'message' then message_id is not null else attribution_id is not null end);
+
+-- Téléphones qui ont accepté les notifications. L'adresse est donnée par le navigateur, chez Google, Apple, Mozilla ou Microsoft.
+alter table carbu.messages add column if not exists pousse_le timestamptz;
+create table if not exists carbu.appareils (
+  endpoint text primary key check (length(endpoint) <= 1000),
+  user_id uuid not null references auth.users on delete cascade,
+  p256dh text not null check (length(p256dh) between 80 and 100),
+  auth text not null check (length(auth) between 16 and 40),
+  langue text not null default 'fr',
+  vu_le timestamptz not null default now()
+);
+create index if not exists appareils_personne on carbu.appareils (user_id);
+alter table carbu.appareils enable row level security;
+
 -- Données d'un particulier, gardées avec son compte quand il le demande. Les papiers du coffre-fort n'y sont jamais.
 create table if not exists carbu.sauvegardes (
   user_id uuid primary key references auth.users on delete cascade,
@@ -856,16 +878,25 @@ end $$;
 
 drop function if exists public.pro_message(uuid, text, uuid, uuid, text);
 drop function if exists public.pro_message(uuid, text, uuid, uuid, text, text);
-create or replace function public.pro_message(p_structure uuid, p_type text, p_a uuid, p_vehicule uuid, p_texte text, p_categorie text default '', p_hs boolean default false)
+drop function if exists public.pro_message(uuid, text, uuid, uuid, text, text, boolean);
+create or replace function public.pro_message(p_structure uuid, p_type text, p_a uuid, p_vehicule uuid, p_texte text, p_categorie text default '', p_hs boolean default false,
+  p_fichier text default null, p_nom_fichier text default '')
 returns void language plpgsql security definer set search_path = '' as $$
-declare moi carbu.membres := carbu.moi(p_structure);
+declare moi carbu.membres := carbu.moi(p_structure); d record; v_id uuid;
 begin
   if length(trim(coalesce(p_texte, ''))) < 1 then raise exception 'Écrivez un message.'; end if;
+  -- Sans destinataire, un message va au responsable.
+  if p_type = 'consigne' and p_a is null then
+    select id into p_a from carbu.membres where structure_id = p_structure and role = 'patron' and actif and id <> moi.id order by cree_le limit 1;
+  end if;
   if p_vehicule is not null and not exists (select 1 from carbu.vehicules where id = p_vehicule and structure_id = p_structure) then
     raise exception 'Véhicule introuvable.';
   end if;
   if p_type = 'consigne' then
-    if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien')) then
+    -- Chacun peut écrire au responsable, et répondre à qui lui a écrit.
+    if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'equipe')
+        or exists (select 1 from carbu.membres where id = p_a and structure_id = p_structure and role = 'patron')
+        or exists (select 1 from carbu.messages where structure_id = p_structure and de_membre = p_a and a_membre = moi.id)) then
       raise exception 'Vous n''avez pas le droit de faire cette action.';
     end if;
     if not exists (select 1 from carbu.membres where id = p_a and structure_id = p_structure and actif) then
@@ -874,9 +905,44 @@ begin
   end if;
   insert into carbu.messages (structure_id, type, de_membre, a_membre, vehicule_id, texte, categorie, hs)
     values (p_structure, p_type, moi.id, case when p_type = 'consigne' then p_a end, p_vehicule, left(trim(p_texte), 1000), left(coalesce(p_categorie, ''), 30),
-      p_type = 'probleme' and p_vehicule is not null and coalesce(p_hs, false));
+      p_type = 'probleme' and p_vehicule is not null and coalesce(p_hs, false)) returning id into v_id;
+  if p_fichier is not null then
+    select * into d from carbu.decoder(p_fichier, true);
+    perform carbu.verifier_place(p_structure, length(d.donnees));
+    insert into carbu.fichiers (structure_id, message_id, membre_id, usage, type, nom, mime, donnees, taille)
+      values (p_structure, v_id, moi.id, 'message', 'joint', left(trim(coalesce(p_nom_fichier, '')), 80), d.mime, d.donnees, length(d.donnees));
+  end if;
   -- Toute l'équipe peut mettre un véhicule hors service : mieux vaut un arrêt de trop qu'un accident.
   if p_type = 'probleme' and p_hs then update carbu.vehicules set statut = 'hors_service' where id = p_vehicule; end if;
+end $$;
+
+-- Enregistre ce téléphone pour les notifications. Seuls les services connus des navigateurs sont acceptés.
+create or replace function public.pro_appareil(p_endpoint text, p_p256dh text, p_auth text, p_langue text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Connectez-vous.'; end if;
+  if p_endpoint !~ '^https://([a-z0-9-]+\.)*(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)/' then raise exception 'Ce navigateur ne peut pas recevoir de notifications.'; end if;
+  insert into carbu.appareils (endpoint, user_id, p256dh, auth, langue) values (p_endpoint, auth.uid(), p_p256dh, p_auth, left(p_langue, 5))
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, langue = excluded.langue, vu_le = now();
+  delete from carbu.appareils where user_id = auth.uid() and endpoint not in (select endpoint from carbu.appareils where user_id = auth.uid() order by vu_le desc limit 5);
+end $$;
+
+create or replace function public.pro_appareil_retirer(p_endpoint text) returns void
+language sql security definer set search_path = '' as $$ delete from carbu.appareils where endpoint = p_endpoint and user_id = auth.uid() $$;
+
+-- Téléphones à prévenir pour les messages que je viens d'envoyer. Chaque message ne compte qu'une fois.
+create or replace function public.pro_a_prevenir(p_structure uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); r jsonb;
+begin
+  with g as (
+    update carbu.messages set pousse_le = now() where structure_id = p_structure and de_membre = moi.id and pousse_le is null and cree_le > now() - interval '10 minutes' returning *
+  )
+  select coalesce(jsonb_agg(distinct jsonb_build_object('endpoint', a.endpoint, 'p256dh', a.p256dh, 'auth', a.auth, 'langue', a.langue, 'type', g.type, 'de', moi.nom)), '[]') into r
+    from g join carbu.membres m on m.structure_id = p_structure and m.actif and m.id <> moi.id
+      and (m.id = g.a_membre or (g.type = 'probleme' and (carbu.peut(m, 'trajets') or carbu.peut(m, 'entretien'))))
+    join carbu.appareils a on a.user_id = m.user_id and a.vu_le > now() - interval '90 days';
+  return r;
 end $$;
 
 create or replace function public.pro_message_lu(p_message uuid) returns void
@@ -974,6 +1040,8 @@ begin
     when 'document' then carbu.peut(moi, 'equipe') or carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien')
       or exists (select 1 from carbu.attributions where vehicule_id = f.vehicule_id and membre_id = moi.id and fin is null)
     when 'frais' then carbu.peut(moi, 'comptabilite') or exists (select 1 from carbu.frais where id = f.frais_id and membre_id = moi.id)
+    -- Un fichier envoyé à quelqu'un n'est visible que par lui et par son auteur.
+    when 'message' then exists (select 1 from carbu.messages where id = f.message_id and (a_membre = moi.id or de_membre = moi.id or (type = 'probleme' and (carbu.peut(moi, 'entretien') or carbu.peut(moi, 'trajets')))))
     else carbu.peut(moi, 'trajets') or exists (select 1 from carbu.attributions where id = f.attribution_id and membre_id = moi.id) end;
   if not ok then raise exception 'Vous n''avez pas le droit de voir ce fichier.'; end if;
   return 'data:' || f.mime || ';base64,' || replace(encode(f.donnees, 'base64'), E'\n', '');
@@ -1315,12 +1383,13 @@ begin
         'code', case when equipe and user_id is null and code_expire > now() then code end) order by nom), '[]')
       from carbu.membres where structure_id = p_structure and actif and (equipe or trajets or entretien or compta)),
     'messages', (select coalesce(jsonb_agg(x.j order by x.cree_le desc), '[]') from (
-      select g.cree_le, jsonb_build_object('id', g.id, 'type', g.type, 'de', d.nom, 'a', r.nom, 'pour_moi', g.a_membre = moi.id,
+      select g.cree_le, jsonb_build_object('id', g.id, 'type', g.type, 'de', d.nom, 'de_id', d.id, 'a', r.nom,
+          'fichier', case when g.type = 'probleme' or moi.id in (g.a_membre, g.de_membre) then (select jsonb_build_object('id', f.id, 'nom', f.nom, 'pdf', f.mime = 'application/pdf') from carbu.fichiers f where f.message_id = g.id limit 1) end, 'pour_moi', g.a_membre = moi.id,
           'de_moi', g.de_membre = moi.id, 'vehicule', g.vehicule_id, 'plaque', v.plaque, 'texte', g.texte, 'categorie', g.categorie, 'hs', g.hs, 'quand', g.cree_le, 'lu', g.lu_le, 'regle', g.regle_le) as j
       from carbu.messages g join carbu.membres d on d.id = g.de_membre
       left join carbu.membres r on r.id = g.a_membre left join carbu.vehicules v on v.id = g.vehicule_id
       where g.structure_id = p_structure and (g.a_membre = moi.id or g.de_membre = moi.id
-        or (g.type = 'probleme' and (entretien or trajets)) or (g.type = 'consigne' and trajets))
+        or (g.type = 'probleme' and (entretien or trajets)) or (g.type = 'consigne' and trajets and r.role is distinct from 'patron'))
       order by g.cree_le desc limit 60) x),
     'entretiens', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'vehicule', e.vehicule_id, 'libelle', e.libelle, 'km', e.km, 'le', e.le, 'type', e.type, 'mois', e.tous_les_mois, 'cout', e.cout)), '[]')
       from carbu.entretiens e join carbu.vehicules v on v.id = e.vehicule_id and v.actif

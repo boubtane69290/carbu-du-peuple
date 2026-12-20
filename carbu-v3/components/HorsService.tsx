@@ -1,5 +1,6 @@
 "use client";
 
+import Tiroir from "@/components/Tiroir";
 import { useState } from "react";
 import { lienMaps } from "@/lib/auto";
 import { ilYA } from "@/lib/format";
@@ -31,8 +32,7 @@ export default function HorsService() {
   const clair = "min-h-12 w-full rounded-lg border-2 border-route px-3 py-2 font-semibold text-route disabled:opacity-60";
 
   return (
-    <section className={`rounded-lg bg-white p-4 ${hs ? "border-s-8 border-s-perte" : ""}`}>
-      <h2 className="text-xl font-extrabold">{hs ? t("Voiture hors service") : t("Voiture en panne ?")}</h2>
+    <Tiroir titre={hs ? t("Voiture hors service") : t("Voiture en panne ?")} ouvert={Boolean(hs)}>
       {hs ? (
         <div className="mt-2 space-y-3">
           <p className="text-gris">{t("Signalée {quand}", { quand: ilYA(hs.quand) })}</p>
@@ -56,6 +56,6 @@ export default function HorsService() {
         <button type="button" onClick={() => setOuvert(true)} className={`mt-2 ${clair}`}>{t("Signaler la voiture hors service")}</button>
       )}
       <p className="mt-2 text-sm text-gris">{t("Noté sur ce téléphone seulement. Pour que toute la famille le voie, créez un espace « Famille » dans l'Espace Pro.")}</p>
-    </section>
+    </Tiroir>
   );
 }

@@ -192,17 +192,21 @@ function ToutesLesOptions({ pays }: { pays: string }) {
         <p className="mt-4 rounded-lg bg-brume p-3">
           <strong className="font-semibold">{nomPays(pays)}.</strong> {phrasePrix(pays, td)}
         </p>
-        <ul className="mt-5 space-y-5">
+        <ul className="mt-4 divide-y divide-trait">
           {options.map((o) => (
-            <li key={o.trace} className="flex gap-4">
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 size-8 shrink-0 text-route" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d={o.trace} />
-              </svg>
-              <div>
-                <h3 className="text-lg leading-snug font-semibold">{o.nom}</h3>
-                <p>{o.texte}</p>
-                {o.limite && <p className="mt-1 text-gris">{o.limite}</p>}
-              </div>
+            <li key={o.trace}>
+              <details>
+                <summary className="flex min-h-13 cursor-pointer items-center gap-3 py-1.5">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 shrink-0 text-route" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={o.trace} />
+                  </svg>
+                  <h3 className="text-lg leading-snug font-semibold">{o.nom}</h3>
+                </summary>
+                <div className="ps-10 pb-3">
+                  <p>{o.texte}</p>
+                  {o.limite && <p className="mt-1 text-gris">{o.limite}</p>}
+                </div>
+              </details>
             </li>
           ))}
         </ul>
@@ -232,14 +236,12 @@ function ToutesLesOptions({ pays }: { pays: string }) {
 }
 
 const BOUTONS = [
-  { vers: "/particulier", nom: "Trouver du carburant", texte: "Les stations et les bornes autour de vous.", trace: ICONES.station },
-  { vers: "/particulier#trajet", nom: "Trouver des stations sur votre trajet", texte: "Indiquez votre départ et votre arrivée : vous voyez où vous arrêter.", trace: ICONES.route },
-  { vers: "/particulier#auto", nom: "Ma voiture", texte: "Entretien, rappels, place de parking.", trace: ICONES.cout },
+  { vers: "/particulier", nom: "Trouver du carburant", trace: ICONES.station },
+  { vers: "/particulier#trajet", nom: "Trouver des stations sur votre trajet", trace: ICONES.route },
+  { vers: "/particulier#auto", nom: "Ma voiture", trace: ICONES.cout },
+  { vers: "/particulier#cout", nom: "Le coût de votre trajet", trace: ICONES.economie },
 ];
-const BOUTONS_PRO = [
-  { vers: "/pro", nom: "Ouvrir l'Espace Pro", texte: "Vos véhicules, votre équipe, vos tickets et vos entretiens.", trace: ICONES.camion },
-  ...BOUTONS.slice(0, 2),
-];
+const BOUTONS_PRO = [{ vers: "/pro", nom: "Ouvrir l'Espace Pro", trace: ICONES.camion }, BOUTONS[0], BOUTONS[1], BOUTONS[3]];
 const PROFILS = [["particulier", "Particulier"], ["pro", "Professionnel"]] as const;
 
 export default function Accueil() {
@@ -250,23 +252,23 @@ export default function Accueil() {
 
   return (
     <main className="mx-auto min-h-dvh max-w-xl">
-      <div className="bg-route px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-6 text-white">
+      <div className="px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
         <div className="flex gap-2">
-          <ChoixLangue valeur={langue} changer={setLangue} style="border border-white/70 bg-route" />
-          <ChoixPays valeur={pays} changer={setPays} style="flex-1 border border-white/70 bg-route" />
+          <ChoixLangue valeur={langue} changer={setLangue} style="border border-gris/40 bg-white" />
+          <ChoixPays valeur={pays} changer={setPays} style="flex-1 border border-gris/40 bg-white" />
         </div>
-        <div className="mt-6 flex items-center justify-between gap-3">
-          <h1 className="text-5xl leading-[1.02] font-extrabold tracking-tight">{config.nom}</h1>
+        <div className="mt-8 flex items-center justify-between gap-3">
+          <h1 className="text-6xl leading-none font-extrabold tracking-tighter">{config.nom}</h1>
           <Urgence />
         </div>
-        <p className="mt-3 text-xl leading-snug">{t("Le carburant le moins cher et la gestion de véhicule")}</p>
+        <p className="mt-3 text-2xl leading-tight font-semibold tracking-tight text-gris">{t("Le carburant le moins cher et la gestion de véhicule")}</p>
 
-        <fieldset className="mt-5">
-          <legend className="text-lg font-semibold">{t("Vous êtes :")}</legend>
-          <div className="mt-2 grid grid-cols-2 gap-1 rounded-xl border border-white/70 p-1">
+        <fieldset className="mt-7">
+          <legend className="font-semibold">{t("Vous êtes :")}</legend>
+          <div className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-asphalte/7 p-1">
             {PROFILS.map(([cle, nom]) => (
               <button key={cle} type="button" aria-pressed={(profil === "pro") === (cle === "pro")} onClick={() => setProfil(cle)}
-                className={`min-h-14 rounded-lg px-2 py-1 text-lg leading-tight font-extrabold wrap-anywhere ${(profil === "pro") === (cle === "pro") ? "bg-white text-asphalte" : "text-white"}`}>
+                className={`min-h-12 rounded-full px-2 py-1 text-lg leading-tight font-extrabold wrap-anywhere ${(profil === "pro") === (cle === "pro") ? "bg-white shadow-sm" : ""}`}>
                 {t(nom)}
               </button>
             ))}
@@ -275,32 +277,20 @@ export default function Accueil() {
 
         <MoinsCher key={pays} pays={pays} />
 
-        <nav aria-label={t("Choisir un mode")} className="mt-4 space-y-3">
+        <nav aria-label={t("Choisir un mode")} className="mt-4 grid grid-cols-2 gap-3">
           {(profil === "pro" ? BOUTONS_PRO : BOUTONS).map((b, i) => (
-            <Link key={b.vers} href={b.vers} className={`flex items-center gap-4 rounded-xl px-4 py-5 text-asphalte active:brightness-95 ${i === 0 ? "bg-signal" : "bg-white"}`}>
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-11 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <Link key={b.vers} href={b.vers} className={`flex min-h-32 flex-col justify-between gap-2 rounded-xl p-4 text-asphalte active:brightness-95 ${i === 0 ? "bg-signal" : "bg-white"}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-9 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d={b.trace} />
               </svg>
-              <span className="min-w-0">
-                <span className="block text-2xl leading-tight font-extrabold wrap-anywhere">{t(b.nom)}</span>
-                <span className="mt-0.5 block text-lg leading-snug">{t(b.texte)}</span>
-              </span>
+              <span className="text-lg leading-tight font-extrabold wrap-anywhere">{t(b.nom)}</span>
             </Link>
           ))}
         </nav>
-        <Link href="/particulier#cout" className="mt-3 flex min-h-12 items-center gap-3 rounded-xl border border-white/70 px-4 py-2 text-lg font-semibold">
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d={ICONES.economie} />
-          </svg>
-          <span className="min-w-0 leading-tight">
-            {t("Le coût de votre trajet")}
-            <span className="mt-0.5 block text-base font-normal">{t("Le carburant et les péages, aller-retour, partagés entre passagers.")}</span>
-          </span>
-        </Link>
         {profil !== "pro" && proConfigure && <Link href="/particulier#compte" className="mt-3 flex min-h-11 items-center font-semibold underline underline-offset-4">{t("Mon compte : garder mes données")}</Link>}
       </div>
 
-      <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="flex min-h-16 w-full items-center justify-between gap-3 bg-white px-4 py-3 text-start">
+      <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="mx-4 flex min-h-16 w-[calc(100%-2rem)] items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-start">
         <span>
           <span className="block text-lg font-extrabold">{t("Toutes les options")}</span>
           <span className="block text-gris">{t("Prix du jour, alertes, installation, Espace Pro")}</span>

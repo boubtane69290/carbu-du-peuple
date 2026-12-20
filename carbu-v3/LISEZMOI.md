@@ -59,6 +59,8 @@ Sans clé, les prix anglais viennent du fichier public. Le service anglais refus
 - **Accueil :** choix « Particulier / Professionnel » en haut ; « Le coût de votre trajet » a son propre bouton (`/particulier#cout`).
 - **Compte des particuliers (facultatif) :** email et mot de passe, avec la même connexion que l'Espace Pro. `lib/compte.ts`, table `carbu.sauvegardes`. Les papiers et la place de parking ne partent jamais.
 - **Atelier (garages et mécaniciens) :** fiche complète de chaque voiture, aucune case obligatoire, recherche et filtres, impression pour le client (sans prix d'achat, panne ni coordonnées) ou pour le garage. `lib/atelier.ts`, table `carbu.atelier`. Le bouton est dans « Ma journée » pour les autres métiers.
+- **Messages avec photo ou PDF :** pour une seule personne, avec « lu » et réponse. Un chauffeur peut écrire au responsable.
+- **Notifications de l'Espace Pro :** `lib/pousser.ts` et `/api/prevenir`, gratuites. Leurs clés sont calculées à partir de `TOMTOM_CLE` ; si vous changez cette clé, chaque téléphone se réabonne à sa prochaine ouverture. Pour les séparer, ajoutez `NOTIFICATIONS_CLE` (au moins 32 caractères au hasard) dans Vercel. Sur iPhone, l'application doit être sur l'écran d'accueil.
 - **Accueil :** la station la moins chère en un appui (`components/MoinsCher.tsx`).
 - **Coffre-fort :** papiers en photo ou PDF, gardés dans le navigateur (`lib/coffre.ts`), avec sauvegarde ZIP.
 - **Prêt de la voiture :** à qui, de quand à quand, et qui conduisait le jour d'une amende (`components/Prets.tsx`).
@@ -96,12 +98,17 @@ Sans clé, les prix anglais viennent du fichier public. Le service anglais refus
 - **Simulateur Pro :** hypothèses dans `lib/economies-pro.ts`. Tant que les comptes Pro sont fermés, le bouton « Tester » ouvre un email.
 
 ## Nouveautés de la version 7
-- **Ruptures :** l'application lit maintenant le fichier de l'État qui contient les ruptures. Elle les affiche, avec la part des stations touchées par département. Une rupture déclarée depuis plus de 60 jours est ignorée : le carburant n'est plus vendu.
+- **Ruptures :** l'application lit maintenant le fichier de l'État qui contient les ruptures. Elle les affiche, avec la part des stations touchées par département. Seules les ruptures déclarées depuis moins de 3 jours, à moins de 15 km, sont annoncées. Pour une rupture plus ancienne, la station n'est simplement plus proposée pour ce carburant.
 - **Signalements :** rupture, station fermée, prix, AdBlue, carte acceptée. Sans compte ni texte libre. Une voix par téléphone, 20 envois par heure au plus. À partir de 2 avis d'accord, la station passe en bas de la liste.
   Pour effacer les signalements d'une station, dans Supabase, **SQL Editor** : `delete from carbu.signalements where station = 'NUMERO';`
 - **Ouvert maintenant :** France, Espagne, Autriche, Allemagne. Environ la moitié des stations françaises sans automate ne donnent pas leurs horaires.
 - **AdBlue et cartes pro :** l'État ne les publie pas. Elles viennent d'OpenStreetMap et manquent pour beaucoup de stations.
 - **Frontière :** à moins de 40 km de l'Espagne, de l'Italie, de la Belgique, du Luxembourg, de la Suisse ou de l'Allemagne. Prix par station en Espagne et en Italie, prix maximum officiel en Belgique, moyenne de la semaine ailleurs.
+- **Rangement :** chaque rubrique est un tiroir (`components/Tiroir.tsx`) qu'on ouvre d'un appui. Pays, poids lourd, réservoir et consommation sont dans « Plus de réglages » ; services, partage, signalement et plein noté dans « Plus d'options » de chaque station.
+- **Pénurie :** annoncée au-dessus de 15 % des stations ; de 5 à 15 %, « quelques stations en manquent » (`niveauPenurie` dans `components/Penurie.tsx`).
+- **Prix de plus de 5 jours :** ils ne sont plus montrés, dans aucun pays (`AGE_MAX_JOURS` dans `lib/api.ts`). Le calcul des pénuries compte toujours ces stations.
+- **Partage :** un seul bouton, `components/Partager.tsx`. Papiers, tickets et photos partent en fichiers (menu du téléphone, sinon téléchargement), le reste en texte. La fiche d'atelier partagée au client laisse de côté les champs `interne`.
+- **Prix de chaque jour :** dans « Prix sur 30 jours » : 7 jours, puis tout le mois. Un fichier de l'État par jour, France seulement.
 - **Meilleur jour :** calculé sur 28 jours, dans « Prix sur 30 jours ». Il ne s'affiche que si la différence est nette chaque semaine.
 - **Lecture des tickets :** faite sur le téléphone, gratuite. Les chiffres sont toujours à vérifier.
 - **Dépenses, budget et sauvegarde :** tout reste sur le téléphone.

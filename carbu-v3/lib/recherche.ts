@@ -1,5 +1,5 @@
 // Réunit les prix de tous les pays autour d'un point. Serveur uniquement.
-import { AGE_MAX_JOURS } from "@/lib/api";
+import { prixDepuis } from "@/lib/api";
 import { cleStation, getEnseignes } from "@/lib/enseignes";
 import { allemagneActive, autourAllemagne, autourAutriche, autourRoumanie, getEspagne, getItalie, getMexique, getQuebec } from "@/lib/etranger";
 import { getAustralie, getCroatie, getIslande, getPortugal, getSlovenie } from "@/lib/ouverts";
@@ -10,7 +10,7 @@ import { getOsm, type InfosOsm } from "@/lib/osm";
 import { departement, type Pays, paysAutour } from "@/lib/pays";
 import { distanceKm, type Flux, getFlux, heureParis, parisVersIso, type Position } from "@/lib/stations";
 import type { Carte, Service } from "@/lib/services";
-import type { Carburant, Moyenne, Penurie, Station, StationResultat, StationRupture, StationTrajet } from "@/lib/types";
+import { CARBURANTS, type Carburant, type Moyenne, type Penurie, type Station, type StationResultat, type StationRupture, type StationTrajet } from "@/lib/types";
 
 const FICHIERS = { FR: getFlux, ES: getEspagne, IT: getItalie, CA: getQuebec, MX: getMexique, GB: getRoyaumeUni, PT: getPortugal, HR: getCroatie, SI: getSlovenie, IS: getIslande, AU: getAustralie } as const;
 
@@ -53,9 +53,10 @@ function completer<T extends Omit<Station, "prix">>(s: T, enseignes: Map<string,
 }
 
 const SANS = new Map<string, never>();
+const RUPTURE_PROCHE_KM = 15; // au-delà, ce n'est plus « proche », même si la recherche va plus loin
 
 /** Stations proches en rupture déclarée, et part du département touchée. */
-function lireRuptures(stations: Station[], centre: Position, rayonKm: number, carburant: Carburant, poidsLourds: boolean, majMin: string) {
+function lireRuptures(stations: Station[], centre: Position, rayonKm: number, carburant: Carburant, poidsLourds: boolean) {
   const ruptures: StationRupture[] = [];
   let proche: Station | null = null;
   let dMin = Infinity;
@@ -63,15 +64,18 @@ function lireRuptures(stations: Station[], centre: Position, rayonKm: number, ca
     const d = distanceKm(centre, s);
     if (d < dMin) [proche, dMin] = [s, d];
     const depuis = s.ruptures?.[carburant];
-    if (!depuis || d > rayonKm || (poidsLourds && !s.poidsLourds)) continue;
+    if (!depuis || d > Math.min(rayonKm, RUPTURE_PROCHE_KM) || (poidsLourds && !s.poidsLourds)) continue;
     ruptures.push({ id: s.id, enseigne: s.enseigne, adresse: s.adresse, cp: s.cp, ville: s.ville, lat: s.lat, lng: s.lng, distanceKm: Math.round(d * 100) / 100, depuis: parisVersIso(depuis) });
   }
   const dep = proche && dMin <= 50 ? departement(proche.cp) : null;
-  return { ruptures: ruptures.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 20), penurie: dep ? (penuries(stations, carburant, majMin).find((p) => p.departement === dep) ?? null) : null };
+  return { ruptures: ruptures.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 20), penurie: dep ? (penuries(stations, carburant).find((p) => p.departement === dep) ?? null) : null };
 }
 
-/** Part des stations de chaque département qui vendent ce carburant et en manquent en ce moment. */
-export function penuries(stations: Station[], carburant: Carburant, majMin = heureParis(Date.now() - AGE_MAX_JOURS * 86_400_000)): Penurie[] {
+/**
+ * Part des stations de chaque département qui vendent ce carburant et en manquent en ce moment.
+ * Une station dont le prix a entre 5 et 30 jours vend toujours : l'oublier gonflerait la pénurie.
+ */
+export function penuries(stations: Station[], carburant: Carburant, majMin = heureParis(Date.now() - 30 * 86_400_000)): Penurie[] {
   const deps = new Map<string, { n: number; r: number }>();
   for (const s of stations) {
     const rupture = Boolean(s.ruptures?.[carburant]);
@@ -111,7 +115,7 @@ export interface Trouvailles {
 
 export async function chercherAutour(centre: Position, rayonKm: number, carburant: Carburant, poidsLourds: boolean, filtre: Filtre = {}): Promise<Trouvailles> {
   const concernes = paysAutour(centre.lat, centre.lng, rayonKm);
-  const majMin = heureParis(Date.now() - AGE_MAX_JOURS * 86_400_000);
+  const majMin = prixDepuis();
   const sortie: Trouvailles = { stations: [], recupereLe: Date.now(), perime: false, manquants: [], flux: null, ruptures: [], penurie: null };
 
   await Promise.all(
@@ -133,7 +137,7 @@ export async function chercherAutour(centre: Position, rayonKm: number, carburan
         ]);
         if (pays === "FR") {
           sortie.flux = flux;
-          const r = lireRuptures(flux.stations, centre, rayonKm, carburant, poidsLourds, majMin);
+          const r = lireRuptures(flux.stations, centre, rayonKm, carburant, poidsLourds);
           sortie.ruptures = r.ruptures.map((s) => ({ ...s, enseigne: s.enseigne ?? enseignes.get(cleStation(s.id)) ?? null }));
           sortie.penurie = r.penurie;
         }
@@ -172,7 +176,7 @@ export async function chercherLeLong(route: Itineraire, ecartKm: number, carbura
   const fin = route.points[route.points.length - 1];
   for (const p of paysAutour(fin.lat, fin.lng, ecartKm)) traverses.add(p);
   const mesurer = mesureur(route, ecartKm);
-  const majMin = heureParis(Date.now() - AGE_MAX_JOURS * 86_400_000);
+  const majMin = prixDepuis();
   const sortie = { stations: [] as StationTrajet[], recupereLe: Date.now(), perime: false, manquants: [] as Pays[] };
   const garder = (s: Omit<StationResultat, "distanceKm">) => {
     const m = mesurer(s);
@@ -219,6 +223,7 @@ export async function chercherLeLong(route: Itineraire, ecartKm: number, carbura
 /** Tous les prix des stations demandées (favoris). */
 export async function lireStations(ids: string[]): Promise<{ stations: Station[]; perime: boolean; recupereLe: number }> {
   const sortie = { stations: [] as Station[], perime: false, recupereLe: Date.now() };
+  const majMin = prixDepuis();
   const groupes = (Object.keys(FICHIERS) as (keyof typeof FICHIERS)[]).map(
     (p) => [p, new Set(ids.filter((i) => (p === "FR" ? !i.includes(":") : i.startsWith(`${p}:`))))] as const,
   );
@@ -232,7 +237,8 @@ export async function lireStations(ids: string[]): Promise<{ stations: Station[]
         if (!liste.has(s.id)) continue;
         sortie.stations.push({
           ...completer(s, enseignes, osm),
-          prix: Object.fromEntries(Object.entries(s.prix).map(([nom, p]) => [nom, { valeur: p.valeur, maj: p.maj && parisVersIso(p.maj) }])),
+          anciens: CARBURANTS.filter((c) => s.prix[c] && !prixDe(s, c, majMin)),
+          prix: Object.fromEntries(Object.entries(s.prix).filter(([c]) => prixDe(s, c as Carburant, majMin)).map(([nom, p]) => [nom, { valeur: p.valeur, maj: p.maj && parisVersIso(p.maj) }])),
         });
       }
     }),

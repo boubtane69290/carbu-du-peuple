@@ -1,5 +1,6 @@
 "use client";
 
+import Tiroir from "@/components/Tiroir";
 import { useState } from "react";
 import config from "@/data/config.json";
 import { t } from "@/lib/langue";
@@ -20,12 +21,11 @@ export default function Sauvegarde() {
   }
 
   return (
-    <div>
-      <h2 className="text-xl font-extrabold">{t("Changer de téléphone")}</h2>
+    <Tiroir titre={t("Changer de téléphone")}>
       <p className="mt-1">{t("Enregistrez vos favoris, votre carnet, vos dépenses et vos rappels dans un fichier, puis ouvrez ce fichier sur l'autre téléphone.")}</p>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <button type="button" onClick={sauver} className="min-h-12 rounded-lg bg-route px-3 font-semibold text-white">{t("Sauvegarder")}</button>
-        <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-gris/60 bg-white px-3 font-semibold focus-within:outline-3 focus-within:outline-signal">
+        <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-gris/60 bg-white px-3 font-semibold focus-within:outline-3 focus-within:outline-route">
           {t("Restaurer")}
           <input
             type="file"
@@ -45,6 +45,6 @@ export default function Sauvegarde() {
         </label>
       </div>
       <p role="status" className={`mt-2 font-semibold ${message?.erreur ? "text-perte" : "text-gain"}`}>{message?.texte}</p>
-    </div>
+    </Tiroir>
   );
 }

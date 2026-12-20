@@ -1,3 +1,4 @@
+import Tiroir from "@/components/Tiroir";
 import type { Plein } from "@/components/Carnet";
 import config from "@/data/config.json";
 import { bilan } from "@/lib/economies";
@@ -14,10 +15,9 @@ export default function Economies({ pleins, devise }: { pleins: Plein[]; devise:
   const s = symbole(devise);
   if (calculs.length === 0) {
     return (
-      <section className="rounded-lg bg-white p-4">
-        <h2 className="text-lg font-extrabold">{t("Combien avez-vous économisé ?")}</h2>
+      <Tiroir titre={t("Combien avez-vous économisé ?")}>
         <p className="mt-1">{t("Dans la liste des stations, touchez « Noter un plein ici ». L'application compare alors votre prix au prix moyen autour de vous.")}</p>
-      </section>
+      </Tiroir>
     );
   }
   return (

@@ -12,9 +12,11 @@ import ProSavingsCalculator from "@/components/pro/ProSavingsCalculator";
 import Suivi from "@/components/pro/Suivi";
 import { alertes as alertesDe } from "@/lib/echeances";
 import Tickets from "@/components/pro/Tickets";
+import { Notifications } from "@/components/pro/Messages";
 import { Bouton } from "@/components/pro/ui";
 import { base, deconnecter, type Droit, ErreurPro, estConnecte, lireLienEmail, proConfigure, type PropsPro, type Tableau } from "@/lib/pro";
 import { attendreLien, lienAttendu } from "@/lib/compte";
+import { eteindre, prevenir } from "@/lib/notifications";
 import { useLangue } from "@/lib/langue";
 import { fixerMonnaie } from "@/lib/monnaie-pro";
 import { TEXTES_PRO } from "@/lib/langue-pro";
@@ -130,12 +132,13 @@ export default function EspacePro() {
     };
   }, [ecran, espace]);
 
-  if (!proConfigure) return <Presentation langue={<ChoixLangue valeur={langue} changer={setLangue} style="max-w-[50%] border border-white/70 bg-asphalte" />} />;
+  if (!proConfigure) return <Presentation langue={<ChoixLangue valeur={langue} changer={setLangue} style="max-w-[50%] border border-gris/40 bg-white" />} />;
 
   const faire: PropsPro["faire"] = async (fonction, args, succes) => {
     setInfo(null);
     try {
       await base(fonction, args);
+      if (fonction === "message") prevenir(espace);
       if (fonction === "supprimer_structure") await demarrer("");
       else await ouvrirEspace(espace);
       setInfo(succes ? { texte: succes, erreur: false } : null);
@@ -146,7 +149,8 @@ export default function EspacePro() {
     }
   };
 
-  function quitter() {
+  async function quitter() {
+    await eteindre().catch(() => {}); // avant : il faut encore être connecté
     deconnecter();
     setT(null);
     setEspace("");
@@ -159,7 +163,7 @@ export default function EspacePro() {
     if (!confirm(T("Supprimer votre compte ? Vous n'aurez plus accès à cette équipe. C'est définitif."))) return;
     try {
       await base("supprimer_compte");
-      quitter();
+      await quitter();
       setInfo({ texte: T("Votre compte est supprimé."), erreur: false });
     } catch (e) {
       echec(e);
@@ -188,12 +192,12 @@ export default function EspacePro() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
-      <header className="bg-asphalte px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-4 text-white">
+      <header className="bg-brume px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-4">
         <div className="flex items-center justify-between gap-3">
           <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">{T("Changer de mode")}</Link>
-          <ChoixLangue valeur={langue} changer={setLangue} style="max-w-[50%] border border-white/70 bg-asphalte" />
+          <ChoixLangue valeur={langue} changer={setLangue} style="max-w-[50%] border border-gris/40 bg-white" />
         </div>
-        <h1 className="mt-2 text-2xl leading-tight font-extrabold">{t && ecran === "tableau" ? t.structure.nom : T("Espace Pro, Flottes & Locations")}</h1>
+        <h1 className="mt-2 text-3xl leading-tight font-extrabold">{t && ecran === "tableau" ? t.structure.nom : T("Espace Pro, Flottes & Locations")}</h1>
       </header>
 
       <div role={info?.erreur ? "alert" : "status"} className={info ? `flex items-start gap-3 border-b border-trait border-s-8 bg-white px-4 py-3 ${info.erreur ? "border-s-perte" : "border-s-gain"}` : ""}>
@@ -207,7 +211,7 @@ export default function EspacePro() {
         )}
       </div>
 
-      <main className="px-4 py-5">
+      <main className="px-3 py-4">
         {ecran === "chargement" && <p role="status" className="py-8 text-center text-lg">{T("Un instant…")}</p>}
         {ecran === "connexion" && (
           <div id="compte">
@@ -266,6 +270,7 @@ export default function EspacePro() {
         )}
         {ecran === "tableau" && t && (
           <>
+            {onglet === "journee" && <Notifications />}
             {onglet === "journee" && (droit("entretien") || droit("equipe")) && <Atelier t={t} droit={droit} faire={faire} />}
             {onglet === "journee" && (
               <MaJournee
@@ -301,7 +306,7 @@ export default function EspacePro() {
                     setInfo(null);
                     window.scrollTo(0, 0);
                   }}
-                  className={`relative flex h-16 w-full items-center justify-center gap-1 border-t-4 px-0.5 text-[0.95rem] ${onglet === id ? "border-signal font-extrabold" : "border-transparent text-gris"}`}
+                  className={`relative flex h-16 w-full items-center justify-center gap-1 border-t-2 px-0.5 text-[0.95rem] ${onglet === id ? "border-route font-extrabold" : "border-transparent text-gris"}`}
                 >
                   {nom}
                   {!!alertes?.[id] && (

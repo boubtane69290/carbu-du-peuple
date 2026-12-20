@@ -66,7 +66,7 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-xl pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
-      <header className="bg-route px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-3 text-white">
+      <header className="bg-brume px-4 pt-[calc(0.9rem+env(safe-area-inset-top))] pb-3">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl leading-tight font-extrabold tracking-tight">{config.nom}</h1>
           <div className="-my-2 flex items-center gap-4">

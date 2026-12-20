@@ -1,5 +1,6 @@
 "use client";
 
+import Partager from "@/components/Partager";
 import { useEffect, useState } from "react";
 import { Bloc, Bouton, carte, Choix, dateHeure, Formulaire, nomVehicule, SousOnglets, Texte } from "@/components/pro/ui";
 import { texteDate } from "@/lib/echeances";
@@ -18,13 +19,16 @@ function Devis({ t }: PropsPro) {
   const garages = t.fournisseurs.filter((f) => f.type === "garage" && f.email);
   const corps = v && T("Bonjour,\n\nPouvez-vous m'envoyer un devis pour ce véhicule ?\n\nVéhicule : {a}\nKilométrage : {b} km\nCarburant : {c}\nTravaux : {d}\n\nMerci de préciser le délai et la durée d'immobilisation.\n\nCordialement,\n{e}\n{f}", { a: nomVehicule(v), b: v.km.toLocaleString(locale()), c: [v.carburant, v.carburant2].filter(Boolean).map((x) => S(x)).join(" + "), d: travaux, e: t.moi.nom, f: t.structure.nom });
   return (
-    <Bloc titre={T("Demander un devis")}>
+    <Bloc titre={T("Demander un devis")} range>
       <div className={carte}>
         {garages.length > 0 && <Choix nom={T("Garage")} valeur={a} changer={setA} vide={T("Je choisirai dans l'email")} options={garages.map((f) => [f.email, f.nom])} />}
         <Choix nom={T("Véhicule")} valeur={vehicule} changer={setVehicule} vide={T("Choisir")} options={t.vehicules.map((x) => [x.id, nomVehicule(x)])} />
         <Texte nom={T("Travaux")} placeholder={T("Plaquettes de frein avant")} maxLength={300} valeur={travaux} changer={setTravaux} />
         {v && travaux.trim() ? (
-          <a className="flex min-h-12 items-center justify-center rounded-lg bg-asphalte px-4 font-semibold text-white" href={`mailto:${encodeURIComponent(a)}?subject=${encodeURIComponent(`Demande de devis, ${v.plaque}`)}&body=${encodeURIComponent(corps!)}`}>{T("Préparer l'email")}</a>
+          <>
+            <a className="flex min-h-12 items-center justify-center rounded-lg bg-asphalte px-4 font-semibold text-white" href={`mailto:${encodeURIComponent(a)}?subject=${encodeURIComponent(`Demande de devis, ${v.plaque}`)}&body=${encodeURIComponent(corps!)}`}>{T("Préparer l'email")}</a>
+            <Partager large texte={() => [corps]} />
+          </>
         ) : (
           <p className="text-sm text-gris">{T("Choisissez le véhicule et décrivez les travaux : l'email s'écrit tout seul.")}</p>
         )}
@@ -40,7 +44,7 @@ function Fournisseurs({ t, faire }: PropsPro) {
   const [tel, setTel] = useState("");
   const [email, setEmail] = useState("");
   return (
-    <Bloc titre={T("Garages et fournisseurs")}>
+    <Bloc titre={T("Garages et fournisseurs")} range nombre={t.fournisseurs.length}>
       {t.fournisseurs.map((f) => (
         <div key={f.id} className={carte}>
           <div>
@@ -49,6 +53,7 @@ function Fournisseurs({ t, faire }: PropsPro) {
             <div className="flex flex-wrap gap-x-4">
               {f.telephone && <a className={lien} href={`tel:${f.telephone.replace(/[^\d+]/g, "")}`}>{f.telephone}</a>}
               {f.email && <a className={`${lien} wrap-anywhere`} href={`mailto:${f.email}`}>{f.email}</a>}
+              <Partager texte={() => [f.nom, FOURNISSEURS[f.type], f.telephone, f.email]} />
               <button type="button" className={`${lien} text-perte`} onClick={() => confirm(T("Supprimer {a} ?", { a: f.nom })) && faire("fournisseur", { p_structure: t.structure.id, p_id: f.id, p_type: f.type, p_nom: null, p_telephone: "", p_email: "" }, T("Supprimé."))}>{T("Supprimer")}</button>
             </div>
           </div>
@@ -92,7 +97,7 @@ function Sinistres({ t, faire }: PropsPro) {
   const noms = new Map(t.vehicules.map((v) => [v.id, nomVehicule(v)]));
   const n = (s: string) => (s.trim() ? lireArgent(s) : 0);
   return (
-    <Bloc titre={T("Sinistres")}>
+    <Bloc titre={T("Sinistres")} range nombre={t.sinistres.length}>
       {t.sinistres.length > 0 && (
         <p>{T("Réparations : {a}. Franchises payées : {b}.", { a: argent(t.sinistres.reduce((s, x) => s + x.cout, 0)), b: argent(t.sinistres.reduce((s, x) => s + x.franchise, 0)) })}</p>
       )}
@@ -102,6 +107,7 @@ function Sinistres({ t, faire }: PropsPro) {
             <h3 className="font-semibold">{x.detail}</h3>
             <p className="text-gris">{[noms.get(x.vehicule) ?? T("Véhicule retiré"), texteDate(x.le), T("réparation {a}", { a: argent(x.cout) }), T("franchise {a}", { a: argent(x.franchise) }), x.clos && T("terminé")].filter(Boolean).join(", ")}</p>
           </div>
+          <Partager texte={() => [T("Sinistres"), noms.get(x.vehicule), texteDate(x.le), x.detail, T("réparation {a}", { a: argent(x.cout) }), T("franchise {a}", { a: argent(x.franchise) })]} />
           {!x.clos && (
             <Bouton
               style="clair"
@@ -198,6 +204,18 @@ export function Passees({ t }: PropsPro) {
               </li>
             ))}
       </ul>
+      {(vue === "faits" ? faits : pannes).length > 0 && (
+        <Partager
+          large
+          nom={T("Partager cet historique")}
+          texte={() => [
+            vehicule ? noms.get(vehicule) : t.structure.nom,
+            ...(vue === "faits"
+              ? faits.map((x) => [new Date(x.quand).toLocaleDateString(locale()), !vehicule && noms.get(x.vehicule), S(x.libelle), x.garage, x.cout !== null && argent(x.cout)].filter(Boolean).join(", "))
+              : pannes.map((x) => [dateHeure(x.quand), !vehicule && x.vehicule && noms.get(x.vehicule), x.texte, x.regle ? T("réglé") : T("en cours")].filter(Boolean).join(", "))),
+          ]}
+        />
+      )}
       {(vue === "faits" ? faits : pannes).length === 0 && <p>{T("Rien pour le moment.")}</p>}
     </Bloc>
   );
@@ -205,7 +223,7 @@ export function Passees({ t }: PropsPro) {
 
 export default function Garages(p: PropsPro) {
   return (
-    <div className="space-y-7">
+    <div className="space-y-2.5">
       <Devis {...p} />
       <Fournisseurs {...p} />
       <Sinistres {...p} />

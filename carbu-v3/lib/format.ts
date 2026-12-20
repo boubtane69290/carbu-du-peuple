@@ -35,9 +35,15 @@ export function ilYA(iso: string | null): string {
   if (minutes < 60) return t("il y a {n} min", { n: minutes });
   const heures = Math.round(minutes / 60);
   if (heures < 24) return t("il y a {n} h", { n: heures });
-  const jours = Math.round(heures / 24);
+  // Jours du calendrier : « hier » est bien la veille, et non « entre 24 et 36 h ».
+  const minuit = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const jours = Math.max(1, Math.round((minuit(new Date()) - minuit(new Date(iso))) / 86_400_000));
   return jours === 1 ? t("hier") : t("il y a {n} jours", { n: jours });
 }
+
+/** « hier (18 déc. à 09:28) » : quand la station a donné ce prix. */
+export const quandPrix = (iso: string) =>
+  `${ilYA(iso)} (${new Date(iso).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replaceAll(" ", "\u00a0")})`; // la date reste sur une ligne
 
 const PETITS_MOTS = /^(de|du|des|d|l|le|la|les|lès|sur|sous|en|et|aux?)$/;
 

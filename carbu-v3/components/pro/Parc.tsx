@@ -82,7 +82,7 @@ export function ReglagesEntreprise({ t, faire }: PropsPro) {
   const [devise, setDevise] = useState(t.structure.devise ?? "EUR");
   const [taux, setTaux] = useState(String(t.structure.tva ?? 20).replace(".", ","));
   return (
-    <Bloc titre={T("Réglages de l'entreprise")}>
+    <Bloc titre={T("Réglages de l'entreprise")} range>
       {ouvert ? (
         <div className={carte}>
           <Formulaire

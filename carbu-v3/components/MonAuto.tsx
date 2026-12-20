@@ -1,5 +1,7 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import Tiroir from "@/components/Tiroir";
 import { lazy, Suspense, useState } from "react";
 import type { Plein } from "@/components/Carnet";
 import ChampNombre from "@/components/ChampNombre";
@@ -87,8 +89,7 @@ function BonCarburant({ pays }: { pays: string }) {
   }
 
   return (
-    <section>
-      <h2 className="text-xl font-extrabold">{t("Que prend votre voiture ?")}</h2>
+    <Tiroir titre={t("Que prend votre voiture ?")} sous={energies.length> 0 && t("À mettre : {a}", { a: nomsEnergies(energies, pays) })}>
       <p className="mt-1">{t("Choisissez une ou deux énergies, par exemple gazole et électrique. FULLX vous prévient si vous cherchez le mauvais carburant.")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {energiesDuPays(pays).map((e) => (
@@ -99,7 +100,7 @@ function BonCarburant({ pays }: { pays: string }) {
       </div>
       {energies.length > 0 && <p className="mt-3 rounded-lg bg-signal px-4 py-3 text-xl font-extrabold text-asphalte">{t("À mettre : {a}", { a: nomsEnergies(energies, pays) })}</p>}
       <p className="mt-2 text-sm text-gris">{t("En cas de doute, regardez l'étiquette dans la trappe à carburant.")}</p>
-    </section>
+    </Tiroir>
   );
 }
 
@@ -129,9 +130,8 @@ function Consommation() {
   }
 
   return (
-    <section>
-      <h2 className="text-xl font-extrabold">{t("Combien consomme votre voiture ?")}</h2>
-      <div className="mt-3 space-y-4 rounded-lg bg-white p-4">
+    <Tiroir titre={t("Combien consomme votre voiture ?")} sous={profil !== null && enConso(utilisee, e.unite).join(" ")}>
+      <div className="space-y-4">
         <Groupe<Carrosserie> nom="Type de voiture" options={CARROSSERIES} valeur={p.carrosserie} choisir={(carrosserie) => changer({ carrosserie })} />
         <Groupe<Moteur> nom="Énergie" options={MOTEURS} valeur={p.moteur} choisir={(moteur) => changer({ moteur })} />
         <Groupe<Age> nom="Âge" options={AGES} detail={DETAIL_AGES} valeur={p.age} choisir={(age) => changer({ age })} />
@@ -163,7 +163,7 @@ function Consommation() {
           <p className="mt-1 text-sm text-gris">{t("Moyenne en ville et sur route. Votre carnet de pleins donne votre vrai chiffre.")}</p>
         </div>
       </div>
-    </section>
+    </Tiroir>
   );
 }
 
@@ -263,7 +263,7 @@ function CartePoste({ poste, carnet, changer, pays }: { poste: Poste; carnet: Ca
           <button
             type="button"
             onClick={() => confirm(t("Noter que c'est fait aujourd'hui ?")) && changer({ ...s, km: auKm ? carnet.km : null, date: aujourdhui() })}
-            className="min-h-11 font-semibold text-route underline underline-offset-4"
+            className="min-h-11 min-w-11 font-semibold text-route underline underline-offset-4"
           >
             {t("C'est fait")}
           </button>
@@ -308,8 +308,7 @@ function Entretien({ pays }: { pays: string }) {
   const duCarnet = pleins.reduce<number | null>((m, p) => (p.km !== null && (m === null || p.km > m) ? p.km : m), null);
   const propose = duCarnet !== null && duCarnet > (carnet.km ?? 0) ? duCarnet : null;
   return (
-    <section>
-      <h2 className="text-xl font-extrabold">{t("Entretien de la voiture")}</h2>
+    <Tiroir titre={t("Entretien de la voiture")}>
       <label className="mt-3 block rounded-lg bg-white p-4 font-semibold">
         {tk("Votre compteur aujourd'hui (km)")}
         <input
@@ -336,8 +335,25 @@ function Entretien({ pays }: { pays: string }) {
           <CartePoste key={p} poste={p} carnet={carnet} pays={pays} changer={(s) => setCarnet({ ...carnet, postes: { ...carnet.postes, [p]: s } })} />
         ))}
       </ul>
+      {Object.keys(carnet.postes).length > 0 && (
+        <div className="mt-3">
+          <Partager
+            large
+            nom={t("Partager mon entretien")}
+            texte={() => [
+              t("Entretien de la voiture"),
+              carnet.km !== null && `${t("Compteur")} : ${enKilometres(carnet.km)}`,
+              ...(Object.keys(POSTES) as Poste[]).map((p) => {
+                const s = carnet.postes[p];
+                const e = etatPoste(p, s, carnet.km, aujourdhui());
+                return s && `${t(POSTES[p].nom)} : ${[s.date && enDate(s.date), s.km != null && enKilometres(s.km), e && reste(e)].filter(Boolean).join(", ")}`;
+              }),
+            ]}
+          />
+        </div>
+      )}
       <p className="mt-2 text-sm text-gris">{t("Intervalles moyens. Le carnet du constructeur passe toujours avant. Un bruit, une vibration ou un voyant : n'attendez pas, allez chez un garagiste.")}</p>
-    </section>
+    </Tiroir>
   );
 }
 
@@ -359,8 +375,7 @@ function ServicesAuto({ pays }: { pays: string }) {
   const lieu: Lieu = ville.trim() ? { ville } : gps;
   const bouton = "flex min-h-16 items-center gap-3 rounded-lg bg-white px-3 py-2 leading-tight font-semibold active:bg-brume";
   return (
-    <section>
-      <h2 className="text-xl font-extrabold">{t("Un garage ou un service près de vous")}</h2>
+    <Tiroir titre={t("Un garage ou un service près de vous")}>
       <p className="mt-1">{t("Chaque bouton ouvre Google Maps avec la bonne recherche. Comparez les avis et demandez toujours un devis.")}</p>
       <div className="mt-3 flex gap-2">
         <label className="min-w-0 flex-1">
@@ -416,7 +431,7 @@ function ServicesAuto({ pays }: { pays: string }) {
           </div>
         </label>
       </div>
-    </section>
+    </Tiroir>
   );
 }
 
@@ -429,7 +444,7 @@ export default function MonAuto() {
   const [pleins] = useStocke<Plein[]>("pleins", AUCUN_PLEIN);
   const compteur = pleins.reduce<number | null>((m, p) => (p.km !== null && p.km > (m ?? -1) ? p.km : m), carnet.km);
   return (
-    <div className="space-y-8 px-4 py-5">
+    <div className="space-y-2.5 px-3 py-4">
       <div className="grid grid-cols-3 gap-2">
         {VUES.map((v) => (
           <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)} className={`min-h-12 rounded-lg border-2 px-1 leading-tight font-semibold ${vue === v ? "border-route bg-route text-white" : "border-gris/50 bg-white"}`}>{t(v)}</button>
@@ -438,15 +453,15 @@ export default function MonAuto() {
       {vue === "Ma voiture" && (
         <>
           <BonCarburant pays={pays} />
+          <Consommation />
+          <Entretien pays={pays} />
+          <ServicesAuto pays={pays} />
           <HorsService />
           <Garee />
           <Prets />
           <Coffre />
           <CartesFidelite />
           <RappelsConstructeurs />
-          <Consommation />
-          <Entretien pays={pays} />
-          <ServicesAuto pays={pays} />
         </>
       )}
       {vue === "Fiche" && <FicheAuto compteur={compteur} />}

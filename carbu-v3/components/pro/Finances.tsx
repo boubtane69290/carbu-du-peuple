@@ -21,7 +21,7 @@ export function Comparaison({ t, mois }: PropsPro & { mois: string }) {
   const b = t.structure.budget ? budget(t, t.structure.budget) : null;
   const total = depense(t, mois);
   return (
-    <Bloc titre={T("Dépenses et budget")}>
+    <Bloc titre={T("Dépenses et budget")} range>
       <div className={carte}>
         <p className="text-lg first-letter:uppercase">{nomMois(mois)} : <strong className="font-extrabold">{argent(total)}</strong></p>
         <Ecart nom={T("Le mois d'avant")} avant={depense(t, moisAvant(mois, 1))} maintenant={total} />
@@ -56,6 +56,7 @@ export function TvaParCarburant({ tickets, tva }: { tickets: Ticket[]; tva: (t: 
   return (
     <details>
       <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">{T("TVA par carburant")}</summary>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={T("TVA")}>
       <table className="w-full text-[0.95rem]">
         <thead><tr>{["", T("TTC"), T("TVA"), T("Récupérable")].map((x) => <th key={x} className={`${c} font-semibold`}>{x}</th>)}</tr></thead>
         <tbody>
@@ -64,6 +65,7 @@ export function TvaParCarburant({ tickets, tva }: { tickets: Ticket[]; tva: (t: 
           ))}
         </tbody>
       </table>
+      </div>
     </details>
   );
 }
@@ -79,7 +81,7 @@ export function Avances({ t, faire, droit }: PropsPro) {
   const soldes = [...t.avances.reduce((m, a) => m.set(a.nom, (m.get(a.nom) ?? 0) + a.montant), new Map<string, number>())];
   if (!compta && soldes.length === 0) return null;
   return (
-    <Bloc titre={compta ? T("Avances de frais") : T("Vos avances de frais")}>
+    <Bloc titre={compta ? T("Avances de frais") : T("Vos avances de frais")} range>
       {soldes.length > 0 && (
         <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
           {soldes.map(([nom, s]) => (

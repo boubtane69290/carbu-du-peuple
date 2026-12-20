@@ -1,5 +1,6 @@
 "use client";
 
+import Tiroir from "@/components/Tiroir";
 import { type FormEvent, useState } from "react";
 import BilanPleins from "@/components/BilanPleins";
 import Depenses from "@/components/Depenses";
@@ -99,10 +100,8 @@ export default function Carnet({ brouillon, oublierBrouillon }: { brouillon: Bro
   const compteur = pleins.reduce<number | null>((m, p) => (p.km !== null && (m === null || p.km > m) ? p.km : m), null);
 
   return (
-    <section className="space-y-5 px-4 py-5">
-      <Economies pleins={pleins} devise={devise} />
-      <div>
-        <h2 className="text-xl font-extrabold">{t("Noter un plein")}</h2>
+    <section className="space-y-2.5 px-3 py-4">
+      <Tiroir titre={t("Noter un plein")} ouvert>
         {brouillon?.lieu && <p className="mt-1">{brouillon.lieu}</p>}
         <div className="mt-3">
           <LireTicket
@@ -142,11 +141,10 @@ export default function Carnet({ brouillon, oublierBrouillon }: { brouillon: Bro
         <p role="status" className={`mt-2 ${message?.erreur ? "text-perte" : "font-semibold text-gain"}`}>
           {message?.texte}
         </p>
-      </div>
+      </Tiroir>
 
       {pleins.length > 0 && (
-        <div>
-          <h2 className="text-xl font-extrabold">{t("Vos pleins")}</h2>
+        <Tiroir titre={t("Vos pleins")} ouvert>
           <p className="mt-1">
             {t("{montant} dépensés en {annee}.", { montant: depense, annee })}{" "}
             {conso !== null
@@ -180,8 +178,10 @@ export default function Carnet({ brouillon, oublierBrouillon }: { brouillon: Bro
             ))}
           </ul>
           <BilanPleins pleins={pleins} />
-        </div>
+        </Tiroir>
       )}
+
+      <Economies pleins={pleins} devise={devise} />
 
       <Depenses pleins={pleins} devise={devise} aujourdhui={aujourdhui()} />
 

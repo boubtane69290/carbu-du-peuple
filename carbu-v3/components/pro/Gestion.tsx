@@ -1,11 +1,14 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import { carteMaps } from "@/lib/partage";
 import { useState } from "react";
 import Equipier, { ListeMateriel, ListeValidites } from "@/components/pro/Equipier";
 import { Papiers } from "@/components/pro/Fichiers";
 import { FicheParc, Location, ReglagesEntreprise } from "@/components/pro/Parc";
 import Projets from "@/components/pro/Projets";
-import { Bloc, Bouton, carte, champ, Choix, enKmPro, entier, Formulaire, nomVehicule, Texte } from "@/components/pro/ui";
+import { Notifications } from "@/components/pro/Messages";
+import { Bloc, Bouton, carte, champ, Choix, enKmPro, entier, Formulaire, nomVehicule, PartagerVehicule, Plus, Texte } from "@/components/pro/ui";
 import { lireNombre } from "@/lib/format";
 import { chercherVilleAilleurs, demanderPosition } from "@/lib/lieux";
 import { usePays } from "@/lib/ou";
@@ -48,6 +51,7 @@ function Invitation({ m, structure }: { m: Membre; structure: string }) {
       <p>{T("Invitation en attente. Envoyez ce lien seulement à cette personne :")}</p>
       <input readOnly aria-label={T("Lien d'invitation")} className={champ} value={lien} onFocus={(e) => e.currentTarget.select()} />
       <a className="flex min-h-12 items-center justify-center rounded-lg bg-asphalte px-4 font-semibold text-white" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(texte)}`}>{T("Envoyer par WhatsApp")}</a>
+      <Partager large texte={() => [texte]} />
       <Bouton style="clair" onClick={() => navigator.clipboard?.writeText(texte).then(() => setCopie(true), () => {})}>
         {copie ? T("Message copié") : T("Copier le message")}
       </Bouton>
@@ -69,31 +73,33 @@ function LigneMembre(p: { m: Membre } & PropsPro) {
         <p className="text-gris">{ROLES[m.role]}</p>
       </div>
       <Invitation m={m} structure={t.structure.nom} />
-      {fiche && <Equipier {...p} />}
-      <Bouton style="clair" onClick={() => setFiche(!fiche)}>{fiche ? T("Fermer la fiche") : T("Permis et matériel")}</Bouton>
-      {modifiable &&
-        (ouvert ? (
-          <>
-            <Formulaire
-              bouton={T("Enregistrer les droits")}
-              annuler={() => setOuvert(false)}
-              envoyer={async () => {
-                if (await faire("modifier_membre", { p_membre: m.id, p_permissions: droits, p_domicile: domicile, p_actif: true }, T("Droits enregistrés."))) setOuvert(false);
-              }}
-            >
-              <Cases droits={droits} changer={setDroits} domicile={domicile} changerDomicile={setDomicile} />
-            </Formulaire>
-            <Bouton
-              style="danger"
-              onClick={() =>
-                confirm(T("Retirer {a} de l'équipe ? Elle n'aura plus accès à votre espace. Ses cartes et badges seront marqués « à désactiver ».", { a: m.nom })) &&
-                faire("modifier_membre", { p_membre: m.id, p_permissions: [], p_domicile: false, p_actif: false }, T("Personne retirée."))
-              }
-            >{T("Retirer de l'équipe")}</Bouton>
-          </>
-        ) : (
-          <Bouton style="clair" onClick={() => setOuvert(true)}>{T("Modifier les droits")}</Bouton>
-        ))}
+      <Plus>
+        {fiche && <Equipier {...p} />}
+        <Bouton style="clair" onClick={() => setFiche(!fiche)}>{fiche ? T("Fermer la fiche") : T("Permis et matériel")}</Bouton>
+        {modifiable &&
+          (ouvert ? (
+            <>
+              <Formulaire
+                bouton={T("Enregistrer les droits")}
+                annuler={() => setOuvert(false)}
+                envoyer={async () => {
+                  if (await faire("modifier_membre", { p_membre: m.id, p_permissions: droits, p_domicile: domicile, p_actif: true }, T("Droits enregistrés."))) setOuvert(false);
+                }}
+              >
+                <Cases droits={droits} changer={setDroits} domicile={domicile} changerDomicile={setDomicile} />
+              </Formulaire>
+              <Bouton
+                style="danger"
+                onClick={() =>
+                  confirm(T("Retirer {a} de l'équipe ? Elle n'aura plus accès à votre espace. Ses cartes et badges seront marqués « à désactiver ».", { a: m.nom })) &&
+                  faire("modifier_membre", { p_membre: m.id, p_permissions: [], p_domicile: false, p_actif: false }, T("Personne retirée."))
+                }
+              >{T("Retirer de l'équipe")}</Bouton>
+            </>
+          ) : (
+            <Bouton style="clair" onClick={() => setOuvert(true)}>{T("Modifier les droits")}</Bouton>
+          ))}
+      </Plus>
     </li>
   );
 }
@@ -315,7 +321,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
   const miens = { validites: t.habilitations.filter((h) => h.membre === t.moi.id), materiel: t.materiel.filter((m) => m.membre === t.moi.id) };
   const fermer = () => setOuvert("");
   return (
-    <div className="space-y-7">
+    <div className="space-y-2.5">
       {droit("equipe") && (
         <>
           {aRecuperer.length > 0 && (
@@ -329,7 +335,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
               ))}
             </Bloc>
           )}
-          <Bloc titre={T("Dépôts")}>
+          <Bloc titre={T("Dépôts")} range nombre={t.depots.length} ouvert={t.depots.length === 0}>
             <p>{T("Un véhicule ne peut être déposé que près d'un dépôt. Vous pourrez toujours clôturer un trajet à distance.")}</p>
             {t.depots.map((d) =>
               ouvert === d.id ? (
@@ -342,13 +348,14 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
                     <p className="text-gris">{T("Rayon de {a} m", { a: d.rayon })}</p>
                   </div>
                   <Bouton style="clair" onClick={() => setOuvert(d.id)}>{T("Modifier")}</Bouton>
+                  <Partager texte={() => [d.nom, d.adresse, carteMaps(d.lat, d.lng)]} />
                 </div>
               ),
             )}
             {ouvert === "depot" ? <FicheDepot fermer={fermer} {...p} /> : <Bouton onClick={() => setOuvert("depot")}>{T("Ajouter un dépôt")}</Bouton>}
           </Bloc>
 
-          <Bloc titre={T("Véhicules")}>
+          <Bloc titre={T("Véhicules")} range nombre={t.vehicules.length} ouvert={t.vehicules.length === 0}>
             {t.vehicules.map((v) =>
               ouvert === v.id ? (
                 <FicheVehicule key={v.id} v={v} fermer={fermer} {...p} />
@@ -361,22 +368,25 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
                     </p>
                   </div>
                   <Location v={v} />
-                  {papiers === v.id && <Papiers v={v} faire={faire} />}
-                  <div className="grid grid-cols-2 gap-2">
-                    <Bouton style="clair" onClick={() => setPapiers(papiers === v.id ? "" : v.id)}>{papiers === v.id ? T("Fermer") : T("Papiers ({a})", { a: v.documents.length })}</Bouton>
-                    <Bouton style="clair" onClick={() => setOuvert(v.id)}>{T("Modifier")}</Bouton>
-                    <Bouton style="clair" onClick={() => setOuvert(`parc:${v.id}`)}>{T("Dépôt, note, location")}</Bouton>
-                    <Bouton style="clair" onClick={() => setOuvert(`copie:${v.id}`)}>{T("Copier")}</Bouton>
-                  </div>
-                  {ouvert === `parc:${v.id}` && <FicheParc v={v} fermer={fermer} {...p} />}
-                  {ouvert === `copie:${v.id}` && <FicheVehicule modele={v} fermer={fermer} {...p} />}
+                  <Plus>
+                    <PartagerVehicule v={v} />
+                    {papiers === v.id && <Papiers v={v} faire={faire} />}
+                    <div className="grid grid-cols-2 gap-2">
+                      <Bouton style="clair" onClick={() => setPapiers(papiers === v.id ? "" : v.id)}>{papiers === v.id ? T("Fermer") : T("Papiers ({a})", { a: v.documents.length })}</Bouton>
+                      <Bouton style="clair" onClick={() => setOuvert(v.id)}>{T("Modifier")}</Bouton>
+                      <Bouton style="clair" onClick={() => setOuvert(`parc:${v.id}`)}>{T("Dépôt, note, location")}</Bouton>
+                      <Bouton style="clair" onClick={() => setOuvert(`copie:${v.id}`)}>{T("Copier")}</Bouton>
+                    </div>
+                    {ouvert === `parc:${v.id}` && <FicheParc v={v} fermer={fermer} {...p} />}
+                    {ouvert === `copie:${v.id}` && <FicheVehicule modele={v} fermer={fermer} {...p} />}
+                  </Plus>
                 </div>
               ),
             )}
             {ouvert === "vehicule" ? <FicheVehicule fermer={fermer} {...p} /> : <Bouton onClick={() => setOuvert("vehicule")}>{T("Ajouter un véhicule")}</Bouton>}
           </Bloc>
 
-          <Bloc titre={T("Équipe")}>
+          <Bloc titre={T("Équipe")} range nombre={t.membres.length}>
             <p>{T("Avant d'utiliser cet outil, informez vos salariés (et le CSE si vous en avez un) : ce qui est enregistré, pourquoi, et pendant combien de temps.")}</p>
             <ul className="space-y-3">
               {t.membres.map((m) => (
@@ -390,7 +400,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
       {(droit("equipe") || droit("trajets") || droit("comptabilite")) && <Projets {...p} />}
       {droit("equipe") && <ReglagesEntreprise {...p} />}
       {miens.validites.length + miens.materiel.length > 0 && (
-        <Bloc titre={T("Vos documents et votre matériel")}>
+        <Bloc titre={T("Vos documents et votre matériel")} range nombre={miens.validites.length + miens.materiel.length}>
           <div className={carte}>
             <ListeValidites liste={miens.validites} />
             <ListeMateriel liste={miens.materiel} />
@@ -398,8 +408,9 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
         </Bloc>
       )}
 
-      <Bloc titre={T("Votre compte")}>
+      <Bloc titre={T("Votre compte")} range ouvert={!droit("equipe")}>
         <p className="break-words">{emailConnecte()}</p>
+        <Notifications discret />
         {p.changerEspace && <Bouton style="clair" onClick={p.changerEspace}>{T("Changer de structure")}</Bouton>}
         <Bouton style="clair" onClick={p.quitter}>{T("Se déconnecter")}</Bouton>
         {t.moi.role === "patron" ? (

@@ -42,7 +42,7 @@ export default function Journal({ t }: PropsPro) {
   const projets = t.projets.map((p): [string, string] => [p.id, p.nom]);
 
   return (
-    <Bloc titre={T("Journal de preuves")}>
+    <Bloc titre={T("Journal de preuves")} range>
       <p>{T("Pour justifier un passage ou une intervention : chaque prise, étape et retour, avec l'heure du serveur.")}</p>
       <div className={carte}>
         <Formulaire

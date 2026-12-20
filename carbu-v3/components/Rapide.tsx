@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Itineraire, NomStation } from "@/components/CarteStation";
+import { DatePrix, Itineraire, NomStation } from "@/components/CarteStation";
 import { messageStation } from "@/components/PartagerStation";
 import { nomCarburant } from "@/components/ChoixCarburant";
 import { type Vehicule, VOITURE } from "@/lib/economie";
@@ -37,7 +37,7 @@ export default function Rapide() {
   useEffect(() => void chercher(), [chercher]);
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-route px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-8 text-white">
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-brume px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-8">
       <Link href="/" className="inline-flex h-11 items-center self-start underline underline-offset-4">{t("Accueil")}</Link>
       <h1 className="mt-2 text-2xl font-extrabold">{nomCarburant(carburant)}</h1>
       <div className="flex flex-1 flex-col justify-center" aria-live="polite">
@@ -45,12 +45,13 @@ export default function Rapide() {
         {etat === "rien" && <p className="text-xl">{t("Pas de prix connu autour de vous.")}</p>}
         {!["attente", "rien", "pret"].includes(etat) && <p role="alert" className="text-xl">{etat}</p>}
         {etat === "pret" && s && (
-          <div className="rounded-xl border-4 border-signal bg-white p-5 text-asphalte">
+          <div className="rounded-xl bg-white shadow-sm p-5 text-asphalte">
             <p dir="ltr" className="text-[5.5rem] leading-none font-extrabold tabular-nums">{prixLitre(s.prix)}</p>
             <p className="text-xl font-semibold">{symbole(deviseDe(paysDeId(s.id)))}/L, {enKm(s.distanceKm)}</p>
+            <DatePrix maj={s.maj} />
             <div className="my-4"><NomStation station={s} /></div>
             <Itineraire lat={s.lat} lng={s.lng} />
-            <button type="button" onClick={() => partager(messageStation(s, carburant, s.prix))} className="mt-3 min-h-12 w-full font-semibold text-route underline underline-offset-4">{t("Partager")}</button>
+            <button type="button" onClick={() => partager(messageStation(s, carburant, s.prix, s.maj))} className="mt-3 min-h-12 w-full font-semibold text-route underline underline-offset-4">{t("Partager")}</button>
           </div>
         )}
       </div>

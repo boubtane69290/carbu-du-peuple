@@ -8,6 +8,9 @@ interface Etat extends Omit<Part, "departement"> {
   departements: Part[];
 }
 
+/** 0 : moins de 5 % des stations en manquent ; 1 : de 5 à 15 %, gênant mais on trouve ailleurs ; 2 : plus de 15 %, pénurie. */
+export const niveauPenurie = (part: number) => (part > 15 ? 2 : part >= 5 ? 1 : 0);
+
 /** Ruptures déclarées à l'État : part des stations en France et départements les plus touchés. */
 export default function Penurie({ carburant }: { carburant: Carburant }) {
   const [lu, setLu] = useState<{ carburant: Carburant; e: Etat } | null>(null);
@@ -22,11 +25,11 @@ export default function Penurie({ carburant }: { carburant: Carburant }) {
   if (lu?.carburant !== carburant) return null;
   const { e } = lu;
   const nom = nomCarburant(carburant);
-  const tendu = e.part >= 5;
+  const n = niveauPenurie(e.part);
   return (
-    <section aria-label={t("Pénurie de carburant")} className={`mt-3 rounded-xl border-s-8 bg-white p-4 ${tendu ? "border-s-perte" : "border-s-gain"}`}>
-      <h2 className="text-lg font-extrabold">{tendu ? t("Pénurie de {carburant} en cours", { carburant: nom }) : t("Pas de pénurie de {carburant} en ce moment", { carburant: nom })}</h2>
-      <p>{t("{part} % des stations françaises en manquent.", { part: enDecimal(e.part) })}</p>
+    <section aria-label={t("Pénurie de carburant")} className={`mt-3 rounded-xl border-s-8 bg-white p-4 ${["border-s-gain", "border-s-signal", "border-s-perte"][n]}`}>
+      <h2 className="text-lg font-extrabold">{n === 2 ? t("Pénurie de {carburant} en cours", { carburant: nom }) : n === 1 ? t("{carburant} : quelques stations en manquent", { carburant: nom }) : t("Pas de pénurie de {carburant} en ce moment", { carburant: nom })}</h2>
+      <p>{t("{part} % des stations françaises en manquent.", { part: enDecimal(e.part) })} {n > 0 && t("Déclaré par les stations, à vérifier sur place.")}</p>
       {e.departements.length > 0 && (
         <details>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-route underline underline-offset-4">{t("Départements les plus touchés")}</summary>

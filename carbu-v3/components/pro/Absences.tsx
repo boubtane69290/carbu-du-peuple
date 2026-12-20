@@ -24,14 +24,14 @@ export default function Absences({ t, faire }: PropsPro) {
   const libres = t.membres.filter((m) => !absents.has(m.id) && !pris.has(m.nom) && m.inscrit);
   return (
     <>
-      <Bloc titre={T("Qui peut prendre la tournée ?")}>
+      <Bloc titre={T("Qui peut prendre la tournée ?")} range>
         <div className={carte}>
           <Texte nom={T("Jour")} type="date" min={aujourdhui} valeur={jour} changer={(v) => setJour(v || aujourdhui)} />
           {libres.length === 0 ? <p>{T("Personne n'est libre ce jour-là.")}</p> : <p className="font-semibold">{libres.map((m) => m.nom).join(", ")}</p>}
           <p className="text-sm text-gris">{T("Ni absents, ni déjà prévus sur un véhicule.")}</p>
         </div>
       </Bloc>
-      <Bloc titre={T("Absences")}>
+      <Bloc titre={T("Absences")} range nombre={t.absences.length}>
         {t.absences.length > 0 && (
           <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
             {t.absences.map((x) => (

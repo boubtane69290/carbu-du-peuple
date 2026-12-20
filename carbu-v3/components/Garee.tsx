@@ -1,5 +1,8 @@
 "use client";
 
+import Partager from "@/components/Partager";
+import { carteMaps } from "@/lib/partage";
+import Tiroir from "@/components/Tiroir";
 import { useState } from "react";
 import { ilYA } from "@/lib/format";
 import { t } from "@/lib/langue";
@@ -34,8 +37,7 @@ export default function Garee() {
   }
 
   return (
-    <section className="rounded-lg bg-white p-4">
-      <h2 className="text-xl font-extrabold">{t("Où est garée ma voiture ?")}</h2>
+    <Tiroir titre={t("Où est garée ma voiture ?")} sous={place && t("Garée {quand}", { quand: ilYA(place.quand) })}>
       {place ? (
         <div className="mt-2 space-y-3">
           <p>
@@ -54,6 +56,7 @@ export default function Garee() {
           >
             {t("Y aller à pied")}
           </a>
+          <Partager large nom={t("Envoyer la place à quelqu'un")} texte={() => [t("Ma voiture est garée ici :"), place.note, carteMaps(place.lat, place.lng)]} />
           <button type="button" onClick={() => confirm(t("Effacer cette place ?")) && setPlace(null)} className="h-11 w-full font-semibold text-route underline underline-offset-4">
             {t("J'ai retrouvé ma voiture")}
           </button>
@@ -71,6 +74,6 @@ export default function Garee() {
         </div>
       )}
       <p className="mt-2 text-sm text-gris">{t("Gardé sur ce téléphone seulement. Dans un parking souterrain, le GPS se trompe : notez l'étage et l'allée.")}</p>
-    </section>
+    </Tiroir>
   );
 }

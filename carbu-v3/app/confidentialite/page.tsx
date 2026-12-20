@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Essentiel from "@/components/Essentiel";
 import PageTexte from "@/components/PageTexte";
 import config from "@/data/config.json";
 
@@ -6,7 +7,7 @@ export const metadata: Metadata = { title: `Confidentialité | ${config.nom}` };
 
 export default function Page() {
   return (
-    <PageTexte titre="Politique de confidentialité">
+    <PageTexte titre="Politique de confidentialité" essentiel={<Essentiel />}>
       <p>
         La recherche de stations fonctionne sans compte. {config.nom} n'utilise ni cookie publicitaire ni outil de suivi. Seul
         l'Espace Pro demande un compte.
@@ -110,13 +111,18 @@ export default function Page() {
       <p>
         L'entreprise qui crée un espace décide de son utilisation : elle est responsable du traitement, et nous hébergeons les
         données pour elle. Sont enregistrés : email et nom des membres, téléphone du responsable, véhicules, dépôts, prises et
-        retours avec leur heure et leur kilométrage, messages, problèmes signalés, entretiens, voitures de l'atelier d'un garage (avec le nom et le téléphone du client, s'ils sont remplis), tickets de carburant, autres frais et leurs
+        retours avec leur heure et leur kilométrage, messages et photos ou PDF joints, problèmes signalés, entretiens, voitures de l'atelier d'un garage (avec le nom et le téléphone du client, s'ils sont remplis), tickets de carburant, autres frais et leurs
         photos, chantiers ou clients, réservations, papiers des véhicules, dates de fin de validité des permis et habilitations
         (jamais leur copie ni leur numéro), et matériel confié (4 derniers chiffres au plus). L'entreprise peut
         aussi noter les jours d'absence (les dates seulement, jamais la raison), les sinistres, les avances de frais, ses garages et
         fournisseurs, et des consignes par véhicule. Quand un ticket est corrigé, l'ancienne valeur, l'auteur et la date restent
         visibles. Si l'entreprise le demande, des photos
         du véhicule sont prises au départ et au retour.
+      </p>
+      <p>
+        Un fichier joint à un message n'est visible que par la personne qui l'envoie et celle qui le reçoit. Si vous activez les
+        notifications, une adresse technique fournie par votre navigateur est enregistrée, et un avis chiffré passe par Google,
+        Apple, Mozilla ou Microsoft. Il dit qui vous écrit, jamais le texte. Vous pouvez l'arrêter dans « Votre compte ».
       </p>
       <p>
         Les trajets entre la prise et le retour ne sont jamais suivis. La position d'un conducteur est lue une seule fois quand

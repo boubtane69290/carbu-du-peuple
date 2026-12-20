@@ -1,11 +1,13 @@
 // Petits outils communs aux routes API (serveur uniquement).
 import { type Vehicule, VOITURE } from "@/lib/economie";
-import type { Position } from "@/lib/stations";
+import { heureParis, type Position } from "@/lib/stations";
 import type { Filtre } from "@/lib/recherche";
 import { CODES, estCarte, estService } from "@/lib/services";
 import { CARBURANTS, type Carburant } from "@/lib/types";
 
-export const AGE_MAX_JOURS = 30; // un prix plus ancien n'est plus crédible
+const AGE_MAX_JOURS = 5; // un prix plus ancien n'est plus montré
+/** Premier jour accepté, heure de Paris. Le jour entier compte : un prix noté « il y a 5 jours » est encore montré. */
+export const prixDepuis = () => heureParis(Date.now() - AGE_MAX_JOURS * 86_400_000).slice(0, 10);
 
 export const INDISPONIBLE =
   "Les prix officiels sont momentanément indisponibles. Réessayez dans une minute.";

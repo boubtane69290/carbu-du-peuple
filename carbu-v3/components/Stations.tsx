@@ -18,14 +18,14 @@ export default function Stations({ noterPlein }: { noterPlein: (b: Brouillon) =>
   }, []);
   return (
     <>
-      <div role="group" aria-label={t("Type de recherche")} className="flex bg-route px-4 pb-4">
+      <div role="group" aria-label={t("Type de recherche")} className="mx-4 mb-4 flex gap-1 rounded-full bg-asphalte/7 p-1">
         {MODES.map((m) => (
           <button
             key={m.id}
             type="button"
             aria-pressed={mode === m.id}
             onClick={() => setMode(m.id)}
-            className={`h-12 flex-1 border-b-4 text-lg text-white ${mode === m.id ? "border-signal font-extrabold" : "border-white/30"}`}
+            className={`min-h-11 min-w-0 flex-1 rounded-full px-2 text-lg leading-tight ${mode === m.id ? "bg-white font-extrabold shadow-sm" : ""}`}
           >
             {t(m.nom)}
           </button>
