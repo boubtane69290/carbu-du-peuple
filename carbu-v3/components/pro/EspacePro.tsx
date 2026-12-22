@@ -15,6 +15,7 @@ import ProSavingsCalculator from "@/components/pro/ProSavingsCalculator";
 import Suivi from "@/components/pro/Suivi";
 import { alertes as alertesDe } from "@/lib/echeances";
 import Tickets from "@/components/pro/Tickets";
+import Ventes from "@/components/pro/Ventes";
 import { Notifications } from "@/components/pro/Messages";
 import { Bouton } from "@/components/pro/ui";
 import { base, deconnecter, type Droit, GARAGE, ErreurPro, estConnecte, lireLienEmail, proConfigure, type PropsPro, type Tableau } from "@/lib/pro";
@@ -28,7 +29,7 @@ import { useStocke } from "@/lib/stockage";
 import { serveur as S, t as T } from "@/lib/langue";
 
 type Ecran = "chargement" | "connexion" | "motdepasse" | "creation" | "choix" | "tableau";
-type Onglet = "journee" | "flotte" | "suivi" | "tickets" | "gestion";
+type Onglet = "journee" | "flotte" | "suivi" | "tickets" | "devis" | "gestion";
 interface Espace {
   id: string;
   nom: string;
@@ -209,6 +210,7 @@ export default function EspacePro() {
         flotte: t.vehicules.filter((v) => v.trajet?.demande).length + urgentes.filter((a) => a.onglet === "flotte").length,
         suivi: t.messages.filter((m) => m.type === "probleme" && !m.regle).length + urgentes.filter((a) => a.onglet === "suivi").length,
         tickets: 0,
+        devis: alertesDe(t, droit("equipe")).filter((a) => a.onglet === "devis").length,
         gestion: urgentes.filter((a) => a.onglet === "gestion").length,
       }
     : null;
@@ -217,8 +219,10 @@ export default function EspacePro() {
     ["flotte", T("Flotte"), droit("trajets")],
     ["suivi", T("Suivi"), droit("trajets") || droit("entretien")],
     ["tickets", T("Tickets"), true],
+    ["devis", T("Devis et factures"), droit("comptabilite")],
     ["gestion", droit("equipe") ? T("Gestion") : T("Compte"), true],
   ];
+  const visibles = onglets.filter(([, , v]) => v).length;
 
   return (
     <div className="mx-auto min-h-dvh max-w-xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
@@ -320,7 +324,6 @@ export default function EspacePro() {
                 faire={faire}
                 aller={(o, vue) => {
                   if (o === "flotte" && vue) try { sessionStorage.setItem("fx-flotte-vue", vue); } catch {}
-                  if (o === "tickets" && vue) try { sessionStorage.setItem("fx-tickets-vue", vue); } catch {}
                   setOnglet(o);
                   window.scrollTo(0, 0);
                 }}
@@ -329,6 +332,7 @@ export default function EspacePro() {
             {onglet === "flotte" && droit("trajets") && <Flotte t={t} droit={droit} faire={faire} />}
             {onglet === "suivi" && (droit("trajets") || droit("entretien")) && <Suivi t={t} droit={droit} faire={faire} />}
             {onglet === "tickets" && <Tickets t={t} droit={droit} faire={faire} />}
+            {onglet === "devis" && droit("comptabilite") && <Ventes t={t} droit={droit} faire={faire} />}
             {onglet === "gestion" && (
               <Gestion t={t} droit={droit} faire={faire} quitter={quitter} supprimerCompte={supprimerCompte} changerEspace={() => setEcran("choix")} />
             )}
@@ -349,7 +353,7 @@ export default function EspacePro() {
                     setInfo(null);
                     window.scrollTo(0, 0);
                   }}
-                  className={`relative flex h-16 w-full items-center justify-center gap-1 border-t-2 px-0.5 text-[0.95rem] ${onglet === id ? "border-route font-extrabold" : "border-transparent text-gris"}`}
+                  className={`relative flex h-16 w-full items-center justify-center gap-1 border-t-2 px-0.5 text-center leading-tight hyphens-auto [overflow-wrap:anywhere] ${visibles > 5 ? "text-[0.8rem]" : "text-[0.95rem]"} ${onglet === id ? "border-route font-extrabold" : "border-transparent text-gris"}`}
                 >
                   {nom}
                   {!!alertes?.[id] && (

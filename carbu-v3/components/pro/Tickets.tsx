@@ -1,6 +1,5 @@
 "use client";
 
-import Ventes from "@/components/pro/Ventes";
 import Partager from "@/components/Partager";
 import { fichierTexte, partagerFichiers } from "@/lib/partage";
 import { useState } from "react";
@@ -250,21 +249,7 @@ function Nouveau(p: PropsPro) {
 }
 
 export default function Tickets(p: PropsPro) {
-  const [onglet, setOnglet] = useState<"tickets" | "ventes">(() => {
-    try {
-      const v = sessionStorage.getItem("fx-tickets-vue");
-      sessionStorage.removeItem("fx-tickets-vue");
-      if (v === "ventes") return "ventes";
-    } catch {}
-    return "tickets";
-  });
-  if (!p.droit("comptabilite")) return <TicketsEtFrais {...p} />;
-  return (
-    <div className="space-y-4">
-      <SousOnglets nom={T("Tickets")} valeur={onglet} changer={setOnglet} choix={[["tickets", T("Tickets et frais")], ["ventes", T("Devis et factures")]]} />
-      {onglet === "tickets" ? <TicketsEtFrais {...p} /> : <Ventes {...p} />}
-    </div>
-  );
+  return <TicketsEtFrais {...p} />;
 }
 
 function TicketsEtFrais(p: PropsPro) {

@@ -14,7 +14,8 @@ import Filtres, { AUCUN_CRITERE, type Criteres, enRequete, nombreCriteres } from
 import ListeBornes, { ChoixPuissance } from "@/components/ListeBornes";
 import ListeLieux from "@/components/ListeLieux";
 import { SansAutoroute, Sortie } from "@/components/TrajetPlus";
-import { COEF_ROUTE, coutReel, type Vehicule, vehiculeDe, VOITURE } from "@/lib/economie";
+import ChoixMontant from "@/components/ChoixMontant";
+import { COEF_ROUTE, coutReel, economieNette, type Vehicule, vehiculeDe, VOITURE } from "@/lib/economie";
 import type { Reference } from "@/lib/economies";
 import { enDecimal, enDuree, joliNom, prixLitre } from "@/lib/format";
 import { t } from "@/lib/langue";
@@ -138,6 +139,7 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
   const [pays] = usePays();
   const [reglage] = useStocke<Vehicule>("vehicule", VOITURE);
   const vehicule = vehiculeDe(reglage, poidsLourd);
+  const [montant, setMontant] = useStocke<number>("montant", 0); // 0 : le plein
   const [choixPaysDe, setPaysDe] = useState<string | null>(null);
   const [choixPaysVers, setPaysVers] = useState<string | null>(null);
   const paysDe = choixPaysDe ?? pays;
@@ -267,13 +269,17 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
     });
   }
 
+  // Comparaison : le prix moyen sur la route, sinon la station la moins chère, sans détour.
+  const prixRoute = resultat ? resultat.moyenne?.prix ?? Math.min(...resultat.stations.map((s) => s.prix)) : 0;
+  const pour = (m: number): Vehicule => (m > 0 && prixRoute > 0 ? { ...vehicule, reservoir: Math.round((m / prixRoute) * 100) / 100 } : vehicule);
+  const vCalcul = pour(montant);
   const liste = resultat
     ? tri === "route"
       ? [...resultat.stations].sort((a, b) => a.kmTrajet - b.kmTrajet)
-      : [...resultat.stations].sort((a, b) => Number(aEviter(a.id, resultat.carburant)) - Number(aEviter(b.id, resultat.carburant)) || (tri === "economie" ? coutReel(a, vehicule) - coutReel(b, vehicule) : a.prix - b.prix)) // les vides et les fermées en bas
+      : [...resultat.stations].sort((a, b) => Number(aEviter(a.id, resultat.carburant)) - Number(aEviter(b.id, resultat.carburant)) || (tri === "economie" ? coutReel(a, vCalcul) - coutReel(b, vCalcul) : a.prix - b.prix)) // les vides et les fermées en bas
     : [];
   const premiere = (cout: (s: StationTrajet) => number) => (liste.length > 1 ? (liste.filter((s) => !aEviter(s.id, resultat!.carburant)).sort((a, b) => cout(a) - cout(b))[0]?.id ?? null) : null);
-  const meilleure = premiere((s) => coutReel(s, vehicule));
+  const meilleure = premiere((s) => coutReel(s, vCalcul));
   const moinsChere = premiere((s) => s.prix);
   useChargerAvis(liste.map((s) => s.id));
 
@@ -290,13 +296,13 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
       station={s}
       meilleure={s.id === meilleure}
       moinsChere={s.id === moinsChere}
-      vehicule={vehicule}
+      vehicule={vCalcul}
       trajet={{ km: s.kmTrajet, vers: trajet!.vers, moyenne: resultat!.moyenne && resultat!.moyenne.pays === paysDeId(s.id) ? resultat!.moyenne.prix : null }}
       favori={favoris.includes(s.id)}
       basculerFavori={() =>
         setFavoris(favoris.includes(s.id) ? favoris.filter((f) => f !== s.id) : [...favoris, s.id].slice(-50))
       }
-      noterPlein={() => noterPlein({ prix: s.prix, devise: deviseDe(paysDeId(s.id)), lieu: [s.enseigne, joliNom(s.ville)].filter(Boolean).join(", "), ref: referencePlein(s) })}
+      noterPlein={() => noterPlein({ prix: s.prix, devise: deviseDe(paysDeId(s.id)), ...(montant > 0 && s.prix > 0 ? { litres: Math.round((montant / s.prix) * 100) / 100 } : {}), lieu: [s.enseigne, joliNom(s.ville)].filter(Boolean).join(", "), ref: referencePlein(s) })}
     />
   );
 
@@ -454,6 +460,16 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
                 </p>
               )}
             </div>
+
+            {liste.length > 1 && prixRoute > 0 && (
+              <ChoixMontant montant={montant} changer={setMontant} devise={deviseDe(paysDeId(liste[0].id))} face={t("au prix moyen de la route")} ligne={(m) => {
+                const v = pour(m);
+                const s = liste.filter((x) => !aEviter(x.id, resultat.carburant)).sort((a, b) => coutReel(a, v) - coutReel(b, v))[0];
+                if (!s) return null;
+                const surLaRoute = { ...s, prix: prixRoute, distanceKm: 0 };
+                return { nom: [s.enseigne, joliNom(s.ville)].filter(Boolean).join(", "), litres: m > 0 ? m / s.prix : v.reservoir, net: economieNette(s, surLaRoute, v).net, reference: false };
+              }} />
+            )}
 
             {liste.length === 0 && filtre && <p className="rounded-lg bg-white p-4">{t("Aucune station ne remplit tous vos critères sur cette route. Choisissez un écart plus grand ou retirez un critère.")}</p>}
             {liste.length === 0 && !filtre && resultat.sansPrix.length === 0 && (

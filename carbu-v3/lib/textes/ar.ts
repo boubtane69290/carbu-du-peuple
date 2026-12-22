@@ -1029,5 +1029,13 @@ const textes: Record<string, string> = {
   "vous perdez {montant}": "تخسر {montant}",
   "{l} L": "{l} ل",
   "{a} : {b}": "{a}: {b}",
+  "Le même que le prix de l'application": "مثل سعر التطبيق",
+  "Prix signalé par les conducteurs :": "السعر الذي أبلغ عنه السائقون:",
+  "Quel prix voyez-vous à la pompe ?": "ما السعر الذي تراه على المضخة؟",
+  "Signaler le bon prix": "الإبلاغ عن السعر الصحيح",
+  "au prix moyen de la route": "بمتوسط سعر الطريق",
+  "{a} de moins que le prix de l'application": "أقل بـ{a} من سعر التطبيق",
+  "{a} de plus que le prix de l'application": "أكثر بـ{a} من سعر التطبيق",
+  "{qui}, {quand}": "{qui}، {quand}",
 };
 export default textes;

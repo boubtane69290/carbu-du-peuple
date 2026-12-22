@@ -37,7 +37,7 @@ export interface Alerte {
   niveau: Niveau;
   titre: string;
   qui: string;
-  onglet: "suivi" | "gestion" | "journee" | "flotte" | "tickets";
+  onglet: "suivi" | "gestion" | "journee" | "flotte" | "devis";
   detail?: string; // à la place de « Dans les 7 jours »
   vue?: string; // sous-onglet de Flotte à ouvrir
 }
@@ -85,7 +85,7 @@ export function alertes(t: Tableau, gestion: boolean): Alerte[] {
     // Devis envoyés qui ne seront bientôt plus valables : relancer le client.
     ...(t.moi.permissions.includes("comptabilite") ? t.ventes ?? [] : [])
       .filter((v) => v.type === "devis" && v.statut === "emis" && v.valable && Math.round((new Date(`${v.valable}T12:00`).getTime() - Date.now()) / 86_400_000) >= 0 && Math.round((new Date(`${v.valable}T12:00`).getTime() - Date.now()) / 86_400_000) <= 7)
-      .map((v) => ({ niveau: 2 as Niveau, titre: T("Devis bientôt plus valable : relancez le client"), qui: [v.numero, v.client.nom].filter(Boolean).join(", "), onglet: "tickets" as const, detail: T("Valable jusqu'au {a}", { a: new Date(`${v.valable}T12:00`).toLocaleDateString(locale()) }), vue: "ventes" })),
+      .map((v) => ({ niveau: 2 as Niveau, titre: T("Devis bientôt plus valable : relancez le client"), qui: [v.numero, v.client.nom].filter(Boolean).join(", "), onglet: "devis" as const, detail: T("Valable jusqu'au {a}", { a: new Date(`${v.valable}T12:00`).toLocaleDateString(locale()) }) })),
     ...t.consos.filter((c) => c.alerte).map((c) => ({ niveau: 2 as Niveau, titre: T("Consommation anormale"), qui: parId.get(c.vehicule)?.nom || parId.get(c.vehicule)?.plaque || "", onglet: "suivi" as const })),
   ];
   return liste.filter((a) => a.niveau < 3).sort((a, b) => a.niveau - b.niveau);

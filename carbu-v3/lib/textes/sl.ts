@@ -1029,5 +1029,13 @@ const textes: Record<string, string> = {
   "vous perdez {montant}": "izgubite {montant}",
   "{l} L": "{l} L",
   "{a} : {b}": "{a}: {b}",
+  "Le même que le prix de l'application": "Enako kot cena v aplikaciji",
+  "Prix signalé par les conducteurs :": "Cena, ki so jo sporočili vozniki:",
+  "Quel prix voyez-vous à la pompe ?": "Kakšno ceno vidite na črpalki?",
+  "Signaler le bon prix": "Sporoči pravo ceno",
+  "au prix moyen de la route": "po povprečni ceni na poti",
+  "{a} de moins que le prix de l'application": "{a} manj kot cena v aplikaciji",
+  "{a} de plus que le prix de l'application": "{a} več kot cena v aplikaciji",
+  "{qui}, {quand}": "{qui}, {quand}",
 };
 export default textes;

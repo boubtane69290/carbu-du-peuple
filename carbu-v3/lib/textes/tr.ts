@@ -1029,5 +1029,13 @@ const textes: Record<string, string> = {
   "vous perdez {montant}": "{montant} kaybedersiniz",
   "{l} L": "{l} L",
   "{a} : {b}": "{a}: {b}",
+  "Le même que le prix de l'application": "Uygulamadaki fiyatla aynı",
+  "Prix signalé par les conducteurs :": "Sürücülerin bildirdiği fiyat:",
+  "Quel prix voyez-vous à la pompe ?": "Pompada hangi fiyatı görüyorsunuz?",
+  "Signaler le bon prix": "Doğru fiyatı bildir",
+  "au prix moyen de la route": "güzergâhın ortalama fiyatıyla",
+  "{a} de moins que le prix de l'application": "Uygulama fiyatından {a} daha az",
+  "{a} de plus que le prix de l'application": "Uygulama fiyatından {a} daha fazla",
+  "{qui}, {quand}": "{qui}, {quand}",
 };
 export default textes;

@@ -8,6 +8,7 @@ import Carte, { ListeOuCarte } from "@/components/Carte";
 import CarteStation from "@/components/CarteStation";
 import ChoixPays, { nomPays, phrasePrix, statutReel } from "@/components/ChoixPays";
 import ChampNombre from "@/components/ChampNombre";
+import ChoixMontant from "@/components/ChoixMontant";
 import ChoixCarburant, { type Energie, nomCarburant } from "@/components/ChoixCarburant";
 import ListeBornes, { ChoixPuissance } from "@/components/ListeBornes";
 import Filtres, { AUCUN_CRITERE, AVEC_HORAIRES, type Criteres, enRequete, nombreCriteres } from "@/components/Filtres";
@@ -20,7 +21,7 @@ import Ruptures from "@/components/Ruptures";
 import PrixDuJour, { useTendance } from "@/components/PrixDuJour";
 import { COEF_ROUTE, economieNette, vautLeDetour, type Vehicule, vehiculeDe, VOITURE } from "@/lib/economie";
 import type { Reference } from "@/lib/economies";
-import { deVille, enDecimal, enEuros, enPrixUnitaire, joliNom, lireNombre, prixLitre } from "@/lib/format";
+import { deVille, enDecimal, enPrixUnitaire, joliNom, lireNombre, prixLitre } from "@/lib/format";
 import { langueCourante, locale, t } from "@/lib/langue";
 import { convertirConso, deKm, enMiles, rondKm, tk, uniteConso } from "@/lib/unites";
 import { arrondi, chercherEnFrance, chercherVilleAilleurs, type Commune, demanderPosition, lireReponse } from "@/lib/lieux";
@@ -74,7 +75,6 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
   const [favoris, setFavoris] = useStocke<string[]>("favoris", AUCUN);
   const [rayon, setRayon] = useStocke<number>("rayon", 10);
   const [montant, setMontant] = useStocke<number>("montant", 0); // 0 : le plein ; sinon ce que la personne veut mettre
-  const [autre, setAutre] = useState("");
   const [reglages, setReglages] = useState(false); // pays, poids lourd, réservoir et consommation
   const [outils, setOutils] = useState(false); // tri et filtres
   const [criteres, setCriteres] = useState<Criteres>(AUCUN_CRITERE);
@@ -572,50 +572,13 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
               )}
             </div>
 
-            {avecCalcul && liste.length > 1 && reference && (() => {
-              const devise = deviseDe(paysDeId(reference.id));
-              const somme = (n: number) => new Intl.NumberFormat(locale(), { style: "currency", currency: devise, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(n);
-              const choix = [...new Set([20, 30, 50, ...(montant > 0 && ![20, 30, 50].includes(montant) ? [montant] : [])])].sort((a, b) => a - b);
-              const ligne = (m: number) => {
+            {avecCalcul && liste.length > 1 && reference && (
+              <ChoixMontant montant={montant} changer={setMontant} devise={deviseDe(paysDeId(reference.id))} face={t("la plus proche")} ligne={(m) => {
                 const v = pour(m);
                 const s = meilleurePour(liste, v);
-                if (!s) return null;
-                const { net } = economieNette(s, reference, v);
-                const litres = m > 0 ? m / s.prix : v.reservoir;
-                return (
-                  <li key={m} className={`flex flex-wrap justify-between gap-x-3 rounded-lg px-3 py-2 ${m === montant ? "bg-route/10 font-semibold" : ""}`}>
-                    <span>{t("{a} : {b}", { a: m > 0 ? t("Pour {a}", { a: somme(m) }) : t("Pour un plein"), b: [s.enseigne, joliNom(s.ville)].filter(Boolean).join(", ") })}</span>
-                    <span>{t("{l} L", { l: enDecimal(Math.round(litres * 10) / 10) })}{s.id !== reference.id && Math.abs(net) >= 0.01 ? ` · ${t(net > 0 ? "vous gagnez {montant}" : "vous perdez {montant}", { montant: enEuros(Math.abs(net), devise) })}` : s.id === reference.id ? ` · ${t("la plus proche")}` : ""}</span>
-                  </li>
-                );
-              };
-              return (
-                <div className="rounded-lg bg-white p-4">
-                  <h3 className="font-semibold">{t("Combien voulez-vous mettre ?")}</h3>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {[0, 20, 30, 50].map((m) => (
-                      <button key={m} type="button" aria-pressed={montant === m} onClick={() => { setMontant(m); setAutre(""); }} className={`min-h-11 rounded-3xl border-2 px-4 font-semibold ${montant === m ? "border-route bg-route text-white" : "border-gris/50 bg-white"}`}>
-                        {m === 0 ? t("Le plein") : somme(m)}
-                      </button>
-                    ))}
-                    <label className="flex items-center gap-2">
-                      <span className="sr-only">{t("Autre montant")}</span>
-                      <input inputMode="decimal" placeholder={t("Autre montant")} value={autre} onChange={(e) => {
-                        const x = e.currentTarget.value;
-                        setAutre(x);
-                        const n = lireNombre(x);
-                        if (Number.isFinite(n) && n >= 1 && n <= 5000) setMontant(Math.round(n * 100) / 100);
-                      }} className="h-11 w-36 rounded-lg border border-gris/60 bg-white px-3" />
-                    </label>
-                  </div>
-                  <p className="mt-3 text-[0.95rem] text-gris">{t("La station la plus avantageuse selon ce que vous mettez, une fois le détour payé :")}</p>
-                  <ul className="mt-1 space-y-1">
-                    {choix.map(ligne)}
-                    {ligne(0)}
-                  </ul>
-                </div>
-              );
-            })()}
+                return s ? { nom: [s.enseigne, joliNom(s.ville)].filter(Boolean).join(", "), litres: m > 0 ? m / s.prix : v.reservoir, net: economieNette(s, reference, v).net, reference: s.id === reference.id } : null;
+              }} />
+            )}
 
             {liste.length === 0 && filtre && (
               <p className="rounded-lg bg-white p-4">

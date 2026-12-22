@@ -1,7 +1,7 @@
 import { useState } from "react";
 import ActionsStation from "@/components/ActionsStation";
 import OuvertureStation from "@/components/Ouverture";
-import { AvisStation } from "@/components/Signaler";
+import { AvisStation, PrixSignale } from "@/components/Signaler";
 import { t } from "@/lib/langue";
 import { deKm, tk } from "@/lib/unites";
 import { economieNette, minutesDetour, vautLeDetour, type Vehicule } from "@/lib/economie";
@@ -189,13 +189,14 @@ export default function CarteStation({
           </div>
         </div>
         <DatePrix maj={station.maj} />
+        <PrixSignale id={station.id} carburant={carburant} pays={pays} devise={deviseDe(pays)} affiche={station.prix} />
 
         <div>
           <NomStation station={station} />
           <OuvertureStation station={station} />
           {alerte && <p className="text-sm text-gris">{alerte}</p>}
         </div>
-        <AvisStation id={station.id} carburant={carburant} pays={pays} />
+        <AvisStation id={station.id} carburant={carburant} pays={pays} sansPrix />
 
         {trajet && vehicule && <EconomieTrajet complet={plus} station={station} moyenne={trajet.moyenne} vehicule={vehicule} />}
         {reference && vehicule && <Economie complet={plus} station={station} reference={reference} vehicule={vehicule} />}

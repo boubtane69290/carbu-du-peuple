@@ -25,7 +25,7 @@ function Alerte({ a, sur, doute }: { a: Avis | undefined; sur: string; doute: st
 }
 
 /** Ce que les conducteurs disent de cette station. */
-export function AvisStation({ id, carburant, pays }: { id: string; carburant: Carburant; pays: string }) {
+export function AvisStation({ id, carburant, pays, sansPrix = false }: { id: string; carburant: Carburant; pays: string; sansPrix?: boolean }) {
   const liste = useAvis(id);
   if (liste.length === 0) return null;
   const nom = nomCarburant(carburant, pays);
@@ -40,7 +40,7 @@ export function AvisStation({ id, carburant, pays }: { id: string; carburant: Ca
       {c && c.pour > 0 && c.pour >= c.contre && (
         <p className="font-semibold text-gain">{t("{carburant} disponible d'après {qui}, {quand}", { carburant: nom, qui: conducteurs(c.pour), quand: ilYA(c.quand) })}</p>
       )}
-      {prix?.prix && prix.devise && (
+      {!sansPrix && prix?.prix && prix.devise && (
         <p>
           <strong className="text-lg font-extrabold">{prixLitre(Number(prix.prix))} {symbole(prix.devise)}{auGallon(pays) && "/gal"}</strong>{" "}
           <span className="text-gris">{t("{carburant}, vu par {qui}, {quand}", { carburant: nom, qui: conducteurs(prix.pour), quand: ilYA(prix.quand) })}</span>
@@ -52,13 +52,43 @@ export function AvisStation({ id, carburant, pays }: { id: string; carburant: Ca
   );
 }
 
+/** Le prix donné par les conducteurs, juste sous celui de l'application, et le bouton pour le corriger, bien visible. */
+export function PrixSignale({ id, carburant, pays, devise, affiche }: { id: string; carburant: Carburant; pays: string; devise: string; affiche: number }) {
+  const liste = useAvis(id);
+  const [ouvert, setOuvert] = useState(false);
+  const p = trouver(liste, "prix", carburant);
+  const vu = p?.prix && p.devise === devise ? Number(p.prix) : null;
+  const ecart = vu === null ? 0 : Math.round((vu - affiche) * 1000) / 1000;
+  if (!signalementsActifs) return null;
+  return (
+    <div className="space-y-2">
+      {vu !== null && (
+        <div className={`rounded-lg border-2 px-3 py-2 ${Math.abs(ecart) >= 0.005 ? "border-signal bg-signal/20" : "border-gain/40"}`}>
+          <p>
+            <span className="font-semibold">{t("Prix signalé par les conducteurs :")}</span>{" "}
+            <strong className="text-lg font-extrabold">{prixLitre(vu)} {symbole(devise)}{auGallon(pays) && "/gal"}</strong>
+          </p>
+          <p className="text-sm">
+            {[Math.abs(ecart) >= 0.005 ? t(ecart > 0 ? "{a} de plus que le prix de l'application" : "{a} de moins que le prix de l'application", { a: `${prixLitre(Math.abs(ecart))} ${symbole(devise)}` }) : t("Le même que le prix de l'application"), t("{qui}, {quand}", { qui: conducteurs(p!.pour), quand: ilYA(p!.quand) })].join(" · ")}
+          </p>
+        </div>
+      )}
+      <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="inline-flex min-h-11 items-center gap-2 rounded-3xl border-2 border-asphalte bg-signal px-4 font-semibold">
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 21V4h11l-1 4h6v9h-9l1-4H4" /></svg>
+        {t("Signaler le bon prix")}
+      </button>
+      {ouvert && <PanneauSignaler id={id} carburant={carburant} pays={pays} devise={devise} affiche={affiche} compact />}
+    </div>
+  );
+}
+
 /** Boutons de signalement. Un appui suffit : pas de compte, pas de texte à écrire. */
-export function PanneauSignaler({ id, carburant, pays, devise, courriel, prixSeul = false, affiche }: { affiche?: number; id: string; carburant: Carburant; pays: string; devise: string; courriel?: string; prixSeul?: boolean }) {
+export function PanneauSignaler({ id, carburant, pays, devise, courriel, prixSeul = false, compact = false, affiche }: { affiche?: number; id: string; carburant: Carburant; pays: string; devise: string; courriel?: string; prixSeul?: boolean; compact?: boolean }) {
   const [envoyer] = useSignaler();
   const [etat, setEtat] = useState<{ texte: string; erreur: boolean } | null>(null);
   const [attente, setAttente] = useState(false);
   const [prix, setPrix] = useState("");
-  const [detail, setDetail] = useState<"" | "prix" | "carte">(prixSeul ? "prix" : "");
+  const [detail, setDetail] = useState<"" | "prix" | "carte">(prixSeul || compact ? "prix" : "");
   if (!signalementsActifs) return null;
   const nom = nomCarburant(carburant, pays);
   const bouton = "min-h-12 rounded-lg bg-white px-3 py-2 text-start font-semibold leading-tight active:bg-brume disabled:opacity-50";
@@ -70,7 +100,7 @@ export function PanneauSignaler({ id, carburant, pays, devise, courriel, prixSeu
     try {
       const n = await envoyer({ station: id, ...e });
       setEtat({ texte: n === 1 ? t("Merci ! Votre signalement aide les autres conducteurs.") : t("Merci ! C'est votre {n}e coup de main.", { n }) + (statut(n) ? ` ${t("Votre niveau : {niveau}.", { niveau: t(statut(n)!) })}` : ""), erreur: false });
-      setDetail("");
+      setDetail(compact ? "prix" : "");
       setPrix("");
     } catch (x) {
       setEtat({ texte: t(x instanceof Error ? x.message : "Le service ne répond pas. Réessayez dans une minute."), erreur: true });
@@ -88,8 +118,13 @@ export function PanneauSignaler({ id, carburant, pays, devise, courriel, prixSeu
 
   return (
     <div className="space-y-3 rounded-lg bg-brume p-3">
-      <p className="font-extrabold">{t("Que voyez-vous sur place ?")}</p>
-      <div className="grid grid-cols-2 gap-2">
+      <p className="font-extrabold">{compact ? t("Quel prix voyez-vous à la pompe ?") : t("Que voyez-vous sur place ?")}</p>
+      {compact && affiche !== undefined && (
+        <button type="button" disabled={attente} className={`w-full ${bouton} border-2 border-gain text-gain`} onClick={() => dire({ sujet: "prix", objet: carburant, oui: true, prix: affiche, devise })}>
+          {t("Le prix est bon : {prix}", { prix: `${prixLitre(affiche)} ${symbole(devise)}` })}
+        </button>
+      )}
+      <div hidden={compact} className="grid grid-cols-2 gap-2">
         {affiche !== undefined && (
           <button type="button" disabled={attente} className={`col-span-2 ${bouton} border-2 border-gain text-gain`} onClick={() => dire({ sujet: "prix", objet: carburant, oui: true, prix: affiche, devise })}>
             {t("Le prix est bon : {prix}", { prix: `${prixLitre(affiche)} ${symbole(devise)}` })}

@@ -1029,5 +1029,13 @@ const textes: Record<string, string> = {
   "vous perdez {montant}": "pierdeți {montant}",
   "{l} L": "{l} L",
   "{a} : {b}": "{a}: {b}",
+  "Le même que le prix de l'application": "La fel ca prețul din aplicație",
+  "Prix signalé par les conducteurs :": "Preț semnalat de șoferi:",
+  "Quel prix voyez-vous à la pompe ?": "Ce preț vedeți la pompă?",
+  "Signaler le bon prix": "Semnalează prețul corect",
+  "au prix moyen de la route": "la prețul mediu al traseului",
+  "{a} de moins que le prix de l'application": "Cu {a} mai puțin decât prețul din aplicație",
+  "{a} de plus que le prix de l'application": "Cu {a} mai mult decât prețul din aplicație",
+  "{qui}, {quand}": "{qui}, {quand}",
 };
 export default textes;

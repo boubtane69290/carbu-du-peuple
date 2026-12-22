@@ -1029,5 +1029,13 @@ const textes: Record<string, string> = {
   "vous perdez {montant}": "þú tapar {montant}",
   "{l} L": "{l} L",
   "{a} : {b}": "{a}: {b}",
+  "Le même que le prix de l'application": "Sama og verðið í appinu",
+  "Prix signalé par les conducteurs :": "Verð sem ökumenn tilkynntu:",
+  "Quel prix voyez-vous à la pompe ?": "Hvaða verð sérðu á dælunni?",
+  "Signaler le bon prix": "Tilkynna rétt verð",
+  "au prix moyen de la route": "á meðalverði leiðarinnar",
+  "{a} de moins que le prix de l'application": "{a} minna en verðið í appinu",
+  "{a} de plus que le prix de l'application": "{a} meira en verðið í appinu",
+  "{qui}, {quand}": "{qui}, {quand}",
 };
 export default textes;

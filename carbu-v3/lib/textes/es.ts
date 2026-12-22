@@ -1029,5 +1029,13 @@ const textes: Record<string, string> = {
   "vous perdez {montant}": "pierde {montant}",
   "{l} L": "{l} L",
   "{a} : {b}": "{a}: {b}",
+  "Le même que le prix de l'application": "Igual que el precio de la aplicación",
+  "Prix signalé par les conducteurs :": "Precio indicado por los conductores:",
+  "Quel prix voyez-vous à la pompe ?": "¿Qué precio ve en el surtidor?",
+  "Signaler le bon prix": "Indicar el precio correcto",
+  "au prix moyen de la route": "al precio medio de la ruta",
+  "{a} de moins que le prix de l'application": "{a} menos que el precio de la aplicación",
+  "{a} de plus que le prix de l'application": "{a} más que el precio de la aplicación",
+  "{qui}, {quand}": "{qui}, {quand}",
 };
 export default textes;
