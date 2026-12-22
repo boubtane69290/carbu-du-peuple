@@ -12,7 +12,7 @@ export default function Page() {
       <h2>1. Qui édite {config.nom}</h2>
       <p>
         {config.nom} est édité par {config.editeur}, {config.statut.toLowerCase()}
-        {config.siret ? `, SIRET ${config.siret}` : ""}. Contact : <a href={`mailto:${config.email}`}>{config.email}</a>.
+        {config.siret ? `, SIRET ${config.siret}` : ""}{config.adresse ? `, ${config.adresse}` : ""}. Contact : <a href={`mailto:${config.email}`}>{config.email}</a>.
       </p>
       <h2>2. Ce que fait le service</h2>
       <p>

@@ -43,6 +43,6 @@ export function etatVehicule(v: Vehicule, t: Tableau): { nom: string; couleur: s
   if (v.trajet) return { nom: v.trajet.pause ? "En pause" : "En tournée", couleur: "bg-route text-white" };
   if (v.statut === "revision") return { nom: "En révision", couleur: "bg-signal" };
   const maintenant = Date.now();
-  if (t.reservations.some((r) => r.vehicule === v.id && Date.parse(r.debut) <= maintenant)) return { nom: "Réservé", couleur: "bg-signal" };
+  if (t.reservations.some((r) => r.statut !== "demandee" && r.vehicule === v.id && Date.parse(r.debut) <= maintenant)) return { nom: "Réservé", couleur: "bg-signal" };
   return { nom: "Disponible", couleur: "bg-gain text-white" };
 }

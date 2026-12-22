@@ -199,10 +199,9 @@ export default function Flotte(p: PropsPro) {
   const [vue, setVue] = useState<"vehicules" | "planning" | "etats" | "historique" | "missions" | "locations" | "usage">(() => {
     // « Voir dans Flotte » depuis une alerte de location ouvre directement les locations.
     try {
-      if (sessionStorage.getItem("fx-flotte-vue") === "locations") {
-        sessionStorage.removeItem("fx-flotte-vue");
-        return "locations";
-      }
+      const v = sessionStorage.getItem("fx-flotte-vue");
+      sessionStorage.removeItem("fx-flotte-vue");
+      if (v === "locations" || v === "planning") return v;
     } catch {}
     return "vehicules";
   });

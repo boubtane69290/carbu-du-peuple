@@ -39,6 +39,7 @@ export default function Mentions() {
       <h2>{T("Éditeur")}</h2>
       <p>{config.editeur}, {T(config.statut)}</p>
       {config.siret && <p>{T("SIRET : {a}", { a: config.siret })}</p>}
+      {config.adresse && <p>{T("Adresse : {a}", { a: config.adresse })}</p>}
       <h2>{T("Contact")}</h2>
       <p><a href={`mailto:${config.email}`}>{config.email}</a></p>
       <h2>{T("Hébergeur")}</h2>

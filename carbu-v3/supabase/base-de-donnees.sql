@@ -457,6 +457,9 @@ create table if not exists carbu.reservations (
   cree_le timestamptz not null default now()
 );
 create index if not exists reservations_recherche on carbu.reservations (structure_id, fin);
+-- Un salarié demande, le responsable accepte. Une demande ne bloque pas le véhicule.
+alter table carbu.reservations add column if not exists statut text not null default 'acceptee' check (statut in ('demandee', 'acceptee'));
+alter table carbu.reservations add column if not exists motif text not null default '';
 
 create table if not exists carbu.materiel (
   id uuid primary key default gen_random_uuid(),
@@ -695,16 +698,18 @@ language plpgsql security definer set search_path = '' as $$
 declare f jsonb; d record; v_regle text;
 begin
   select etat_photos into v_regle from carbu.vehicules where id = a.vehicule_id;
-  for f in select * from jsonb_array_elements(case when jsonb_typeof(p_photos) = 'array' then p_photos else '[]' end) limit 5 loop
-    if coalesce(f->>'vue', '') not in ('avant', 'arriere', 'gauche', 'droite', 'interieur') then raise exception 'Photo inconnue.'; end if;
+  -- 12 photos (le tour du véhicule, l'intérieur, le coffre, le compteur) et jusqu'à 4 gros plans de dégâts.
+  for f in select * from jsonb_array_elements(case when jsonb_typeof(p_photos) = 'array' then p_photos else '[]' end) limit 16 loop
+    if coalesce(f->>'vue', '') not in ('avant', 'avant_gauche', 'gauche', 'arriere_gauche', 'arriere', 'arriere_droit', 'droite', 'avant_droit',
+      'interieur', 'interieur_arriere', 'coffre', 'compteur', 'detail1', 'detail2', 'detail3', 'detail4') then raise exception 'Photo inconnue.'; end if;
     select * into d from carbu.decoder(f->>'image', false);
     perform carbu.verifier_place(a.structure_id, length(d.donnees));
     insert into carbu.fichiers (structure_id, attribution_id, membre_id, usage, type, mime, donnees, taille)
       values (a.structure_id, a.id, p_membre, p_usage, f->>'vue', d.mime, d.donnees, length(d.donnees))
       on conflict (attribution_id, usage, type) where attribution_id is not null do nothing; -- une photo prise n'est pas remplacée
   end loop;
-  if v_regle = 'obligatoires' and (select count(*) from carbu.fichiers where attribution_id = a.id and usage = p_usage) < 5 then
-    raise exception 'Prenez les 5 photos du véhicule.';
+  if v_regle = 'obligatoires' and (select count(*) from carbu.fichiers where attribution_id = a.id and usage = p_usage and type not like 'detail%') < 12 then
+    raise exception 'Prenez les 12 photos du véhicule.';
   end if;
 end $$;
 
@@ -911,7 +916,7 @@ begin
     raise exception 'Ce véhicule est noté en panne ou hors service. Voyez avec votre responsable.';
   end if;
   select fin into v_fin from carbu.reservations
-    where vehicule_id = p_vehicule and membre_id <> moi.id and debut <= now() and fin > now() limit 1;
+    where vehicule_id = p_vehicule and membre_id <> moi.id and statut = 'acceptee' and debut <= now() and fin > now() limit 1;
   if found then
     raise exception 'Ce véhicule est réservé pour quelqu''un d''autre jusqu''au % à %.',
       to_char(v_fin at time zone 'Europe/Paris', 'DD/MM'), to_char(v_fin at time zone 'Europe/Paris', 'HH24:MI');
@@ -1341,10 +1346,73 @@ begin
   if p_debut is null or p_fin is null or p_fin <= p_debut then raise exception 'La fin doit être après le début.'; end if;
   if p_fin <= now() then raise exception 'Cette réservation est déjà passée.'; end if;
   if p_fin > p_debut + interval '92 days' or p_debut > now() + interval '18 months' then raise exception 'Une réservation dure 3 mois au maximum.'; end if;
-  select m.nom, x.debut, x.fin into r from carbu.reservations x join carbu.membres m on m.id = x.membre_id
-    where x.vehicule_id = p_vehicule and x.debut < p_fin and x.fin > p_debut order by x.debut limit 1;
-  if found then raise exception 'Ce véhicule est déjà réservé pour % sur cette période.', r.nom; end if;
+  perform carbu.verifier_reservation(p_vehicule, p_debut, p_fin, null);
   insert into carbu.reservations (structure_id, vehicule_id, membre_id, debut, fin) values (v_structure, p_vehicule, p_membre, p_debut, p_fin);
+end $$;
+
+-- Le véhicule est-il libre ? Les demandes en attente ne comptent pas, les locations à des clients si.
+create or replace function carbu.verifier_reservation(p_vehicule uuid, p_debut timestamptz, p_fin timestamptz, p_sauf uuid) returns void
+language plpgsql stable security definer set search_path = '' as $$
+declare r record;
+begin
+  select m.nom into r from carbu.reservations x join carbu.membres m on m.id = x.membre_id
+    where x.vehicule_id = p_vehicule and x.statut = 'acceptee' and x.id is distinct from p_sauf and x.debut < p_fin and x.fin > p_debut order by x.debut limit 1;
+  if found then raise exception 'Ce véhicule est déjà réservé pour % sur cette période.', r.nom; end if;
+  if exists (select 1 from carbu.locations l where l.vehicule_id = p_vehicule and l.annule_le is null
+      and tstzrange(l.debut, coalesce(l.rendu_le, case when l.parti_le is not null then greatest(l.fin, now()) else l.fin end)) && tstzrange(p_debut, p_fin)) then
+    raise exception 'Ce véhicule est loué à un client sur cette période.';
+  end if;
+end $$;
+
+-- Un membre de l'équipe demande un véhicule. Le responsable est prévenu par un message.
+create or replace function public.pro_demander_reservation(p_vehicule uuid, p_debut timestamptz, p_fin timestamptz, p_motif text default '') returns void
+language plpgsql security definer set search_path = '' as $$
+declare v carbu.vehicules; moi carbu.membres; v_chef uuid;
+begin
+  select * into v from carbu.vehicules where id = p_vehicule and actif;
+  if not found then raise exception 'Véhicule introuvable.'; end if;
+  moi := carbu.moi(v.structure_id);
+  if p_debut is null or p_fin is null or p_fin <= p_debut then raise exception 'La fin doit être après le début.'; end if;
+  if p_fin <= now() then raise exception 'Cette réservation est déjà passée.'; end if;
+  if p_fin > p_debut + interval '92 days' or p_debut > now() + interval '18 months' then raise exception 'Une réservation dure 3 mois au maximum.'; end if;
+  if (select count(*) from carbu.reservations where membre_id = moi.id and statut = 'demandee' and fin > now()) >= 10 then
+    raise exception 'Vous avez déjà 10 demandes en attente.';
+  end if;
+  perform carbu.verifier_reservation(p_vehicule, p_debut, p_fin, null);
+  insert into carbu.reservations (structure_id, vehicule_id, membre_id, debut, fin, statut, motif)
+    values (v.structure_id, v.id, moi.id, p_debut, p_fin, case when carbu.peut(moi, 'trajets') then 'acceptee' else 'demandee' end, left(trim(coalesce(p_motif, '')), 200));
+  if not carbu.peut(moi, 'trajets') then
+    select id into v_chef from carbu.membres where structure_id = v.structure_id and actif and id <> moi.id and (role = 'patron' or 'trajets' = any (permissions))
+      order by role = 'patron' desc, cree_le limit 1;
+    if v_chef is not null then
+      insert into carbu.messages (structure_id, type, de_membre, a_membre, vehicule_id, texte, categorie)
+        values (v.structure_id, 'consigne', moi.id, v_chef, v.id, left('Demande de réservation : ' || coalesce(nullif(v.nom, ''), v.plaque) || ', du '
+          || to_char(p_debut at time zone 'Europe/Paris', 'DD/MM HH24:MI') || ' au ' || to_char(p_fin at time zone 'Europe/Paris', 'DD/MM HH24:MI')
+          || coalesce(nullif(' — ' || trim(p_motif), ' — '), ''), 1000), 'reservation');
+    end if;
+  end if;
+end $$;
+
+-- Le responsable accepte ou refuse. La personne reçoit la réponse par message.
+create or replace function public.pro_repondre_reservation(p_reservation uuid, p_accepte boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r carbu.reservations; moi carbu.membres; v_nom text;
+begin
+  select * into r from carbu.reservations where id = p_reservation for update;
+  if not found then raise exception 'Cette demande n''existe plus.'; end if;
+  moi := carbu.exiger(r.structure_id, 'trajets');
+  if r.statut <> 'demandee' then raise exception 'Cette demande est déjà traitée.'; end if;
+  select coalesce(nullif(nom, ''), plaque) into v_nom from carbu.vehicules where id = r.vehicule_id;
+  if p_accepte then
+    perform carbu.verifier_reservation(r.vehicule_id, r.debut, r.fin, r.id);
+    update carbu.reservations set statut = 'acceptee' where id = r.id;
+  else
+    delete from carbu.reservations where id = r.id;
+  end if;
+  insert into carbu.messages (structure_id, type, de_membre, a_membre, vehicule_id, texte, categorie)
+    values (r.structure_id, 'consigne', moi.id, r.membre_id, r.vehicule_id,
+      case when p_accepte then 'Réservation acceptée : ' else 'Réservation refusée : ' end || v_nom || ', du '
+        || to_char(r.debut at time zone 'Europe/Paris', 'DD/MM HH24:MI') || ' au ' || to_char(r.fin at time zone 'Europe/Paris', 'DD/MM HH24:MI'), 'reservation');
 end $$;
 
 create or replace function public.pro_annuler_reservation(p_reservation uuid) returns void
@@ -1352,7 +1420,10 @@ language plpgsql security definer set search_path = '' as $$
 declare v_structure uuid;
 begin
   select structure_id into v_structure from carbu.reservations where id = p_reservation;
-  perform carbu.exiger(v_structure, 'trajets');
+  -- Chacun peut annuler sa propre réservation ou sa demande.
+  if not exists (select 1 from carbu.reservations where id = p_reservation and membre_id = (carbu.moi(v_structure)).id) then
+    perform carbu.exiger(v_structure, 'trajets');
+  end if;
   delete from carbu.reservations where id = p_reservation;
 end $$;
 
@@ -1566,9 +1637,9 @@ begin
       from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta)),
     'reservations', (select coalesce(jsonb_agg(x.j order by x.debut), '[]') from (
       select r.debut, jsonb_build_object('id', r.id, 'vehicule', r.vehicule_id, 'debut', r.debut, 'fin', r.fin, 'pour_moi', r.membre_id = moi.id,
-        'nom', case when trajets or r.membre_id = moi.id then m.nom end) as j
+        'nom', case when trajets or r.membre_id = moi.id then m.nom end, 'statut', r.statut, 'motif', case when trajets or r.membre_id = moi.id then r.motif end) as j
       from carbu.reservations r join carbu.membres m on m.id = r.membre_id join carbu.vehicules v on v.id = r.vehicule_id and v.actif
-      where r.structure_id = p_structure and r.fin > now() order by r.debut limit 500) x),
+      where r.structure_id = p_structure and r.fin > now() and (r.statut = 'acceptee' or trajets or r.membre_id = moi.id) order by r.debut limit 500) x),
     'habilitations', (select coalesce(jsonb_agg(jsonb_build_object('membre', h.membre_id, 'nom', m.nom, 'type', h.type, 'le', h.expire_le) order by h.expire_le), '[]')
       from carbu.habilitations h join carbu.membres m on m.id = h.membre_id and m.actif
       where h.structure_id = p_structure and (equipe or h.membre_id = moi.id)),

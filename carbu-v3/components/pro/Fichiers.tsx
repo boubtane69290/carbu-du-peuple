@@ -5,7 +5,9 @@ import { partagerFichiers } from "@/lib/partage";
 import { type ReactNode, useEffect, useState } from "react";
 import { Bouton, Choix, Formulaire, Texte } from "@/components/pro/ui";
 import { compresser } from "@/lib/photo";
-import { base, type DocumentPro, PAPIERS, type PropsPro, type Vehicule, VUES } from "@/lib/pro";
+import { base, DETAILS_LOCATION, type DocumentPro, PAPIERS, type PropsPro, type Vehicule, VUES_LOCATION } from "@/lib/pro";
+
+const VUES = VUES_LOCATION; // 12 photos, pour les salariés comme pour la location
 import { t as T } from "@/lib/langue";
 
 const ILLISIBLE = "Cette photo ne peut pas être lue. Essayez-en une autre.";
@@ -115,8 +117,8 @@ export type PhotosEtat = Record<string, string>;
 export const enListe = (p: PhotosEtat) => Object.entries(p).map(([vue, image]) => ({ vue, image }));
 export const manquePhotos = (v: Vehicule, p: PhotosEtat, vues = VUES) => v.etat === "obligatoires" && vues.some(([x]) => !p[x]);
 
-/** Les 5 photos d'état des lieux, une touche par vue. */
-export function EtatDesLieux({ v, photos, changer, vues = VUES, details = [] }: { v: Vehicule; photos: PhotosEtat; changer: (p: PhotosEtat) => void; vues?: [string, string][]; details?: [string, string][] }) {
+/** Les 12 photos d'état des lieux, une touche par vue, et jusqu'à 4 gros plans. */
+export function EtatDesLieux({ v, photos, changer, vues = VUES, details = DETAILS_LOCATION }: { v: Vehicule; photos: PhotosEtat; changer: (p: PhotosEtat) => void; vues?: [string, string][]; details?: [string, string][] }) {
   const [erreur, setErreur] = useState(false);
   const n = vues.filter(([x]) => photos[x]).length;
   return (
@@ -254,7 +256,7 @@ async function assembler(images: string[], titres: string[], vue: string): Promi
   return c.toDataURL("image/jpeg", 0.85);
 }
 
-export function Comparer({ photos, vues: liste = VUES }: { photos: { id: string; moment: "prise" | "retour"; vue: string }[]; vues?: [string, string][] }) {
+export function Comparer({ photos, vues: liste = [...VUES, ...DETAILS_LOCATION] }: { photos: { id: string; moment: "prise" | "retour"; vue: string }[]; vues?: [string, string][] }) {
   const [vue, setVue] = useState("");
   const [image, setImage] = useState("");
   const [etat, setEtat] = useState<"" | "attente" | "panne">("");

@@ -318,8 +318,8 @@ export default function EspacePro() {
                 t={t}
                 droit={droit}
                 faire={faire}
-                aller={(o) => {
-                  if (o === "flotte") try { sessionStorage.setItem("fx-flotte-vue", "locations"); } catch {}
+                aller={(o, vue) => {
+                  if (o === "flotte" && vue) try { sessionStorage.setItem("fx-flotte-vue", vue); } catch {}
                   setOnglet(o);
                   window.scrollTo(0, 0);
                 }}

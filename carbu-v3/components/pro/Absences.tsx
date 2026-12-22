@@ -19,7 +19,7 @@ export default function Absences({ t, faire }: PropsPro) {
   const [a, b] = [Date.parse(`${jour}T00:00`), Date.parse(`${jour}T23:59`)];
   const pris = new Set([
     ...(jour === aujourdhui ? t.vehicules.flatMap((v) => (v.trajet?.nom ? [v.trajet.nom] : [])) : []),
-    ...t.reservations.filter((r) => Date.parse(r.debut) < b && Date.parse(r.fin) > a).flatMap((r) => (r.nom ? [r.nom] : [])),
+    ...t.reservations.filter((r) => r.statut !== "demandee" && Date.parse(r.debut) < b && Date.parse(r.fin) > a).flatMap((r) => (r.nom ? [r.nom] : [])),
   ]);
   const libres = t.membres.filter((m) => !absents.has(m.id) && !pris.has(m.nom) && m.inscrit);
   return (

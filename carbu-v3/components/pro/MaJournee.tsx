@@ -1,5 +1,6 @@
 "use client";
 
+import MesReservations from "@/components/pro/Reservations";
 import PhotoCompteur from "@/components/pro/PhotoCompteur";
 import { MesMissions } from "@/components/pro/Missions";
 import InfosVehicule, { LIEUX_CLES } from "@/components/pro/InfosVehicule";
@@ -147,7 +148,7 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
           envoyer={async () => {
             const n = entier(km);
             if (n === null) return T("Indiquez le kilométrage du compteur.");
-            if (manquePhotos(v, photos)) return T("Prenez les 5 photos du véhicule.");
+            if (manquePhotos(v, photos)) return T("Prenez les 12 photos du véhicule.");
             const ici = action === "deposer" ? await position() : SANS_POSITION;
             const perso = kmPerso.trim() ? entier(kmPerso) : null;
             if (kmPerso.trim() && (perso === null || perso > n - trajet.km!)) return T("Les kilomètres personnels dépassent ceux du trajet.");
@@ -233,7 +234,7 @@ function Libre({ v, t, faire }: { v: Vehicule; t: Tableau; faire: PropsPro["fair
   const [photos, setPhotos] = useState<PhotosEtat>({});
   const [controle, setControle] = useState<Controle>({ etat: {}, note: "" });
   const [projet, champProjet, retenir] = useProjet(t);
-  const suivante = t.reservations.find((r) => r.vehicule === v.id);
+  const suivante = t.reservations.find((r) => r.vehicule === v.id && r.statut !== "demandee");
   const [ouvert, setOuvert] = useState(false);
   const [hs, setHs] = useState(false);
   const [km, setKm] = useState("");
@@ -268,7 +269,7 @@ function Libre({ v, t, faire }: { v: Vehicule; t: Tableau; faire: PropsPro["fair
           envoyer={async () => {
             const n = entier(km);
             if (n === null) return T("Indiquez le kilométrage du compteur.");
-            if (manquePhotos(v, photos)) return T("Prenez les 5 photos du véhicule.");
+            if (manquePhotos(v, photos)) return T("Prenez les 12 photos du véhicule.");
             // Prendre un véhicule reste possible sans position.
             const { p_lat, p_lng } = await position().catch(() => SANS_POSITION);
             const points = t.structure.controle ?? [];
@@ -299,7 +300,7 @@ const COULEURS = ["border-s-perte", "border-s-perte", "border-s-signal", ""];
 const ETATS = ["Expiré ou dépassé", "Dans les 7 jours", "Bientôt", ""];
 
 /** Résumé affiché à l'ouverture : le plus urgent, et où aller pour le traiter. */
-function ATraiter({ liste, aller }: { liste: Alerte[]; aller: (o: Alerte["onglet"]) => void }) {
+function ATraiter({ liste, aller }: { liste: Alerte[]; aller: (o: Alerte["onglet"], vue?: string) => void }) {
   const [tout, setTout] = useState(false);
   if (liste.length === 0) return null;
   return (
@@ -312,7 +313,7 @@ function ATraiter({ liste, aller }: { liste: Alerte[]; aller: (o: Alerte["onglet
             </p>
             <p className={a.niveau < 2 ? "font-semibold text-perte" : "text-gris"}>{a.detail ?? (ETATS[a.niveau] && T(ETATS[a.niveau]))}</p>
             {a.onglet !== "journee" && (
-              <button type="button" onClick={() => aller(a.onglet)} className="h-11 font-semibold underline underline-offset-4">{T("Voir dans {a}", { a: a.onglet === "suivi" ? T("Suivi") : a.onglet === "flotte" ? T("Flotte") : T("Gestion") })}</button>
+              <button type="button" onClick={() => aller(a.onglet, a.vue)} className="h-11 font-semibold underline underline-offset-4">{T("Voir dans {a}", { a: a.onglet === "suivi" ? T("Suivi") : a.onglet === "flotte" ? T("Flotte") : T("Gestion") })}</button>
             )}
           </li>
         ))}
@@ -322,7 +323,7 @@ function ATraiter({ liste, aller }: { liste: Alerte[]; aller: (o: Alerte["onglet
   );
 }
 
-export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"]) => void }) {
+export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"], vue?: string) => void }) {
   const { t, faire } = p;
   const miens = t.vehicules.filter((v) => v.trajet?.membre === t.moi.id);
   const libres = t.vehicules.filter((v) => !v.trajet && !v.loue);
@@ -334,6 +335,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"]) =
       <Recus {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
       <MesMissions {...p} />
+      <MesReservations {...p} />
       {miens.length > 0 && (
         <Bloc titre={miens.length === 1 ? T("Votre véhicule") : T("Vos véhicules")}>
           {miens.map((v) => (

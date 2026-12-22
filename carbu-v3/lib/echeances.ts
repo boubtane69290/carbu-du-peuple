@@ -39,6 +39,7 @@ export interface Alerte {
   qui: string;
   onglet: "suivi" | "gestion" | "journee" | "flotte";
   detail?: string; // à la place de « Dans les 7 jours »
+  vue?: string; // sous-onglet de Flotte à ouvrir
 }
 
 /** Ce qu'il faut traiter sous 30 jours, le plus urgent d'abord. Chacun ne reçoit que ce qu'il a le droit de voir. */
@@ -72,11 +73,15 @@ export function alertes(t: Tableau, gestion: boolean): Alerte[] {
       const e = etatLocation(l);
       const heure = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
       const auj = (iso: string) => new Date(iso).toLocaleDateString("sv-SE") === aujourdhui();
-      if (e === "retard") return [{ niveau: 0, titre: T("Location en retard, contrat n° {a}", { a: l.numero }), qui, onglet: "flotte", detail: T("Retour prévu le {a}", { a: new Date(l.fin).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) }];
-      if (e === "en_cours" && auj(l.fin)) return [{ niveau: 1, titre: T("Retour de location aujourd'hui"), qui, onglet: "flotte", detail: T("À {a}", { a: heure(l.fin) }) }];
-      if (e === "a_venir" && Date.parse(l.debut) < Date.now() + 86_400_000 && (auj(l.debut) || Date.parse(l.debut) < Date.now())) return [{ niveau: 1, titre: T("Départ de location aujourd'hui"), qui, onglet: "flotte", detail: T("À {a}", { a: heure(l.debut) }) }];
+      if (e === "retard") return [{ niveau: 0, titre: T("Location en retard, contrat n° {a}", { a: l.numero }), qui, onglet: "flotte", vue: "locations", detail: T("Retour prévu le {a}", { a: new Date(l.fin).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) }];
+      if (e === "en_cours" && auj(l.fin)) return [{ niveau: 1, titre: T("Retour de location aujourd'hui"), qui, onglet: "flotte", vue: "locations", detail: T("À {a}", { a: heure(l.fin) }) }];
+      if (e === "a_venir" && Date.parse(l.debut) < Date.now() + 86_400_000 && (auj(l.debut) || Date.parse(l.debut) < Date.now())) return [{ niveau: 1, titre: T("Départ de location aujourd'hui"), qui, onglet: "flotte", vue: "locations", detail: T("À {a}", { a: heure(l.debut) }) }];
       return [];
     }),
+    // Demandes de réservation à accepter ou refuser.
+    ...(gestion || t.moi.permissions.includes("trajets") ? t.reservations : [])
+      .filter((r) => r.statut === "demandee" && !r.pour_moi)
+      .map((r) => ({ niveau: 1 as Niveau, titre: T("Demande de réservation"), qui: [r.nom, parId.get(r.vehicule)?.nom || parId.get(r.vehicule)?.plaque].filter(Boolean).join(", "), onglet: "flotte" as const, detail: T("Du {a} au {b}", { a: new Date(r.debut).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), b: new Date(r.fin).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }), vue: "planning" })),
     ...t.consos.filter((c) => c.alerte).map((c) => ({ niveau: 2 as Niveau, titre: T("Consommation anormale"), qui: parId.get(c.vehicule)?.nom || parId.get(c.vehicule)?.plaque || "", onglet: "suivi" as const })),
   ];
   return liste.filter((a) => a.niveau < 3).sort((a, b) => a.niveau - b.niveau);

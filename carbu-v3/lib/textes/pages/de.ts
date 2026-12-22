@@ -273,5 +273,7 @@ const textes: Record<string, string> = {
   "Ça marche sans réseau, au fond de l'atelier.": "Es funktioniert ohne Netz, hinten in der Werkstatt.",
   "Ça marche sans réseau, sur le parking.": "Es funktioniert ohne Netz, auf dem Parkplatz.",
   "Ça marche sans réseau, sur une aire d'autoroute.": "Es funktioniert ohne Netz, auf einer Autobahnraststätte.",
+  "Douze photos du véhicule au départ, rangées par côté, et des gros plans des dégâts.": "Zwölf Fotos des Fahrzeugs bei Abfahrt, nach Seite geordnet, und Nahaufnahmen von Schäden.",
+  "Adresse : {a}": "Adresse: {a}",
 };
 export default textes;

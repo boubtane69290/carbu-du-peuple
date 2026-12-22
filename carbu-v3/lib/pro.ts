@@ -298,7 +298,10 @@ export interface Reservation {
   fin: string;
   pour_moi: boolean;
   nom: string | null;
+  statut?: "demandee" | "acceptee"; // un salarié demande, le responsable accepte
+  motif?: string | null;
 }
+export const reservee = (r: { statut?: string }) => r.statut !== "demandee";
 export interface Habilitation {
   membre: string;
   nom: string;

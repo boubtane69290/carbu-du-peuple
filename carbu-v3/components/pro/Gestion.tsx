@@ -204,7 +204,7 @@ function FicheVehicule({ v: existant, modele, t, faire, fermer }: PropsPro & { v
         <Texte nom={T("TVA récupérable sur le carburant (%)")} aide={T("En général 100 pour un utilitaire, 80 pour une voiture. À confirmer avec votre comptable.")} inputMode="numeric" valeur={taux} changer={setTaux} />
         <Choix nom={T("Vignette Crit'Air")} aide={T("Pour les zones à faibles émissions (ZFE). Elle est écrite sur la vignette collée sur le pare-brise.")} valeur={critair} changer={setCritair} vide={T("Non précisé")} options={CRITAIR.map(([k, n]) => [k, T(n)])} />
         <Choix nom={T("Pneus montés")} valeur={pneus} changer={setPneus} vide={T("Non précisé")} options={PNEUS.map(([k, n]) => [k, T(n)])} />
-        <Choix nom={T("Photos à la prise et au retour")} valeur={etat} changer={setEtat} options={[["non", T("Non")], ["proposees", T("Proposées au conducteur")], ["obligatoires", T("Obligatoires (5 photos)")]]} />
+        <Choix nom={T("Photos à la prise et au retour")} valeur={etat} changer={setEtat} options={[["non", T("Non")], ["proposees", T("Proposées au conducteur")], ["obligatoires", T("Obligatoires (12 photos)")]]} />
         {etat !== "non" && <p className="text-sm text-gris">{T("4 photos autour du véhicule et 1 à l'intérieur. Elles sont effacées après 30 jours, sauf pendant un litige.")}</p>}
       </Formulaire>
       {existant && (

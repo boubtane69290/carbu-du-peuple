@@ -58,10 +58,17 @@ export default function Planning({ t, faire }: PropsPro) {
                 )}
               </div>
               {du.map((r) => (
-                <div key={r.id} className="flex items-center justify-between gap-3">
+                <div key={r.id} className="flex flex-wrap items-center justify-between gap-x-3">
                   <p>
                     {Date.parse(r.debut) <= a ? T("Depuis le matin") : heure(r.debut)} – {Date.parse(r.fin) >= b ? T("fin de journée") : heure(r.fin)} : <strong className="font-semibold">{r.nom}</strong>
+                    {r.statut === "demandee" && <span className="ms-2 rounded-full bg-signal px-2 text-sm font-semibold">{T("Demande")}</span>}
                   </p>
+                  {r.statut === "demandee" && (
+                    <span className="flex gap-3">
+                      <button type="button" className="h-11 font-semibold text-gain underline underline-offset-4" onClick={() => faire("repondre_reservation", { p_reservation: r.id, p_accepte: true }, T("Réservation acceptée."))}>{T("Accepter")}</button>
+                      <button type="button" className="h-11 font-semibold text-perte underline underline-offset-4" onClick={() => faire("repondre_reservation", { p_reservation: r.id, p_accepte: false }, T("Demande refusée."))}>{T("Refuser")}</button>
+                    </span>
+                  )}
                   <button type="button" className="h-11 shrink-0 font-semibold text-perte underline underline-offset-4" onClick={() => confirm(T("Annuler la réservation de {a}, du {b} au {c} ?", { a: r.nom, b: dateHeure(r.debut), c: dateHeure(r.fin) })) && faire("annuler_reservation", { p_reservation: r.id }, T("Réservation annulée."))}>{T("Annuler")}</button>
                 </div>
               ))}

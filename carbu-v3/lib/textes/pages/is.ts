@@ -273,5 +273,7 @@ const textes: Record<string, string> = {
   "Ça marche sans réseau, au fond de l'atelier.": "Virkar án sambands, innst á verkstæðinu.",
   "Ça marche sans réseau, sur le parking.": "Virkar án sambands, á bílastæðinu.",
   "Ça marche sans réseau, sur une aire d'autoroute.": "Virkar án sambands, á áningarstað við hraðbraut.",
+  "Douze photos du véhicule au départ, rangées par côté, et des gros plans des dégâts.": "Tólf myndir af ökutækinu við brottför, raðað eftir hliðum, og nærmyndir af tjóni.",
+  "Adresse : {a}": "Heimilisfang: {a}",
 };
 export default textes;

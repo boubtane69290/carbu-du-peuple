@@ -273,5 +273,7 @@ const textes: Record<string, string> = {
   "Ça marche sans réseau, au fond de l'atelier.": "Atölyenin dibinde bile şebekesiz çalışır.",
   "Ça marche sans réseau, sur le parking.": "Otoparkta şebekesiz çalışır.",
   "Ça marche sans réseau, sur une aire d'autoroute.": "Otoyol dinlenme tesisinde şebekesiz çalışır.",
+  "Douze photos du véhicule au départ, rangées par côté, et des gros plans des dégâts.": "Çıkışta aracın yönlere göre sıralı on iki fotoğrafı ve hasarların yakın çekimleri.",
+  "Adresse : {a}": "Adres: {a}",
 };
 export default textes;

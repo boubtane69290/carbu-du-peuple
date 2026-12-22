@@ -87,7 +87,7 @@ function contenu(m: Metier): Contenu {
           T("Le kilométrage se lit avec une photo du compteur."),
           T("Le niveau de carburant ou de batterie est noté au départ."),
           T("La caution prise est notée, sans aucun numéro de carte."),
-          T("Cinq photos du véhicule au départ, rangées par côté."),
+          T("Douze photos du véhicule au départ, rangées par côté, et des gros plans des dégâts."),
           T("Un véhicule loué ne peut pas être pris par l'équipe."),
         ]],
         [T("Le retour"), [

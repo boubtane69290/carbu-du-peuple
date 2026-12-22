@@ -19,7 +19,7 @@ export default function Page() {
       <p>
         Le <strong>responsable du traitement</strong> est l'entreprise, l'association ou la personne qui crée l'Espace Pro (ci-dessous
         « le client »). Le <strong>sous-traitant</strong> est {config.editeur}, {config.statut.toLowerCase()}
-        {config.siret ? `, SIRET ${config.siret}` : ""}, éditeur de {config.nom}, joignable à <a href={`mailto:${config.email}`}>{config.email}</a>.
+        {config.siret ? `, SIRET ${config.siret}` : ""}{config.adresse ? `, ${config.adresse}` : ""}, éditeur de {config.nom}, joignable à <a href={`mailto:${config.email}`}>{config.email}</a>.
       </p>
       <h2>2. Objet et durée</h2>
       <p>
