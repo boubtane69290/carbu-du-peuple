@@ -46,6 +46,15 @@ export default function PourEntreprises() {
           <p className="mt-3 font-semibold text-route">{T("Gratuit pendant le lancement. Aucune carte bancaire demandée.")}</p>
         </section>
 
+        <section className="pb-8">
+          <h2 className="text-2xl font-extrabold">{T("Votre métier")}</h2>
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            {[["/entreprises/garages", T("Garages")], ["/entreprises/location", T("Location de véhicules")], ["/entreprises/transport", T("Transport et livraison")]].map(([href, nom]) => (
+              <Link key={href} href={href} className="flex min-h-14 items-center justify-center rounded-lg border-2 border-asphalte px-4 text-center font-semibold">{nom}</Link>
+            ))}
+          </div>
+        </section>
+
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/presentation.jpg" alt={T("Dix écrans de l'Espace Pro, avec des données d'exemple")} className="w-full rounded-lg border border-trait" loading="lazy" />
 
