@@ -1,11 +1,12 @@
 "use client";
 
 import Partager from "@/components/Partager";
+import ScanFacture from "@/components/pro/ScanFacture";
 import { BoutonPlus } from "@/components/Tiroir";
 import { useState } from "react";
 import Garages, { Passees } from "@/components/pro/Garages";
 import { Envoyer, Fichier } from "@/components/pro/Messages";
-import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nomVehicule, SousOnglets, Texte } from "@/components/pro/ui";
+import { maintenantLocal, Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nomVehicule, SousOnglets, Texte } from "@/components/pro/ui";
 import { delai, niveauEntretien, texteDate } from "@/lib/echeances";
 import { argent, avecSigne, lireArgent } from "@/lib/monnaie-pro";
 import { ECHEANCES, ECHEANCES_FR, type Entretien, type PropsPro, type Vehicule } from "@/lib/pro";
@@ -27,6 +28,9 @@ function Echeance({ e, v, t, faire }: { e: Entretien; v: Vehicule | undefined; t
   const [cout, setCout] = useState("");
   const [garage, setGarage] = useState("");
   const [fait, setFait] = useState(false);
+  const [numero, setNumero] = useState("");
+  const [tva, setTva] = useState("");
+  const [facture, setFacture] = useState(() => maintenantLocal().slice(0, 10));
   const [le, setLe] = useState("");
   const [km, setKm] = useState("");
   const n = niveauEntretien(e, v);
@@ -54,10 +58,28 @@ function Echeance({ e, v, t, faire }: { e: Entretien; v: Vehicule | undefined; t
           envoyer={async () => {
             if (km.trim() && entier(km) === null) return T("Le kilométrage doit être un nombre.");
             if (cout.trim() && !(lireArgent(cout) >= 0)) return T("Vérifiez le prix payé.");
-            if (await faire("entretien_fait", { p_entretien: e.id, p_le: le || null, p_km: entier(km), p_cout: cout.trim() ? lireArgent(cout) : null, p_fournisseur: garage || null }, le || km ? T("C'est noté. La prochaine échéance est enregistrée.") : T("C'est noté."))) setFait(false);
+            if (tva.trim() && !(lireArgent(tva) >= 0 && lireArgent(tva) < lireArgent(cout))) return T("La TVA doit être plus petite que le montant.");
+            if (await faire("entretien_fait", { p_entretien: e.id, p_le: le || null, p_km: entier(km), p_cout: cout.trim() ? lireArgent(cout) : null, p_fournisseur: garage || null, p_numero: numero, p_fait: facture || null, p_tva: tva.trim() ? lireArgent(tva) : null }, le || km ? T("C'est noté. La prochaine échéance est enregistrée.") : T("C'est noté."))) setFait(false);
           }}
         >
-          <Texte nom={avecSigne(T("Prix payé (€)"))} inputMode="decimal" placeholder={T("Facultatif")} valeur={cout} changer={setCout} />
+          <ScanFacture
+            plaques={[]}
+            lu={(r) => {
+              const texte = (x: number) => String(x).replace(".", ",");
+              if (r.montant !== undefined) {
+                setCout(texte(r.montant));
+                setTva(r.tva !== undefined ? texte(r.tva) : "");
+              }
+              if (r.numero) setNumero(r.numero);
+              if (r.quand) setFacture(r.quand.slice(0, 10));
+            }}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Texte nom={avecSigne(T("Prix payé (€)"))} inputMode="decimal" placeholder={T("Facultatif")} valeur={cout} changer={setCout} />
+            <Texte nom={avecSigne(T("Dont TVA (€)"))} inputMode="decimal" placeholder={T("Facultatif")} valeur={tva} changer={setTva} />
+          </div>
+          <Texte nom={T("Numéro de facture")} placeholder={T("Facultatif")} maxLength={40} valeur={numero} changer={setNumero} />
+          <Texte nom={T("Date de la facture")} type="date" max={maintenantLocal().slice(0, 10)} valeur={facture} changer={setFacture} />
           {t.fournisseurs.length > 0 && <Choix nom={T("Fait par")} valeur={garage} changer={setGarage} vide={T("Non précisé")} options={t.fournisseurs.map((f) => [f.id, f.nom])} />}
           <p>{T("Indiquez la prochaine échéance, ou laissez vide s'il n'y en a pas.")}</p>
           <Texte nom={T("Prochaine date")} type="date" valeur={le} changer={setLe} />

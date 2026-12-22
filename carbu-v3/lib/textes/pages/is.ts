@@ -65,5 +65,6 @@ const textes: Record<string, string> = {
   "Réessayez dans une minute, ou ouvrez l'application.": "Reyndu aftur eftir mínútu eða opnaðu appið.",
   "Réessayer": "Reyna aftur",
   "Ouvrir l'application": "Opna appið",
+  "Vos données restent à vous. Elles ne sont ni vendues, ni publiées, et nous ne les envoyons à aucune administration de nous-mêmes. Seule la loi, par exemple la demande d'un juge, peut nous y obliger.": "Gögnin þín eru áfram þín. Þau eru hvorki seld né birt og við sendum þau ekki til neins yfirvalds að eigin frumkvæði. Aðeins lögin, til dæmis beiðni dómara, geta skyldað okkur til þess.",
 };
 export default textes;

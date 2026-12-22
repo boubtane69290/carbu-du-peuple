@@ -1,5 +1,7 @@
 "use client";
 
+import { CRITAIR, PNEUS } from "@/components/pro/InfosVehicule";
+import { promesse } from "@/components/pro/Questions";
 import Partager from "@/components/Partager";
 import { carteMaps } from "@/lib/partage";
 import { useState } from "react";
@@ -148,12 +150,15 @@ function FicheVehicule({ v: existant, modele, t, faire, fermer }: PropsPro & { v
   const [taux, setTaux] = useState(String(v?.tva ?? 100));
   const [km, setKm] = useState(existant ? String(existant.km) : "");
   const [etat, setEtat] = useState<string>(v?.etat ?? "non");
+  const [critair, setCritair] = useState(v?.critair ?? "");
+  const [pneus, setPneus] = useState<string>(v?.pneus ?? "");
   const envoyer = (actif: boolean) =>
     faire(
       "enregistrer_vehicule",
       {
         p_structure: t.structure.id, p_id: existant?.id ?? null, p_plaque: plaque, p_nom: nom, p_type: type, p_carburant: carburant,
         p_reservoir: nombre(reservoir), p_hauteur: nombre(hauteur), p_tva: nombre(taux), p_km: entier(km), p_actif: actif, p_etat: etat,
+        p_critair: critair || null, p_pneus: pneus || null,
         p_carburant2: carburant === "Électrique" || carburant2 === carburant ? null : carburant2 || null,
       },
       actif ? T("Véhicule enregistré.") : T("Véhicule retiré."),
@@ -197,6 +202,8 @@ function FicheVehicule({ v: existant, modele, t, faire, fermer }: PropsPro & { v
         <Texte nom={T("Kilométrage actuel")} placeholder={T("Facultatif")} inputMode="numeric" valeur={km} changer={setKm} />
         <Texte nom={T("Hauteur en mètres (facultatif)")} inputMode="decimal" valeur={hauteur} changer={setHauteur} />
         <Texte nom={T("TVA récupérable sur le carburant (%)")} aide={T("En général 100 pour un utilitaire, 80 pour une voiture. À confirmer avec votre comptable.")} inputMode="numeric" valeur={taux} changer={setTaux} />
+        <Choix nom={T("Vignette Crit'Air")} aide={T("Pour les zones à faibles émissions (ZFE). Elle est écrite sur la vignette collée sur le pare-brise.")} valeur={critair} changer={setCritair} vide={T("Non précisé")} options={CRITAIR.map(([k, n]) => [k, T(n)])} />
+        <Choix nom={T("Pneus montés")} valeur={pneus} changer={setPneus} vide={T("Non précisé")} options={PNEUS.map(([k, n]) => [k, T(n)])} />
         <Choix nom={T("Photos à la prise et au retour")} valeur={etat} changer={setEtat} options={[["non", T("Non")], ["proposees", T("Proposées au conducteur")], ["obligatoires", T("Obligatoires (5 photos)")]]} />
         {etat !== "non" && <p className="text-sm text-gris">{T("4 photos autour du véhicule et 1 à l'intérieur. Elles sont effacées après 30 jours, sauf pendant un litige.")}</p>}
       </Formulaire>
@@ -410,6 +417,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
 
       <Bloc titre={T("Votre compte")} range ouvert={!droit("equipe")}>
         <p className="break-words">{emailConnecte()}</p>
+        <p className="text-gris">{promesse()}</p>
         <Notifications discret />
         {p.changerEspace && <Bouton style="clair" onClick={p.changerEspace}>{T("Changer de structure")}</Bouton>}
         <Bouton style="clair" onClick={p.quitter}>{T("Se déconnecter")}</Bouton>

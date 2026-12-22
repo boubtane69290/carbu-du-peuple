@@ -65,5 +65,6 @@ const textes: Record<string, string> = {
   "Réessayez dans une minute, ou ouvrez l'application.": "Try again in a minute, or open the app.",
   "Réessayer": "Try again",
   "Ouvrir l'application": "Open the app",
+  "Vos données restent à vous. Elles ne sont ni vendues, ni publiées, et nous ne les envoyons à aucune administration de nous-mêmes. Seule la loi, par exemple la demande d'un juge, peut nous y obliger.": "Your data stays yours. It is never sold or published, and we do not send it to any authority on our own initiative. Only the law, for example a judge's request, can oblige us to.",
 };
 export default textes;

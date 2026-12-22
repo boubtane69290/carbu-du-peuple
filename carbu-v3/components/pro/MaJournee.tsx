@@ -1,9 +1,11 @@
 "use client";
 
+import InfosVehicule, { LIEUX_CLES } from "@/components/pro/InfosVehicule";
 import { useState } from "react";
 import { type Alerte, alertes } from "@/lib/echeances";
 import { enListe, EtatDesLieux, manquePhotos, Papiers, type PhotosEtat } from "@/components/pro/Fichiers";
 import { useChercherVehicule } from "@/components/pro/ChercherVehicule";
+import Questions from "@/components/pro/Questions";
 import { useProjet } from "@/components/pro/Projets";
 import { Consignes, ControleRetour, DernierRetour, Regles, Resume } from "@/components/pro/Accueil";
 import { AMettre, Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nomVehicule, RaisonHs, Texte } from "@/components/pro/ui";
@@ -52,6 +54,8 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
   const trajet = v.trajet!;
   const [action, setAction] = useState<"" | "deposer" | "domicile" | "demander" | "probleme" | "etape" | "papiers" | "photos">("");
   const [km, setKm] = useState("");
+  const [kmPerso, setKmPerso] = useState("");
+  const [cles, setCles] = useState("");
   const [texte, setTexte] = useState("");
   const [photos, setPhotos] = useState<PhotosEtat>({});
   const [propre, setPropre] = useState(false);
@@ -71,6 +75,7 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
         </p>
         <p className="text-gris">{T("Pris {a}, à {b}{c}", { a: dateHeure(trajet.debut!), b: enKmPro(trajet.km!), c: (projet && T(", pour {a}", { a: projet })) || "" })}</p>
         <AMettre v={v} />
+        <InfosVehicule v={v} faire={faire} />
         <Expire v={v} />
         {trajet.demande && <p className="font-semibold">{T("Demande de clôture envoyée à votre responsable.")}</p>}
         <Consignes v={v} />
@@ -142,11 +147,19 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
             if (n === null) return T("Indiquez le kilométrage du compteur.");
             if (manquePhotos(v, photos)) return T("Prenez les 5 photos du véhicule.");
             const ici = action === "deposer" ? await position() : SANS_POSITION;
-            await faire("deposer", { p_attribution: trajet.id, p_km: n, ...ici, p_domicile: action === "domicile", p_photos: enListe(photos), p_propre: propre, p_niveaux: niveaux }, T("Véhicule déposé."));
+            const perso = kmPerso.trim() ? entier(kmPerso) : null;
+            if (kmPerso.trim() && (perso === null || perso > n - trajet.km!)) return T("Les kilomètres personnels dépassent ceux du trajet.");
+            await faire("deposer", { p_attribution: trajet.id, p_km: n, ...ici, p_domicile: action === "domicile", p_photos: enListe(photos), p_propre: propre, p_niveaux: niveaux, p_km_perso: perso, p_cles: cles }, T("Véhicule déposé."));
           }}
         >
           <Texte nom={T("Kilométrage du compteur")} aide={T("Dernier relevé : {a}", { a: enKmPro(v.km) })} inputMode="numeric" valeur={km} changer={setKm} />
           {v.etat !== "non" && <EtatDesLieux v={v} photos={photos} changer={setPhotos} />}
+          <Texte nom={T("Dont kilomètres personnels")} aide={T("Trajets privés pendant ce trajet. Facultatif.")} inputMode="numeric" placeholder={T("Facultatif")} valeur={kmPerso} changer={setKmPerso} />
+          <label className="block">
+            <span className="block">{T("Où laissez-vous les clés ?")}</span>
+            <input list="lieux-cles" maxLength={80} placeholder={T("Facultatif")} value={cles} onChange={(e) => setCles(e.currentTarget.value)} className="mt-1 h-12 w-full rounded-lg border border-gris/60 bg-white px-3" />
+            <datalist id="lieux-cles">{LIEUX_CLES.map((x) => <option key={x} value={T(x)} />)}</datalist>
+          </label>
           <ControleRetour propre={propre} changerPropre={setPropre} niveaux={niveaux} changerNiveaux={setNiveaux} />
           <p className="text-[0.95rem] text-gris">
             {action === "deposer"
@@ -201,6 +214,7 @@ function Libre({ v, t, faire }: { v: Vehicule; t: Tableau; faire: PropsPro["fair
           {v.hauteur && T(", hauteur {a} m", { a: String(v.hauteur).replace(".", ",") })}
         </p>
         <AMettre v={v} />
+        <InfosVehicule v={v} faire={faire} />
         {v.lieu && <p className="text-gris">{T("Dernier endroit connu : {a}", { a: S(v.lieu) })}</p>}
         {suivante && (
           <p className={suivante.pour_moi ? "font-semibold text-gain" : "font-semibold"}>
@@ -306,6 +320,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"]) =
         )}
       </Bloc>
       {!p.droit("trajets") && !p.droit("entretien") && <Envoyer {...p} />}
+      {t.vehicules.length > 0 && <Questions {...p} />}
     </div>
   );
 }

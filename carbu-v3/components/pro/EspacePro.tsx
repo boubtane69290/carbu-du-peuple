@@ -1,5 +1,6 @@
 "use client";
 
+import { enAttente, envoyerAttente, mettreEnAttente, PEUT_ATTENDRE, sansReseau } from "@/lib/attente";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import Atelier from "@/components/pro/Atelier";
@@ -7,6 +8,7 @@ import Connexion, { CreerStructure, NouveauMotDePasse } from "@/components/pro/C
 import Flotte from "@/components/pro/Flotte";
 import Gestion from "@/components/pro/Gestion";
 import MaJournee from "@/components/pro/MaJournee";
+import { promesse } from "@/components/pro/Questions";
 import Presentation from "@/components/pro/Presentation";
 import ProSavingsCalculator from "@/components/pro/ProSavingsCalculator";
 import Suivi from "@/components/pro/Suivi";
@@ -132,12 +134,39 @@ export default function EspacePro() {
     };
   }, [ecran, espace]);
 
+  const [attente, setAttente] = useState(0);
+  const compterAttente = () => setAttente(enAttente(espace).length);
+  // Le réseau revient : on envoie ce qui attendait sur le téléphone.
+  useEffect(() => {
+    if (ecran !== "tableau" || !espace) return;
+    const envoyer = async () => {
+      if (!enAttente(espace).length) return compterAttente();
+      const r = await envoyerAttente();
+      compterAttente();
+      if (r.envoyes) base<Tableau>("tableau", { p_structure: espace }).then(setT).catch(() => {});
+      if (r.refus.length) setInfo({ texte: `${T("Un envoi fait sans réseau a été refusé :")} ${r.refus.map((x) => S(x)).join(" ")}`, erreur: true });
+      else if (r.envoyes) setInfo({ texte: T("{a} envoi(s) fait(s) sans réseau sont arrivés.", { a: r.envoyes }), erreur: false });
+    };
+    envoyer();
+    window.addEventListener("online", envoyer);
+    return () => window.removeEventListener("online", envoyer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ecran, espace]);
+
   if (!proConfigure) return <Presentation langue={<ChoixLangue valeur={langue} changer={setLangue} style="max-w-[50%] border border-gris/40 bg-white" />} />;
 
   const faire: PropsPro["faire"] = async (fonction, args, succes) => {
     setInfo(null);
     try {
-      await base(fonction, args);
+      try {
+        await base(fonction, args);
+      } catch (e) {
+        if (!PEUT_ATTENDRE.has(fonction) || !sansReseau(e)) throw e;
+        if (!mettreEnAttente(espace, fonction, args)) throw new Error(T("Pas de réseau, et plus de place sur le téléphone. Réessayez plus tard."));
+        compterAttente();
+        setInfo({ texte: T("Pas de réseau : c'est gardé sur ce téléphone. Ce sera envoyé tout seul dès le retour du réseau."), erreur: false });
+        return true;
+      }
       if (fonction === "message") prevenir(espace);
       if (fonction === "supprimer_structure") await demarrer("");
       else await ouvrirEspace(espace);
@@ -212,6 +241,7 @@ export default function EspacePro() {
       </div>
 
       <main className="px-3 py-4">
+        {attente > 0 && ecran === "tableau" && <p role="status" className="mb-3 rounded-lg border-s-8 border-s-signal bg-white px-4 py-3 font-semibold">{T("{a} en attente de réseau, gardé(s) sur ce téléphone.", { a: attente })}</p>}
         {ecran === "chargement" && <p role="status" className="py-8 text-center text-lg">{T("Un instant…")}</p>}
         {ecran === "connexion" && (
           <div id="compte">
@@ -226,6 +256,7 @@ export default function EspacePro() {
           />
           </div>
         )}
+        {(ecran === "connexion" || ecran === "creation") && <p className="mt-6 border-s-4 border-s-route ps-3">{promesse()}</p>}
         {ecran === "connexion" && !invitation && (
           <div className="mt-10">
             <ProSavingsCalculator

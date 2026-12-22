@@ -4,6 +4,9 @@ import Partager from "@/components/Partager";
 import { fichierTexte, partagerFichiers } from "@/lib/partage";
 import { useState } from "react";
 import Corriger from "@/components/pro/Corriger";
+import { pasEnDouble } from "@/components/pro/ScanFacture";
+import FraisPerso from "@/components/pro/FraisPerso";
+import BilanAnnee from "@/components/pro/BilanAnnee";
 import { Avances, Comparaison, TvaParCarburant } from "@/components/pro/Finances";
 import { ListeFrais, NouveauFrais } from "@/components/pro/Frais";
 import { useProjet } from "@/components/pro/Projets";
@@ -19,7 +22,8 @@ import { accepte } from "@/lib/energies";
 import { base, CARBURANTS_PRO, FRAIS, type Frais, type PropsPro, type Ticket } from "@/lib/pro";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 
-const arrondi = (n: number) => Math.round(n * 100) / 100;
+/** Au centime, un demi-centime vers le haut : le même calcul que la base. Le premier arrondi efface le bruit des décimales de l'ordinateur. */
+const arrondi = (n: number) => Math.round(Number((n * 100).toFixed(6))) / 100;
 /** TVA contenue dans un montant TTC, au taux du jour où le ticket a été noté, et part récupérable selon le véhicule. */
 export function tva(t: Pick<Ticket, "montant" | "tva_pct" | "taux">) {
   const totale = arrondi(t.montant - t.montant / (1 + (t.taux ?? 20) / 100));
@@ -28,14 +32,14 @@ export function tva(t: Pick<Ticket, "montant" | "tva_pct" | "taux">) {
 
 /** Pleins puis autres frais, dans les mêmes colonnes : une seule feuille à donner au comptable. */
 export function versCsv(tickets: Ticket[], frais: Frais[] = []): string {
-  const entete = [T("Date"), T("Type"), T("Véhicule"), T("Conducteur"), T("Station ou précision"), T("Carburant"), T("Litres ou kWh"), T("Montant TTC"), T("TVA"), T("% récupérable"), T("TVA récupérable"), T("Kilométrage"), T("Chantier ou client"), T("À vérifier"), ...(monnaie() === "EUR" ? [] : [T("Monnaie")])];
+  const entete = [T("Date"), T("Type"), T("Numéro de facture"), T("Véhicule"), T("Conducteur"), T("Station ou précision"), T("Carburant"), T("Litres ou kWh"), T("Montant TTC"), T("TVA"), T("% récupérable"), T("TVA récupérable"), T("Kilométrage"), T("Chantier ou client"), T("À vérifier"), ...(monnaie() === "EUR" ? [] : [T("Monnaie")])];
   const fin = monnaie() === "EUR" ? [] : [monnaie()];
   const lignes = [
     ...tickets.map((t) => {
       const x = tva(t);
-      return { quand: t.quand, l: [T("Carburant"), t.plaque, t.nom, t.station, S(t.carburant), t.litres, t.montant, x.totale, t.tva_pct, x.recuperable, t.km, t.projet, t.a_verifier.map(S).join(" ; ")] };
+      return { quand: t.quand, l: [T("Carburant"), t.numero ?? "", t.plaque, t.nom, t.station, S(t.carburant), t.litres, t.montant, x.totale, t.tva_pct, x.recuperable, t.km, t.projet, t.a_verifier.map(S).join(" ; ")] };
     }),
-    ...frais.map((f) => ({ quand: f.quand, l: [FRAIS[f.type], f.plaque, f.nom, f.detail, null, null, f.montant, f.tva, null, null, null, f.projet, null] })),
+    ...frais.map((f) => ({ quand: f.quand, l: [FRAIS[f.type], f.numero ?? "", f.plaque, f.nom, f.detail, null, null, f.montant, f.tva, null, null, null, f.projet, null] })),
   ].sort((a, b) => b.quand.localeCompare(a.quand));
   return versTableur(entete, lignes.map((x) => [new Date(x.quand).toLocaleString(locale()), ...x.l, ...fin]));
 }
@@ -109,20 +113,22 @@ function NouveauPlein({ t, faire }: PropsPro) {
   const [projet, champProjet, retenir] = useProjet(t, mien?.trajet?.projet);
   const [pays, setPays] = useState(t.structure.pays[0] ?? "");
   const [erreurPhoto, setErreurPhoto] = useState(false);
+  const [numero, setNumero] = useState("");
   const [lecture, setLecture] = useState<"" | "attente" | "lu" | "echec">("");
 
   const pris = t.vehicules.find((v) => v.id === vehicule);
   const prevus = [pris?.carburant, pris?.carburant2].filter((c): c is string => !!c);
 
-  async function lire() {
+  async function lire(image = photo!) {
     setLecture("attente");
     try {
-      const r = await lireTicket(photo!, monnaie());
+      const r = await lireTicket(image, monnaie());
       if (r.litres === undefined && r.montant === undefined) return setLecture("echec");
       const texte = (n: number) => String(n).replace(".", ",");
       if (r.litres !== undefined) setLitres(texte(r.litres));
       if (r.montant !== undefined) setMontant(texte(r.montant));
-      if (r.quand && r.quand <= maintenantLocal()) setQuand(r.quand);
+      if (r.quand) setQuand(r.quand > maintenantLocal() ? maintenantLocal() : r.quand);
+      if (r.numero) setNumero(r.numero);
       if (r.carburant && !carburant) setCarburant(r.carburant);
       setLecture("lu");
     } catch {
@@ -141,9 +147,10 @@ function NouveauPlein({ t, faire }: PropsPro) {
             if (!(m > 0)) return T("Indiquez le montant payé.");
             if (!quand) return T("Indiquez la date et l'heure du ticket.");
             if (km.trim() && entier(km) === null) return T("Le kilométrage doit être un nombre.");
+            if (!pasEnDouble(numero, [...t.tickets, ...t.frais].map((x) => x.numero))) return;
             const ok = await faire(
               "ticket",
-              { p_vehicule: vehicule, p_quand: new Date(quand).toISOString(), p_station: station, p_carburant: carburant, p_litres: l, p_montant: m, p_km: entier(km), p_photo: photo, p_projet: projet, p_pays: pays },
+              { p_vehicule: vehicule, p_quand: new Date(quand).toISOString(), p_station: station, p_carburant: carburant, p_litres: l, p_montant: m, p_km: entier(km), p_photo: photo, p_projet: projet, p_pays: pays, p_numero: numero },
               T("Ticket enregistré."),
             );
             if (ok) {
@@ -152,6 +159,7 @@ function NouveauPlein({ t, faire }: PropsPro) {
               setMontant("");
               setKm("");
               setStation("");
+              setNumero("");
               setPhoto(null);
               setLecture("");
             }
@@ -178,11 +186,12 @@ function NouveauPlein({ t, faire }: PropsPro) {
           </div>
           <Texte nom={T("Kilométrage")} inputMode="numeric" placeholder={T("Facultatif")} valeur={km} changer={setKm} />
           <Texte nom={T("Station")} placeholder={T("Facultatif")} maxLength={120} valeur={station} changer={setStation} />
+          <Texte nom={T("Numéro du ticket ou de la facture")} placeholder={T("Facultatif")} maxLength={40} valeur={numero} changer={setNumero} />
           {champProjet}
           {t.structure.pays.length > 0 && <Choix nom={T("Pays du plein")} valeur={pays} changer={setPays} options={[...new Set([...t.structure.pays, T("FR"), T("BE"), T("LU"), T("DE"), T("CH"), T("IT"), T("ES"), T("PT"), T("NL"), T("GB"), T("AT"), T("PL")])].map((c) => [c, new Intl.DisplayNames(locale(), { type: "region" }).of(c) ?? c])} />}
           <Texte nom={T("Date et heure du ticket")} type="datetime-local" max={maintenantLocal()} valeur={quand} changer={setQuand} />
           <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-gris/60 bg-white px-4 font-semibold focus-within:outline-3 focus-within:outline-route">
-            {photo ? T("Changer la photo du ticket") : T("Photographier le ticket (facultatif)")}
+            {photo ? T("Changer la photo du ticket") : T("Scanner le ticket ou la facture")}
             <input
               type="file"
               accept="image/*"
@@ -192,9 +201,10 @@ function NouveauPlein({ t, faire }: PropsPro) {
                 const fichier = champ.files?.[0];
                 if (!fichier) return;
                 try {
-                  setPhoto(await compresser(fichier));
-                  setLecture("");
+                  const image = await compresser(fichier);
+                  setPhoto(image);
                   setErreurPhoto(false);
+                  lire(image); // le formulaire se remplit tout seul
                 } catch {
                   setErreurPhoto(true);
                 }
@@ -208,8 +218,8 @@ function NouveauPlein({ t, faire }: PropsPro) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo} alt={T("Photo du ticket à envoyer")} className="max-h-60 rounded-lg border border-trait" />
               <button type="button" onClick={() => setPhoto(null)} className="h-11 font-semibold underline underline-offset-4">{T("Retirer la photo")}</button>
-              <Bouton style="clair" type="button" disabled={lecture === "attente"} onClick={lire}>
-                {lecture === "attente" ? T("Lecture du ticket…") : T("Remplir le formulaire avec la photo")}
+              <Bouton style="clair" type="button" disabled={lecture === "attente"} onClick={() => lire()}>
+                {lecture === "attente" ? T("Lecture du ticket…") : T("Relire la photo")}
               </Bouton>
               <p role="status" className={`mt-1 ${lecture === "lu" ? "font-semibold text-gain" : lecture === "echec" ? "text-perte" : "text-sm text-gris"}`}>
                 {lecture === "lu"
@@ -260,9 +270,9 @@ export default function Tickets(p: PropsPro) {
     if (quoi !== "entretien") return telecharger(`${quoi === "tout" ? "tickets" : quoi}-${actuel}.csv`, tableau());
     // Les entretiens ne sont chargés que si on les demande ; il faut avoir le droit de les voir.
     try {
-      const { faits } = await base<{ faits: { quand: string; vehicule: string; libelle: string; cout: number | null; garage: string | null }[] }>("interventions", { p_structure: t.structure.id });
+      const { faits } = await base<{ faits: { quand: string; vehicule: string; libelle: string; cout: number | null; garage: string | null; numero?: string; tva?: number | null }[] }>("interventions", { p_structure: t.structure.id });
       const plaques = new Map(t.vehicules.map((v) => [v.id, v.plaque]));
-      telecharger(`entretien-${actuel}.csv`, versTableur([T("Date"), T("Véhicule"), T("Entretien"), T("Garage"), T("Prix payé")], faits.filter((x) => moisDe(x.quand) === actuel).map((x) => [new Date(x.quand).toLocaleDateString(locale()), plaques.get(x.vehicule) ?? "", S(x.libelle), x.garage, x.cout])));
+      telecharger(`entretien-${actuel}.csv`, versTableur([T("Date"), T("Véhicule"), T("Entretien"), T("Garage"), T("Numéro de facture"), T("Prix payé"), T("TVA")], faits.filter((x) => moisDe(x.quand) === actuel).map((x) => [new Date(x.quand).toLocaleDateString(locale()), plaques.get(x.vehicule) ?? "", S(x.libelle), x.garage, x.numero ?? "", x.cout, x.tva ?? null])));
     } catch (e) {
       alert(S((e as Error).message));
     }
@@ -273,7 +283,9 @@ export default function Tickets(p: PropsPro) {
       <Nouveau {...p} />
       {compta && <Releve t={t} peutChercher={droit("trajets")} tickets={t.tickets} plaques={t.vehicules.map((v) => v.plaque)} />}
       <Avances {...p} />
+      <FraisPerso {...p} />
       {compta && actuel && <Comparaison {...p} mois={actuel} />}
+      {compta && <BilanAnnee {...p} />}
       {compta && projets.some((x) => x.nom !== T("Sans chantier ni client")) && (
         <Bloc titre={T("Coût par chantier ou client")} range nombre={projets.length}>
           <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
@@ -316,7 +328,7 @@ export default function Tickets(p: PropsPro) {
                 <div>
                   <h3 className="text-lg font-semibold">{x.plaque}</h3>
                   <p className="text-gris">
-                    {[dateHeure(x.quand), compta && x.nom, x.station, x.projet].filter(Boolean).join(", ")}
+                    {[dateHeure(x.quand), compta && x.nom, x.station, x.numero && T("n° {a}", { a: x.numero }), x.projet].filter(Boolean).join(", ")}
                   </p>
                   <p>
                     {x.carburant === "Électrique" ? `${x.litres.toLocaleString(locale())} kWh` : T("{a} L de {b}", { a: x.litres.toLocaleString(locale()), b: S(x.carburant) })}

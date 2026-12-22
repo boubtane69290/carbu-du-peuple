@@ -13,6 +13,7 @@ export interface TicketLu {
   prix?: number; // par litre
   montant?: number;
   quand?: string; // AAAA-MM-JJTHH:mm, heure du ticket
+  numero?: string; // du ticket ou de la facture
   carburant?: "Gazole" | "SP95-E10" | "SP95-E5" | "SP98" | "E85" | "GPL" | "GNR";
 }
 
@@ -86,17 +87,138 @@ export function analyserTicket(brut: string, devise = "EUR"): TicketLu {
   if (prix !== undefined) r.prix = prix;
   if (montant !== undefined) r.montant = montant;
 
-  const d = /(?<!\d)([0-3]?\d)\s?[/.\-]\s?([01]?\d)\s?[/.\-]\s?(20\d{2}|\d{2})(?!\d)/.exec(brut);
-  if (d) {
-    const [j, m, a] = [Number(d[1]), Number(d[2]), d[3].length === 2 ? 2000 + Number(d[3]) : Number(d[3])];
-    const h = /(?<!\d)([01]?\d|2[0-3])\s?[:hH]\s?([0-5]\d)(?!\d)/.exec(brut.slice(d.index + d[0].length)) ?? /(?<!\d)([01]?\d|2[0-3])\s?[:hH]\s?([0-5]\d)(?!\d)/.exec(brut);
-    const p = (n: number) => String(n).padStart(2, "0");
-    const jour = new Date(Date.UTC(a, m - 1, j));
-    const age = Date.now() - jour.getTime();
-    if (jour.getUTCDate() === j && jour.getUTCMonth() === m - 1 && age > -86_400_000 && age < 3 * 366 * 86_400_000) r.quand = `${a}-${p(m)}-${p(j)}T${h ? `${p(Number(h[1]))}:${h[2]}` : "12:00"}`;
-  }
+  const quand = lireQuand(brut);
+  if (quand) r.quand = quand;
+  const numero = lireNumero(brut);
+  if (numero) r.numero = numero;
   r.carburant = CARBURANTS.find(([m]) => m.test(brut))?.[1];
   if (!r.carburant) delete r.carburant;
+  return r;
+}
+
+const p2 = (n: number) => String(n).padStart(2, "0");
+/** Les mois écrits en lettres, sans accent : « 12 décembre 2026 » se lit comme « 12/12/2026 ». */
+const sansAccent = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+let moisEcrits: Map<string, number> | null = null;
+const moisEnLettres = () =>
+  (moisEcrits ??= new Map(
+    ["fr", "en", "es", "de", "it", "pt", "nl", "tr", "pl", "ro", "hr", "sl"].flatMap((l) =>
+      Array.from({ length: 12 }, (_, i) => [sansAccent(new Intl.DateTimeFormat(l, { day: "numeric", month: "long" }).formatToParts(new Date(2026, i, 15)).find((x) => x.type === "month")!.value), i + 1] as [string, number]),
+    ),
+  ));
+
+/** La date du justificatif, et l'heure si elle est écrite. Les échéances de paiement et les dates impossibles sont écartées. */
+export function lireQuand(brut: string, maintenant = Date.now()): string | undefined {
+  const dates: { j: number; m: number; a: number; i: number; fin: number; points: number }[] = [];
+  const ajouter = (j: number, m: number, a: number, i: number, fin: number) => {
+    if (a < 100) a += 2000;
+    const jour = new Date(Date.UTC(a, m - 1, j));
+    const age = maintenant - jour.getTime();
+    if (jour.getUTCDate() !== j || jour.getUTCMonth() !== m - 1 || age <= -86_400_000 || age >= 3 * 366 * 86_400_000) return;
+    const avant = brut.slice(Math.max(0, i - 45), i).split("\n").slice(-2).join(" ");
+    const points = (/[ée]ch[ée]ance|r[èe]glement|payer avant|valable|commande|circulation|due date|livraison/i.test(avant.slice(-28)) ? -2 : 0) + (/\bdate|factur|invoice|[ée]mis|rechnung|\ble\b|\bdu\b/i.test(avant) ? 1 : 0);
+    dates.push({ j, m, a, i, fin, points });
+  };
+  for (const d of brut.matchAll(/(?<![\d/.\-])([0-3]?\d)\s?[/.\-]\s?([01]?\d)\s?[/.\-]\s?(20\d{2}|\d{2})(?!\d)/g)) ajouter(Number(d[1]), Number(d[2]), Number(d[3]), d.index, d.index + d[0].length);
+  for (const d of brut.matchAll(/(?<!\d)(20\d{2})-([01]\d)-([0-3]\d)(?!\d)/g)) ajouter(Number(d[3]), Number(d[2]), Number(d[1]), d.index, d.index + d[0].length);
+  for (const d of brut.matchAll(/(?<!\d)([0-3]?\d)(?:er|\.|\s+de)?\s+(\p{L}{3,12})\.?(?:\s+de)?\s+(20\d{2})(?!\d)/giu)) {
+    const m = moisEnLettres().get(sansAccent(d[2]));
+    if (m) ajouter(Number(d[1]), m, Number(d[3]), d.index, d.index + d[0].length);
+  }
+  const d = dates.sort((x, y) => y.points - x.points || x.i - y.i)[0];
+  if (!d) return undefined;
+  const HEURE = /(?<!\d)([01]?\d|2[0-3])\s?[:hH]\s?([0-5]\d)(?!\d)/;
+  const h = HEURE.exec(brut.slice(d.fin)) ?? HEURE.exec(brut);
+  return `${d.a}-${p2(d.m)}-${p2(d.j)}T${h ? `${p2(Number(h[1]))}:${h[2]}` : "12:00"}`;
+}
+
+/** Le numéro de la facture ou du ticket : après « Facture n° », « Invoice No »… Il contient toujours un chiffre. */
+export function lireNumero(brut: string): string | undefined {
+  const PIECE = "(?:FACTURE|FACT\\.?|INVOICE|RECHNUNGS?|FACTURA|FATTURA|FATURA|FACTUUR|FAKTUR[AY]|RA[CČ]UN|TICKET|RE[CÇ]U|RECEIPT|QUITTANCE|JUSTIFICATIF|DOCUMENT|PI[EÈ]CE)";
+  const N = "(?:N\\s?[°ºo0*]\\.?|N[UÚ]M(?:[EÉ]RO|ER|BER|\\.)?|NO\\.?|NR\\.?|#)";
+  const VAL = "([A-Z0-9][A-Z0-9\\-/_.]{1,24}(?: \\d{2,10})?)";
+  for (const m of [
+    new RegExp(`${PIECE}[ \\t]*${N}[ \\t]*[:.]?[ \\t]*${VAL}`, "gi"),
+    new RegExp(`${N}[ \\t]*(?:DE[ \\t]+|DU[ \\t]+|D')?(?:LA[ \\t]+)?${PIECE}[ \\t]*[:.]?[ \\t]*${VAL}`, "gi"),
+    new RegExp(`${PIECE}[ \\t]*[:#][ \\t]*${VAL}`, "gi"),
+    new RegExp(`FACTURE[ \\t]+${VAL}`, "gi"),
+  ])
+    for (const x of brut.matchAll(m)) {
+      const n = x[1].replace(/[.\-/_]+$/, "").trim();
+      if (/\d/.test(n) && !/^\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}/.test(n) && !/^\d{1,2}$/.test(n)) return n;
+    }
+  return undefined;
+}
+
+export interface FactureLue {
+  numero?: string;
+  quand?: string;
+  montant?: number; // TTC
+  tva?: number;
+  type?: "peage" | "parking" | "lavage" | "adblue" | "garage";
+  plaque?: string; // lue sur la facture, quand elle est dans la flotte
+}
+
+const TYPES_LUS: [RegExp, FactureLue["type"]][] = [
+  [/P[EÉ]AGE|AUTOROUTE|\bAPRR\b|\bSANEF\b|\bCOFIROUTE\b|\bASF\b|T[EÉ]L[EÉ]P[EÉ]AGE|\bTOLL\b/i, "peage"],
+  [/AD ?BLUE/i, "adblue"],
+  [/PARKING|STATIONNEMENT|PARCMETRE|\bINDIGO\b|HORODATEUR/i, "parking"],
+  [/GARAGE|VIDANGE|PNEU|R[EÉ]PARATION|MAIN.D.?.?(?:OEUVRE|ŒUVRE)|CARROSSERIE|CONTR[OÔ]LE TECHNIQUE|PLAQUETTES|FREIN|R[EÉ]VISION|WERKSTATT|OFFICINA|TALLER|OFICINA/i, "garage"],
+  [/LAVAGE|CAR ?WASH|\bWASH\b/i, "lavage"],
+];
+const TAUX = [2.1, 2.6, 3, 3.8, 4, 5, 5.5, 6, 7, 8, 8.1, 9, 9.5, 10, 11, 12, 13, 13.5, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27];
+
+/** Numéro, date, total TTC et TVA d'une facture. Le total et la TVA sont recoupés : une TVA impossible est laissée vide. */
+export function analyserFacture(brut: string, plaques: string[] = []): FactureLue {
+  const r: FactureLue = {};
+  // « 1 234,56 », « 1.234,56 », « 1,234.56 » et « 1234.56 » deviennent 1234.56
+  const texte = brut
+    .replace(/[|]/g, " ")
+    .replace(/(\d)\s*([.,])\s+(\d{2})(?!\d)/g, "$1$2$3")
+    .replace(/(?<![\d.,])(\d{1,3}(?:[ .,\u00a0\u202f]\d{3})+|\d+)[.,](\d{2})(?![\d.,]*\d)/g, (_, e: string, c: string) => `${e.replace(/\D/g, "")}.${c}`);
+  const lignes = texte.split("\n");
+  const montants = (l: string) => [...l.matchAll(/(?<![\d.])(\d{1,7}\.\d{2})(?!\d|\s*%)/g)].map((m) => Number(m[1]));
+  /** Le dernier montant de la ligne nommée, ou de la ligne juste en dessous. */
+  const apres = (motif: RegExp, sauf?: RegExp) => {
+    for (let i = 0; i < lignes.length; i++) {
+      const m = motif.exec(lignes[i]);
+      if (!m || sauf?.test(lignes[i])) continue;
+      const n = montants(lignes[i].slice(m.index)).at(-1) ?? (/\d/.test(lignes[i].slice(m.index + m[0].length)) ? undefined : montants(lignes[i + 1] ?? "").at(-1));
+      if (n) return n;
+    }
+    return undefined;
+  };
+  const HT = /\bH\.?\s?T\b|HORS TAXE|\bNET(?:TO)?BETRAG|SUBTOTAL|SOUS.TOTAL|IMPONIBILE/i;
+  let ttc = apres(/NET\s*[AÀ]\s*PAYER|TOTAL\s*[AÀ]\s*PAYER|(?:TOTAL|MONTANT|PRIX)\s*(?:NET\s*)?T\.?\s?T\.?\s?C|GESAMTBETRAG|GRAND TOTAL|TOTAL DUE|AMOUNT DUE|TOTALE? (?:FATTURA|FACTURA|DOCUMENTO)|TOTAL A PAGAR|TE BETALEN|DO ZAP[LŁ]ATY|TOTAL DE PLAT[AĂ]/i);
+  const ht = apres(/(?:TOTAL|MONTANT)\s*(?:NET\s*)?H\.?\s?T\b|TOTAL HORS TAXE|SUBTOTAL|NETTOBETRAG|IMPONIBILE|BASE IMPONIBLE/i);
+  const TVA = /\bT\.?V\.?A\.?|\bVAT\b|MWST|\bI\.?V\.?A\.?\b|\bBTW\b|\bKDV\b|\bPDV\b|\bDDV\b/i;
+  const tvas = [apres(/(?:TOTAL|MONTANT)\s*(?:DE LA\s*)?(?:T\.?V\.?A|VAT|IVA|MWST)/i, /INTRACOM/i), ...lignes.filter((l) => TVA.test(l) && !/INTRACOM|N\s?[°ºo]\s*(?:DE\s*)?T\.?V\.?A|VAT (?:NO|REG|NUMBER)/i.test(l)).map((l) => montants(l.slice(TVA.exec(l)!.index)).at(-1))].filter((x): x is number => !!x);
+  if (!ttc) ttc = apres(/\bTOTAL|TOTALE|SUMME|TOPLAM|TOTAAL|RAZEM|UKUPNO|SKUPAJ|SAMTALS|MONTANT|[AÀ] PAYER/i, new RegExp(`${HT.source}|${TVA.source}|REMISE|ACOMPTE`, "i"));
+  if (!ttc) {
+    // Sans le mot « total » : le seul montant, s'il n'y en a qu'un, ou celui suivi de la monnaie.
+    const tous = [...new Set(montants(texte))];
+    const signe = /(\d{1,7}\.\d{2})\s*(?:€|EUR\b)/i.exec(texte);
+    ttc = tous.length === 1 ? tous[0] : signe ? Number(signe[1]) : undefined;
+  }
+  if (ttc && ht && ht > ttc) ttc = undefined; // l'un des deux est mal lu
+  const possible = (t?: number) => {
+    if (!t || !ttc || t >= ttc) return false;
+    const pct = (t / (ttc - t)) * 100;
+    return TAUX.some((x) => Math.abs(((ttc! - t) * x) / 100 - t) <= 0.03) || (ht !== undefined && Math.abs(ht + t - ttc) <= 0.02 && pct < 30);
+  };
+  const deduite = ttc && ht ? deux(ttc - ht) : undefined;
+  const tva = possible(deduite) ? deduite : tvas.find(possible);
+  if (ttc && ttc > 0) r.montant = ttc;
+  if (tva) r.tva = tva;
+  const numero = lireNumero(brut);
+  if (numero) r.numero = numero;
+  const quand = lireQuand(brut);
+  if (quand) r.quand = quand;
+  const type = TYPES_LUS.find(([m]) => m.test(brut))?.[1];
+  if (type) r.type = type;
+  const colle = brut.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const plaque = plaques.filter((p) => p.replace(/[^A-Za-z0-9]/g, "").length >= 5 && colle.includes(p.toUpperCase().replace(/[^A-Z0-9]/g, "")));
+  if (plaque.length === 1) r.plaque = plaque[0];
   return r;
 }
 
@@ -135,13 +257,14 @@ export async function lireMots(images: string[], avance: (n: number) => void): P
   }
 }
 
-/** Lit une photo (data:image/jpeg). Échoue si le réseau manque ou si la lecture dure trop longtemps. */
-export async function lireTicket(image: string, devise = "EUR"): Promise<TicketLu> {
+/** Le texte d'une photo (data:image/jpeg). Échoue si le réseau manque ou si la lecture dure trop longtemps. */
+async function lireTexte(image: string, bloc = false): Promise<string> {
   let fin: ReturnType<typeof setTimeout> | undefined;
   const travail = async () => {
     const w = await (await lecteur()).createWorker("fra");
     try {
-      return analyserTicket((await w.recognize(image)).data.text, devise);
+      if (bloc) await w.setParameters({ tessedit_pageseg_mode: "6" }); // une seule zone : chaque ligne reste entière
+      return (await w.recognize(image)).data.text;
     } finally {
       w.terminate().catch(() => {});
     }
@@ -153,3 +276,7 @@ export async function lireTicket(image: string, devise = "EUR"): Promise<TicketL
     clearTimeout(fin);
   }
 }
+
+export const lireTicket = async (image: string, devise = "EUR"): Promise<TicketLu> => analyserTicket(await lireTexte(image), devise);
+/** `image` : déjà nettoyée par preparerImage. */
+export const lireFacture = async (image: string, plaques: string[]): Promise<FactureLue> => analyserFacture(await lireTexte(image, true), plaques);

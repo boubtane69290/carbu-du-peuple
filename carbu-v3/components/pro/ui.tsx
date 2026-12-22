@@ -46,9 +46,9 @@ export function RaisonHs({ hs }: { hs?: { texte: string; de: string; quand: stri
   );
 }
 
-export function Choix({ nom, valeur, changer, options, vide }: { nom: string; valeur: string; changer: (v: string) => void; options: [string, string][]; vide?: string }) {
+export function Choix({ nom, valeur, changer, options, vide, aide }: { nom: string; valeur: string; changer: (v: string) => void; options: [string, string][]; vide?: string; aide?: string }) {
   return (
-    <Champ nom={nom}>
+    <Champ nom={nom} aide={aide}>
       <select className={champ} value={valeur} onChange={(e) => changer(e.currentTarget.value)}>
         {vide !== undefined && <option value="">{vide}</option>}
         {options.map(([v, l]) => (

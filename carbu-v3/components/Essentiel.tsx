@@ -21,6 +21,7 @@ export default function Essentiel() {
       <p>{T("Selon la recherche, notre serveur transmet le lieu ou le trajet à un service public du pays, à l'IGN, à TomTom ou à OpenStreetMap, sans votre adresse IP. Les images de la carte viennent directement de l'IGN ou d'OpenStreetMap, qui voient votre adresse IP. L'hébergeur, {a}, traite des données techniques, dont l'adresse IP, parfois hors de l'Union européenne.", { a: config.hebergeur })}</p>
       <h2>{T("Espace Pro")}</h2>
       <p>{T("L'entreprise est responsable de ses données, et nous les hébergeons pour elle. La position d'un conducteur est lue une seule fois, à la prise et au retour du véhicule, jamais pendant le trajet, et ses coordonnées ne sont pas enregistrées. Aucune copie de permis n'est gardée.")}</p>
+      <p>{T("Vos données restent à vous. Elles ne sont ni vendues, ni publiées, et nous ne les envoyons à aucune administration de nous-mêmes. Seule la loi, par exemple la demande d'un juge, peut nous y obliger.")}</p>
       <p>{T("Durées : trajets et messages environ 12 mois, photos de tickets environ 13 mois, photos d'état des lieux 30 jours, sauf litige. Les tickets et les frais sont gardés jusqu'à la suppression de l'espace.")}</p>
       <h2>{T("Notifications")}</h2>
       <p>{T("Elles sont envoyées seulement si vous les acceptez. L'avis est chiffré et ne contient jamais le texte du message.")}</p>

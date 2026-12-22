@@ -1,5 +1,6 @@
 "use client";
 
+import InfosVehicule from "@/components/pro/InfosVehicule";
 import Partager from "@/components/Partager";
 import { useState } from "react";
 import Etats from "@/components/pro/Etats";
@@ -37,6 +38,7 @@ function Ligne({ v, t, faire }: { v: Vehicule } & PropsPro) {
             : [enKmPro(v.km), v.lieu && T("rendu {a} : {b}", { a: dateHeure(v.lieu_le!), b: S(v.lieu) })].filter(Boolean).join(", ")}
         </p>
         <AMettre v={v} />
+        <InfosVehicule v={v} faire={faire} />
         <RaisonHs hs={v.hs} />
         {v.note && <p className="whitespace-pre-line">{v.note}</p>}
         {v.expire.length > 0 && <p className="font-semibold text-perte">{T("Expiré : {a}", { a: v.expire.map(S).join(", ") })}</p>}

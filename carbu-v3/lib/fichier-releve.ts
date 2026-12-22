@@ -50,7 +50,8 @@ async function preparer(largeur: number, hauteur: number, dessiner: (c: CanvasRe
   return toile.toDataURL("image/png");
 }
 
-async function preparerImage(f: File): Promise<string> {
+/** Une photo noir sur blanc, ombres et traits effacés, prête à être lue. */
+export async function preparerImage(f: File): Promise<string> {
   const url = URL.createObjectURL(f);
   try {
     const image = new Image();

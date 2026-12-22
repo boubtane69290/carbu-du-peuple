@@ -53,6 +53,10 @@ export function alertes(t: Tableau, gestion: boolean): Alerte[] {
     ...(gestion ? t.materiel : [])
       .filter((m) => m.a_desactiver && !m.desactive)
       .map((m) => ({ niveau: 0 as Niveau, titre: T(m.type === "badge" ? "Badge à désactiver" : "Carte à désactiver"), qui: m.nom, onglet: "gestion" as const })),
+    // Pneus été en hiver : à savoir avant de partir en montagne, du 1er novembre au 31 mars.
+    ...(gestion && (new Date().getMonth() >= 9 || new Date().getMonth() <= 2) ? t.vehicules : [])
+      .filter((v) => v.pneus === "ete")
+      .map((v) => ({ niveau: 2 as Niveau, titre: T("Pneus été en hiver"), qui: v.nom || v.plaque, onglet: "gestion" as const })),
     ...t.vehicules.flatMap((v): Alerte[] => {
       if (!v.contrat) return [];
       const p = projection(v.contrat, v.km);

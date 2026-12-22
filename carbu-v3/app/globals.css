@@ -36,6 +36,7 @@
   @page { margin: 15mm; }
   body:has(> .rapport) > :not(.rapport) { display: none; }
   .rapport { display: block; }
+  body[data-rapport="annee"] > .rapport-mois, body:not([data-rapport="annee"]):has(> .rapport-mois) > .rapport-annee { display: none; }
 }
 
 /* Les grands boutons sont arrondis ; ceux qui lancent l'action principale sont pleins. */

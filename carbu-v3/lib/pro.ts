@@ -237,6 +237,10 @@ export interface Vehicule {
   propre: boolean | null; // au dernier retour
   niveaux: string[] | null; // à refaire, au dernier retour
   documents: DocumentPro[]; // vide si la personne n'a pas le droit de les voir
+  critair?: string | null; // "0" (électrique) à "5", ou "aucune"
+  pneus?: "ete" | "hiver" | "quatre_saisons" | null;
+  cles?: string; // où sont les clés
+  cles_le?: string | null;
 }
 export interface Contrat {
   debut: string;
@@ -328,6 +332,7 @@ export interface Frais {
   type: string;
   montant: number;
   tva: number | null;
+  numero?: string; // de la facture
   detail: string;
   projet: string | null;
   photo: string | null;
@@ -383,6 +388,7 @@ export interface Ticket {
   plaque: string;
   nom: string;
   station: string;
+  numero?: string; // du ticket ou de la facture
   carburant: string;
   litres: number;
   montant: number;
@@ -497,7 +503,7 @@ export const PAPIERS: Record<string, string> = traduits({
   controle_technique: "Contrôle technique",
   autre: "Autre papier",
 });
-export const FRAIS: Record<string, string> = traduits({ peage: "Péage", parking: "Parking", lavage: "Lavage", adblue: "AdBlue", autre: "Autre" });
+export const FRAIS: Record<string, string> = traduits({ peage: "Péage", parking: "Parking", lavage: "Lavage", adblue: "AdBlue", garage: "Garage ou réparation", autre: "Autre" });
 export const VALIDITES: Record<string, string> = traduits({
   permis: "Permis de conduire",
   fimo: "FIMO ou FCO",

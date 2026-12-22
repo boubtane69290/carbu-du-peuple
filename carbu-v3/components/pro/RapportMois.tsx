@@ -70,10 +70,10 @@ export default function RapportMois({ structure, mois, tickets, frais, t }: { st
   const titre = new Date(`${mois}-15T12:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" });
   return (
     <>
-      <Bouton style="clair" onClick={() => window.print()}>{T("Bilan du mois (PDF)")}</Bouton>
+      <Bouton style="clair" onClick={() => { document.body.dataset.rapport = "mois"; window.print(); }}>{T("Bilan du mois (PDF)")}</Bouton>
       <p className="text-sm text-gris">{T("Dans la fenêtre d'impression, choisissez « Enregistrer en PDF ».")}</p>
       {createPortal(
-      <div className="rapport" aria-hidden="true">
+      <div className="rapport rapport-mois" aria-hidden="true">
         <p className="text-[20pt] font-extrabold">{structure}</p>
         <p className="text-[14pt]">{T("Bilan de flotte, {a}", { a: titre })}</p>
         <p className="mt-4 text-[14pt]">{recuperable > 0 || t.structure.tva !== 0 ? T("{a} dépensés, dont {b} de TVA récupérable. Tickets : {c}.", { a: argent(total), b: argent(recuperable), c: tickets.length }) : T("{a} dépensés. Tickets : {c}.", { a: argent(total), c: tickets.length })}</p>

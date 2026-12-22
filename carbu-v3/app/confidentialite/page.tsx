@@ -135,7 +135,8 @@ export default function Page() {
         effacées à la prise de véhicule suivante, sauf en cas de litige. Les photos des tickets et des frais sont effacées au bout de
         13 mois environ. Une absence est effacée 60 jours après sa fin. Les dates de validité sont effacées quand la personne quitte l'équipe. Les tickets et les frais sont gardés pour la
         comptabilité, jusqu'à la suppression de l'espace. Chacun peut supprimer son compte, et le responsable peut supprimer
-        tout l'espace, dans le dernier onglet. Les comptes et la base sont hébergés par Supabase. Un salarié peut exercer ses
+        tout l'espace, dans le dernier onglet. Les données de l'Espace Pro ne sont ni vendues, ni publiées, et nous ne les envoyons à
+        aucune administration de nous-mêmes. Seule la loi, par exemple la demande d'un juge, peut nous y obliger. Les comptes et la base sont hébergés par Supabase. Un salarié peut exercer ses
         droits auprès de son employeur ou auprès de nous.
       </p>
       <h2>Publicités</h2>
