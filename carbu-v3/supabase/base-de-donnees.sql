@@ -257,6 +257,26 @@ create table if not exists carbu.clients (
 );
 create index if not exists clients_structure on carbu.clients (structure_id, nom);
 alter table carbu.clients enable row level security;
+-- Le client accepte les rappels (contrôle technique, entretien). Il peut dire non à tout moment.
+alter table carbu.clients add column if not exists rappels boolean not null default true;
+
+-- Voitures des clients d'un garage : pour les rappels et l'historique.
+create table if not exists carbu.voitures_clients (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  client_id uuid not null references carbu.clients on delete cascade,
+  plaque text not null default '',
+  nom text not null default '',
+  ct_le date, -- prochain contrôle technique
+  entretien_le date, -- prochain entretien
+  entretien_km int check (entretien_km >= 0),
+  note text not null default '',
+  relance_le timestamptz,
+  cree_le timestamptz not null default now()
+);
+create index if not exists voitures_clients_client on carbu.voitures_clients (client_id);
+alter table carbu.voitures_clients enable row level security;
+
 
 -- Contrat de location ou prêt d'un véhicule de courtoisie. Le client est recopié : le contrat signé ne change plus.
 create table if not exists carbu.locations (
@@ -539,6 +559,26 @@ create table if not exists carbu.atelier (
 );
 create index if not exists atelier_structure on carbu.atelier (structure_id, maj desc);
 alter table carbu.atelier enable row level security;
+
+-- Rendez-vous à l'atelier.
+create table if not exists carbu.rendez_vous (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  client_id uuid references carbu.clients on delete set null,
+  voiture_id uuid references carbu.voitures_clients on delete set null,
+  jour date not null,
+  heure text not null default '',
+  nom text not null default '',
+  telephone text not null default '',
+  voiture text not null default '',
+  plaque text not null default '',
+  travaux text not null default '',
+  statut text not null default 'prevu' check (statut in ('prevu', 'arrive', 'annule')),
+  atelier_id uuid references carbu.atelier on delete set null,
+  cree_le timestamptz not null default now()
+);
+create index if not exists rendez_vous_jour on carbu.rendez_vous (structure_id, jour);
+alter table carbu.rendez_vous enable row level security;
 
 -- Une photo ou un PDF joint à un message, pour une seule personne.
 alter table carbu.fichiers add column if not exists message_id uuid references carbu.messages on delete cascade;
@@ -1580,8 +1620,15 @@ begin
       from carbu.locations l where l.structure_id = p_structure and l.annule_le is null
         and (l.rendu_le is null or l.rendu_le > now() - interval '120 days' or l.litige)
       order by l.debut desc limit 1000) x) else '[]' end,
-    'clients', case when trajets then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'telephone', telephone, 'email', email, 'adresse', adresse, 'note', note, 'permis', permis, 'permis_le', permis_le) order by nom), '[]')
+    'clients', case when trajets or entretien then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'telephone', telephone, 'email', email, 'adresse', adresse, 'note', note,
+        'permis', permis, 'permis_le', permis_le, 'rappels', rappels) order by nom), '[]')
       from carbu.clients where structure_id = p_structure) else '[]' end,
+    'voitures_clients', case when trajets or entretien then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'client', client_id, 'plaque', plaque, 'nom', nom,
+        'ct_le', ct_le, 'entretien_le', entretien_le, 'entretien_km', entretien_km, 'note', note, 'relance_le', relance_le) order by plaque), '[]')
+      from carbu.voitures_clients where structure_id = p_structure) else '[]' end,
+    'rendez_vous', case when trajets or entretien then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'client', client_id, 'voiture_id', voiture_id, 'jour', jour, 'heure', heure,
+        'nom', nom, 'telephone', telephone, 'voiture', voiture, 'plaque', plaque, 'travaux', travaux, 'statut', statut) order by jour, heure), '[]')
+      from carbu.rendez_vous where structure_id = p_structure and jour between current_date - 7 and current_date + 120 and statut <> 'annule') else '[]' end,
     'missions', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'jour', x.jour, 'ordre', x.ordre, 'membre', x.membre_id, 'nom', m.nom, 'vehicule', x.vehicule_id,
         'titre', x.titre, 'adresse', x.adresse, 'detail', x.detail, 'heure', x.heure, 'fait', x.fait_le, 'note', x.note) order by x.jour, x.ordre, x.heure, x.cree_le), '[]')
       from carbu.missions x left join carbu.membres m on m.id = x.membre_id
@@ -2074,6 +2121,7 @@ begin
   delete from carbu.materiel where coalesce(rendu_le, desactive_le) < now() - interval '12 months';
   delete from carbu.messages where cree_le < now() - interval '12 months';
   delete from carbu.missions where jour < current_date - 365;
+  delete from carbu.rendez_vous where jour < current_date - 365;
   -- Location : photos 4 mois après le retour (sauf litige), contrats 5 ans, clients 3 ans après le dernier contact.
   delete from carbu.fichiers f using carbu.locations l where l.id = f.location_id and not l.litige and l.rendu_le < now() - interval '120 days';
   delete from carbu.locations where coalesce(rendu_le, annule_le, fin) < now() - interval '5 years' and not litige;
@@ -2185,25 +2233,35 @@ $$;
 
 /* ------------------------------ Location et prêt de véhicule ----------------- */
 
+-- Les clients sont vus par le planning (location) ou par l'entretien (garage).
+create or replace function carbu.exiger_clients(p_structure uuid) returns carbu.membres
+language plpgsql stable security definer set search_path = '' as $$
+declare m carbu.membres := carbu.moi(p_structure);
+begin
+  if not (carbu.peut(m, 'trajets') or carbu.peut(m, 'entretien')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  return m;
+end $$;
+
 drop function if exists public.pro_client(uuid, uuid, text, text, text, text, text);
+drop function if exists public.pro_client(uuid, uuid, text, text, text, text, text, text, date);
 create or replace function public.pro_client(p_structure uuid, p_id uuid, p_nom text, p_telephone text, p_email text, p_adresse text, p_note text default '',
-  p_permis text default '', p_permis_le date default null)
+  p_permis text default '', p_permis_le date default null, p_rappels boolean default true)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_id uuid;
 begin
-  perform carbu.exiger(p_structure, 'trajets');
+  perform carbu.exiger_clients(p_structure);
   if length(trim(coalesce(p_nom, ''))) < 2 then raise exception 'Indiquez le nom du client.'; end if;
   if p_permis_le > current_date or p_permis_le < date '1940-01-01' then raise exception 'La date du permis n''est pas valable.'; end if;
   if trim(coalesce(p_email, '')) <> '' and trim(p_email) !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Cette adresse email n''est pas valable.'; end if;
   if p_id is null then
     if (select count(*) from carbu.clients where structure_id = p_structure) >= 20000 then raise exception 'Trop de clients enregistrés.'; end if;
-    insert into carbu.clients (structure_id, nom, telephone, email, adresse, note, permis, permis_le)
+    insert into carbu.clients (structure_id, nom, telephone, email, adresse, note, permis, permis_le, rappels)
       values (p_structure, left(trim(p_nom), 120), left(trim(coalesce(p_telephone, '')), 30), left(lower(trim(coalesce(p_email, ''))), 120),
-        left(trim(coalesce(p_adresse, '')), 300), left(trim(coalesce(p_note, '')), 500), left(upper(trim(coalesce(p_permis, ''))), 30), p_permis_le) returning id into v_id;
+        left(trim(coalesce(p_adresse, '')), 300), left(trim(coalesce(p_note, '')), 500), left(upper(trim(coalesce(p_permis, ''))), 30), p_permis_le, coalesce(p_rappels, true)) returning id into v_id;
   else
     update carbu.clients set nom = left(trim(p_nom), 120), telephone = left(trim(coalesce(p_telephone, '')), 30), email = left(lower(trim(coalesce(p_email, ''))), 120),
       adresse = left(trim(coalesce(p_adresse, '')), 300), note = left(trim(coalesce(p_note, '')), 500), vu_le = now(),
-      permis = left(upper(trim(coalesce(p_permis, ''))), 30), permis_le = p_permis_le
+      permis = left(upper(trim(coalesce(p_permis, ''))), 30), permis_le = p_permis_le, rappels = coalesce(p_rappels, true)
       where id = p_id and structure_id = p_structure returning id into v_id;
     if v_id is null then raise exception 'Client introuvable.'; end if;
   end if;
@@ -2216,7 +2274,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_structure uuid;
 begin
   select structure_id into v_structure from carbu.clients where id = p_id;
-  perform carbu.exiger(v_structure, 'trajets');
+  perform carbu.exiger_clients(v_structure);
   delete from carbu.clients where id = p_id;
 end $$;
 
@@ -2410,6 +2468,112 @@ begin
     'signature_depart', case when l.signature_depart is not null then 'data:image/jpeg;base64,' || replace(encode(l.signature_depart, 'base64'), E'\n', '') end,
     'signature_retour', case when l.signature_retour is not null then 'data:image/jpeg;base64,' || replace(encode(l.signature_retour, 'base64'), E'\n', '') end,
     'photos', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'usage', usage, 'vue', type) order by usage, type), '[]') from carbu.fichiers where location_id = l.id));
+end $$;
+
+/* ------------------------------ Garage : voitures des clients, rendez-vous ---- */
+
+drop function if exists public.pro_voiture_client(uuid, uuid, uuid, text, text, date, date, int, text);
+create or replace function public.pro_voiture_client(p_structure uuid, p_id uuid, p_client uuid, p_plaque text, p_nom text, p_ct date, p_entretien date,
+  p_entretien_km int, p_note text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  perform carbu.exiger_clients(p_structure);
+  if not exists (select 1 from carbu.clients where id = p_client and structure_id = p_structure) then raise exception 'Choisissez le client.'; end if;
+  if trim(coalesce(p_plaque, '')) = '' and trim(coalesce(p_nom, '')) = '' then raise exception 'Indiquez la plaque ou le modèle.'; end if;
+  if p_entretien_km < 0 or p_entretien_km > 3000000 then raise exception 'Ce kilométrage n''est pas valable.'; end if;
+  if p_id is null then
+    if (select count(*) from carbu.voitures_clients where structure_id = p_structure) >= 30000 then raise exception 'Trop de voitures enregistrées.'; end if;
+    insert into carbu.voitures_clients (structure_id, client_id, plaque, nom, ct_le, entretien_le, entretien_km, note)
+      values (p_structure, p_client, left(upper(trim(coalesce(p_plaque, ''))), 20), left(trim(coalesce(p_nom, '')), 80), p_ct, p_entretien, p_entretien_km,
+        left(trim(coalesce(p_note, '')), 500)) returning id into v_id;
+  else
+    update carbu.voitures_clients set client_id = p_client, plaque = left(upper(trim(coalesce(p_plaque, ''))), 20), nom = left(trim(coalesce(p_nom, '')), 80),
+      ct_le = p_ct, entretien_le = p_entretien, entretien_km = p_entretien_km, note = left(trim(coalesce(p_note, '')), 500),
+      -- une nouvelle date : le prochain rappel pourra repartir
+      relance_le = case when ct_le is distinct from p_ct or entretien_le is distinct from p_entretien then null else relance_le end
+      where id = p_id and structure_id = p_structure returning id into v_id;
+    if v_id is null then raise exception 'Voiture introuvable.'; end if;
+  end if;
+  update carbu.clients set vu_le = now() where id = p_client;
+  return v_id;
+end $$;
+
+create or replace function public.pro_supprimer_voiture_client(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_structure uuid;
+begin
+  select structure_id into v_structure from carbu.voitures_clients where id = p_id;
+  perform carbu.exiger_clients(v_structure);
+  delete from carbu.voitures_clients where id = p_id;
+end $$;
+
+-- Rappel envoyé par le garage lui-même (WhatsApp ou SMS de son téléphone) : on note seulement la date.
+create or replace function public.pro_relance(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_structure uuid;
+begin
+  select structure_id into v_structure from carbu.voitures_clients where id = p_id;
+  perform carbu.exiger_clients(v_structure);
+  update carbu.voitures_clients set relance_le = now() where id = p_id;
+end $$;
+
+drop function if exists public.pro_rendez_vous(uuid, uuid, uuid, uuid, date, text, text, text, text, text, text);
+create or replace function public.pro_rendez_vous(p_structure uuid, p_id uuid, p_client uuid, p_voiture uuid, p_jour date, p_heure text,
+  p_nom text, p_telephone text, p_voiture_nom text, p_plaque text, p_travaux text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.clients; w carbu.voitures_clients; v_id uuid;
+begin
+  perform carbu.exiger_clients(p_structure);
+  if p_jour is null or p_jour < current_date - 1 or p_jour > current_date + 366 then raise exception 'Choisissez le jour.'; end if;
+  if p_client is not null then
+    select * into c from carbu.clients where id = p_client and structure_id = p_structure;
+    if not found then raise exception 'Choisissez le client.'; end if;
+  end if;
+  if p_voiture is not null then
+    select * into w from carbu.voitures_clients where id = p_voiture and structure_id = p_structure;
+    if not found then raise exception 'Voiture introuvable.'; end if;
+  end if;
+  if length(trim(coalesce(c.nom, p_nom, ''))) < 2 then raise exception 'Indiquez le nom du client.'; end if;
+  if p_id is null then
+    if (select count(*) from carbu.rendez_vous where structure_id = p_structure and jour >= current_date) >= 5000 then raise exception 'Trop de rendez-vous.'; end if;
+    insert into carbu.rendez_vous (structure_id, client_id, voiture_id, jour, heure, nom, telephone, voiture, plaque, travaux)
+      values (p_structure, c.id, w.id, p_jour, left(trim(coalesce(p_heure, '')), 20), left(trim(coalesce(c.nom, p_nom)), 120),
+        left(trim(coalesce(nullif(c.telephone, ''), p_telephone, '')), 30), left(trim(coalesce(nullif(w.nom, ''), p_voiture_nom, '')), 80),
+        left(upper(trim(coalesce(nullif(w.plaque, ''), p_plaque, ''))), 20), left(trim(coalesce(p_travaux, '')), 800)) returning id into v_id;
+  else
+    update carbu.rendez_vous set client_id = c.id, voiture_id = w.id, jour = p_jour, heure = left(trim(coalesce(p_heure, '')), 20), nom = left(trim(coalesce(c.nom, p_nom)), 120),
+      telephone = left(trim(coalesce(nullif(c.telephone, ''), p_telephone, '')), 30), voiture = left(trim(coalesce(nullif(w.nom, ''), p_voiture_nom, '')), 80),
+      plaque = left(upper(trim(coalesce(nullif(w.plaque, ''), p_plaque, ''))), 20), travaux = left(trim(coalesce(p_travaux, '')), 800)
+      where id = p_id and structure_id = p_structure and statut = 'prevu' returning id into v_id;
+    if v_id is null then raise exception 'Ce rendez-vous ne peut plus changer.'; end if;
+  end if;
+  if c.id is not null then update carbu.clients set vu_le = now() where id = c.id; end if;
+  return v_id;
+end $$;
+
+-- La voiture arrive : elle entre à l'atelier avec ce qu'on sait déjà. Ou le rendez-vous est annulé.
+create or replace function public.pro_rdv_statut(p_id uuid, p_statut text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare r carbu.rendez_vous; moi carbu.membres; v_atelier uuid; nom text[];
+begin
+  select * into r from carbu.rendez_vous where id = p_id for update;
+  if not found then raise exception 'Rendez-vous introuvable.'; end if;
+  moi := carbu.exiger_clients(r.structure_id);
+  if p_statut not in ('arrive', 'annule') then raise exception 'Action inconnue.'; end if;
+  if r.statut <> 'prevu' then raise exception 'Ce rendez-vous est déjà traité.'; end if;
+  if p_statut = 'arrive' then
+    if not (carbu.peut(moi, 'entretien') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+    if (select count(*) from carbu.atelier where structure_id = r.structure_id) >= 2000 then raise exception 'L''atelier est plein. Supprimez d''anciennes voitures.'; end if;
+    nom := regexp_split_to_array(trim(r.voiture), '\s+');
+    insert into carbu.atelier (structure_id, statut, fiche, par)
+      values (r.structure_id, 'a_voir', jsonb_strip_nulls(jsonb_build_object('client', nullif(r.nom, ''), 'tel', nullif(r.telephone, ''), 'plaque', nullif(r.plaque, ''),
+        'marque', nullif(nom[1], ''), 'modele', nullif(array_to_string(nom[2:], ' '), ''), 'travaux', nullif(r.travaux, ''))), moi.id)
+      returning id into v_atelier;
+  end if;
+  update carbu.rendez_vous set statut = p_statut, atelier_id = v_atelier where id = r.id;
+  if r.client_id is not null then update carbu.clients set vu_le = now() where id = r.client_id; end if;
+  return v_atelier;
 end $$;
 
 /* ------------------------------ Droits d'appel ------------------------------ */

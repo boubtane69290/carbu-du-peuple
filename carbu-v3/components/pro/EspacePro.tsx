@@ -1,5 +1,6 @@
 "use client";
 
+import Garage from "@/components/pro/Garage";
 import { enAttente, envoyerAttente, mettreEnAttente, PEUT_ATTENDRE, sansReseau } from "@/lib/attente";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -16,7 +17,7 @@ import { alertes as alertesDe } from "@/lib/echeances";
 import Tickets from "@/components/pro/Tickets";
 import { Notifications } from "@/components/pro/Messages";
 import { Bouton } from "@/components/pro/ui";
-import { base, deconnecter, type Droit, ErreurPro, estConnecte, lireLienEmail, proConfigure, type PropsPro, type Tableau } from "@/lib/pro";
+import { base, deconnecter, type Droit, GARAGE, ErreurPro, estConnecte, lireLienEmail, proConfigure, type PropsPro, type Tableau } from "@/lib/pro";
 import { attendreLien, lienAttendu } from "@/lib/compte";
 import { eteindre, prevenir } from "@/lib/notifications";
 import { useLangue } from "@/lib/langue";
@@ -311,6 +312,7 @@ export default function EspacePro() {
           <>
             {onglet === "journee" && <Notifications />}
             {onglet === "journee" && (droit("entretien") || droit("equipe")) && <Atelier t={t} droit={droit} faire={faire} />}
+            {onglet === "journee" && (droit("entretien") || droit("trajets")) && t.structure.secteur === GARAGE && <Garage t={t} droit={droit} faire={faire} />}
             {onglet === "journee" && (
               <MaJournee
                 t={t}

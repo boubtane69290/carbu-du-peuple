@@ -5,13 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Partager from "@/components/Partager";
 import { Coche } from "@/components/pro/Accueil";
+import { Clients, FicheClient } from "@/components/pro/Clients";
 import { Comparer, enListe, EtatDesLieux, manquePhotos, type PhotosEtat } from "@/components/pro/Fichiers";
 import PhotoCompteur from "@/components/pro/PhotoCompteur";
 import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nomVehicule, Plus, SousOnglets, Texte } from "@/components/pro/ui";
 import { locale, t as T } from "@/lib/langue";
 import { etatLocation, fraisAuto, jours, total } from "@/lib/location";
 import { argent } from "@/lib/monnaie-pro";
-import { base, type ClientPro, type FraisLocation, type LocationPro, type PropsPro, type Tableau, type Vehicule } from "@/lib/pro";
+import { base, type FraisLocation, type LocationPro, type PropsPro, type Tableau, type Vehicule } from "@/lib/pro";
 
 const NIVEAUX: [string, string][] = Array.from({ length: 9 }, (_, i) => [String(i), i === 0 ? T("Vide") : i === 8 ? T("Plein") : i === 4 ? T("La moitié") : `${i}/8`]);
 const ETATS: Record<string, [string, string]> = {
@@ -113,35 +114,6 @@ function Signature({ nom, changer }: { nom: string; changer: (image: string) => 
         {!vide && <button type="button" onClick={effacer} className="min-h-11 font-semibold underline underline-offset-4">{T("Recommencer")}</button>}
       </div>
     </fieldset>
-  );
-}
-
-/** Fiche client, nouvelle ou à corriger. */
-function FicheClient({ t, c, faire, fini, annuler }: { t: Tableau; c?: ClientPro; faire: PropsPro["faire"]; fini: () => void; annuler?: () => void }) {
-  const [nom, setNom] = useState(c?.nom ?? "");
-  const [tel, setTel] = useState(c?.telephone ?? "");
-  const [email, setEmail] = useState(c?.email ?? "");
-  const [adresse, setAdresse] = useState(c?.adresse ?? "");
-  const [permis, setPermis] = useState(c?.permis ?? "");
-  const [permisLe, setPermisLe] = useState(c?.permis_le ?? "");
-  const [note, setNote] = useState(c?.note ?? "");
-  return (
-    <Formulaire
-      bouton={c ? T("Enregistrer le client") : T("Ajouter le client")}
-      annuler={annuler}
-      envoyer={async () => {
-        if (nom.trim().length < 2) return T("Indiquez le nom du client.");
-        if (await faire("client", { p_structure: t.structure.id, p_id: c?.id ?? null, p_nom: nom, p_telephone: tel, p_email: email, p_adresse: adresse, p_note: note, p_permis: permis, p_permis_le: permisLe || null }, T("Client enregistré."))) fini();
-      }}
-    >
-      <Texte nom={T("Nom et prénom")} autoComplete="off" maxLength={120} valeur={nom} changer={setNom} />
-      <Texte nom={T("Téléphone")} type="tel" autoComplete="off" maxLength={30} valeur={tel} changer={setTel} />
-      <Texte nom={T("Email")} type="email" autoComplete="off" maxLength={120} valeur={email} changer={setEmail} />
-      <Texte nom={T("Adresse")} aide={T("Utile pour désigner le conducteur en cas d'amende.")} autoComplete="off" maxLength={300} valeur={adresse} changer={setAdresse} />
-      <Texte nom={T("Numéro du permis de conduire")} aide={T("Facultatif. Seul le numéro est gardé, jamais de photo du permis.")} autoComplete="off" maxLength={30} valeur={permis} changer={setPermis} />
-      <Texte nom={T("Date du permis")} type="date" valeur={permisLe} changer={setPermisLe} />
-      <Texte nom={T("Note")} placeholder={T("Facultatif : client fidèle, demande un siège bébé…")} maxLength={500} valeur={note} changer={setNote} />
-    </Formulaire>
   );
 }
 
@@ -483,42 +455,6 @@ function Ligne({ l, t, faire }: { l: LocationPro } & PropsPro) {
         )}
       </Plus>
     </li>
-  );
-}
-
-function Clients({ t, faire }: PropsPro) {
-  const [cherche, setCherche] = useState("");
-  const [ouvert, setOuvert] = useState("");
-  const tous = t.clients ?? [];
-  const q = cherche.trim().toLowerCase();
-  const liste = tous.filter((c) => !q || [c.nom, c.telephone, c.email].some((x) => x.toLowerCase().includes(q))).slice(0, 50);
-  const fini = () => setOuvert("");
-  return (
-    <Bloc titre={T("Clients")} range nombre={tous.length}>
-      <p>{T("Vos clients restent à vous. Une fiche est effacée 3 ans après le dernier contrat, ou dès que vous la supprimez.")}</p>
-      {ouvert === "nouveau" ? <div className={carte}><FicheClient t={t} faire={faire} fini={fini} annuler={() => setOuvert("")} /></div> : <Bouton style="clair" onClick={() => setOuvert("nouveau")}>{T("Nouveau client")}</Bouton>}
-      {tous.length > 5 && <Texte nom={T("Chercher un client")} type="search" valeur={cherche} changer={setCherche} />}
-      <ul className="space-y-2">
-        {liste.map((c) => {
-          const contrats = (t.locations ?? []).filter((l) => l.client_id === c.id).length;
-          return (
-            <li key={c.id} className={carte}>
-              <p className="font-semibold wrap-anywhere">{c.nom}</p>
-              <p className="text-gris wrap-anywhere">{[c.telephone, c.email, contrats > 0 && T("{a} contrat(s)", { a: contrats })].filter(Boolean).join(", ")}</p>
-              {c.note && <p className="whitespace-pre-line">{c.note}</p>}
-              {ouvert === c.id ? (
-                <FicheClient t={t} c={c} faire={faire} fini={fini} annuler={() => setOuvert("")} />
-              ) : (
-                <div className="flex flex-wrap gap-3">
-                  <button type="button" onClick={() => setOuvert(c.id)} className="min-h-11 font-semibold underline underline-offset-4">{T("Modifier")}</button>
-                  <button type="button" onClick={() => confirm(T("Supprimer la fiche de {a} ?", { a: c.nom })) && faire("supprimer_client", { p_id: c.id }, T("Fiche supprimée."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Supprimer")}</button>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </Bloc>
   );
 }
 

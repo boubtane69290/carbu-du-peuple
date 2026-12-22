@@ -36,7 +36,7 @@ export default function Page() {
           fichiers joints, dates de fin de validité des permis et habilitations (jamais leur copie ni leur numéro), absences (les dates
           seulement), sinistres, avances, informations des véhicules. Pour la location et le prêt de véhicules : fiche du client final (nom,
           téléphone, email, adresse et, s'ils sont remplis, numéro et date de son permis de conduire, jamais de copie ni de photo du permis),
-          contrat avec sa signature, kilométrages, niveaux, frais, caution (le montant seulement, jamais de numéro de carte) et photos du véhicule.
+          contrat avec sa signature, kilométrages, niveaux, frais, caution (le montant seulement, jamais de numéro de carte) et photos du véhicule. Pour un garage : voitures des clients (plaque, modèle, dates du prochain contrôle technique et entretien), rendez-vous, et accord du client pour recevoir des rappels. Les rappels partent du téléphone du garage, jamais de nos serveurs.
         </li>
         <li><strong>Aucune donnée sensible</strong> n'est demandée. Le client s'engage à ne pas en écrire dans les champs libres.</li>
       </ul>
@@ -68,7 +68,7 @@ export default function Page() {
       <p>
         Trajets, historique et messages : environ 12 mois. Photos des tickets et des frais : environ 13 mois. Photos d'état des lieux :
         30 jours, sauf litige. Photos de location : environ 4 mois après le retour, sauf litige. Contrats de location : 5 ans. Fiches
-        clients : 3 ans après le dernier contact, ou dès que le client les supprime. Absences : 60 jours après leur fin. Tickets, frais, indemnités et recharges : jusqu'à la suppression de
+        clients et leurs voitures : 3 ans après le dernier contact, ou dès que le client les supprime. Rendez-vous : 1 an. Absences : 60 jours après leur fin. Tickets, frais, indemnités et recharges : jusqu'à la suppression de
         l'espace, pour la comptabilité.
       </p>
       <h2>7. Les engagements du client</h2>

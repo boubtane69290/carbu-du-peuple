@@ -1,5 +1,6 @@
 "use client";
 // Atelier : voitures des clients, à vendre ou à livrer. Aucune case n'est obligatoire.
+import { lienSms, lienWhatsApp, telValable } from "@/lib/contact";
 import Partager from "@/components/Partager";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -15,7 +16,7 @@ import { useStocke } from "@/lib/stockage";
 
 const TOUS = ["a_voir", "panne", "devis", "pieces", "reparation", "prete", "a_vendre", "vendue", "a_livrer", "livree"];
 const COULEURS: Record<string, string> = { panne: "border-s-perte", pieces: "border-s-signal", devis: "border-s-signal", prete: "border-s-gain", a_livrer: "border-s-gain" };
-const titre = (f: FicheAtelier) => [[f.marque, f.modele, f.version].filter(Boolean).join(" "), f.plaque].filter(Boolean).join(", ") || f.client || T("Voiture sans nom");
+export const titre = (f: FicheAtelier) => [[f.marque, f.modele, f.version].filter(Boolean).join(" "), f.plaque].filter(Boolean).join(", ") || f.client || T("Voiture sans nom");
 const nomChamp = (c: ChampAtelier) => avecSigne(T(c.nom));
 /** Sur la fiche, la monnaie suit déjà le montant. */
 const nomCourt = (c: ChampAtelier) => (c.genre === "montant" ? T(c.nom).replace(/\s*\(€\)/, "") : c.cle === "moteur" ? T("Moteur") : T(c.nom));
@@ -223,6 +224,15 @@ export default function Atelier({ t, faire }: PropsPro) {
                 {f.panne && <p className="whitespace-pre-line text-perte wrap-anywhere">{f.panne}</p>}
                 {f.client && <p className="wrap-anywhere">{f.client}</p>}
                 <Choix nom={T("Où en est la voiture ?")} valeur={v.statut} changer={(s) => envoyer(v.id, s, f, T("Voiture enregistrée."))} options={TOUS.map((s) => [s, STATUTS_ATELIER[s]])} />
+                {v.statut === "prete" && f.tel && telValable(f.tel) && (
+                  <div className="space-y-1">
+                    <p className="font-semibold">{T("Dire au client que sa voiture est prête")}</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <a href={lienWhatsApp(f.tel, T("Bonjour, votre voiture est prête ({a}). Vous pouvez venir la chercher. {b}", { a: titre(f), b: t.structure.nom }))} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-lg bg-[#0a6b40] px-3 font-semibold text-white">WhatsApp</a>
+                      <a href={lienSms(f.tel, T("Bonjour, votre voiture est prête ({a}). Vous pouvez venir la chercher. {b}", { a: titre(f), b: t.structure.nom }))} className="flex min-h-12 items-center justify-center rounded-lg border border-asphalte bg-white px-3 font-semibold">{T("SMS")}</a>
+                    </div>
+                  </div>
+                )}
                 {detail === v.id && (
                   <dl className="space-y-1 border-t border-trait pt-3">
                     {tous.map((c) => (

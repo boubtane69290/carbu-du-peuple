@@ -449,6 +449,31 @@ export interface ClientPro {
   note: string;
   permis?: string;
   permis_le?: string | null;
+  rappels?: boolean; // accepte les rappels (CT, entretien)
+}
+export interface VoitureClient {
+  id: string;
+  client: string;
+  plaque: string;
+  nom: string;
+  ct_le: string | null;
+  entretien_le: string | null;
+  entretien_km: number | null;
+  note: string;
+  relance_le: string | null;
+}
+export interface RendezVous {
+  id: string;
+  client: string | null;
+  voiture_id: string | null;
+  jour: string;
+  heure: string;
+  nom: string;
+  telephone: string;
+  voiture: string;
+  plaque: string;
+  travaux: string;
+  statut: "prevu" | "arrive" | "annule";
 }
 export interface FraisLocation {
   type: "km" | "carburant" | "retard" | "degats" | "nettoyage" | "autre";
@@ -493,6 +518,8 @@ export interface Tableau {
   missions?: Mission[];
   locations?: LocationPro[]; // absent tant que la base n'est pas à jour
   clients?: ClientPro[];
+  voitures_clients?: VoitureClient[];
+  rendez_vous?: RendezVous[];
   moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[] };
   vehicules: Vehicule[];
   depots: Depot[];
