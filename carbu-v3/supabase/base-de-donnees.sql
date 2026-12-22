@@ -211,6 +211,34 @@ alter table carbu.vehicules add column if not exists cles text not null default 
 alter table carbu.vehicules add column if not exists cles_le timestamptz;
 -- Kilomètres personnels notés au retour, pour l'avantage en nature.
 alter table carbu.attributions add column if not exists km_perso int check (km_perso >= 0);
+-- Contrôle avant le départ : la liste vient de l'entreprise, le conducteur coche ce qui va et signale ce qui ne va pas.
+alter table carbu.structures add column if not exists controle text[] not null default '{}';
+alter table carbu.attributions add column if not exists controle jsonb;
+-- Échéance qui revient en jours (téléchargement du chronotachygraphe : 90 jours au plus).
+alter table carbu.entretiens add column if not exists tous_les_jours int check (tous_les_jours between 1 and 3650);
+alter table carbu.entretiens drop constraint if exists entretiens_type_check;
+alter table carbu.entretiens add constraint entretiens_type_check
+  check (type in ('entretien', 'controle_technique', 'assurance', 'revision', 'tachygraphe', 'telechargement', 'visite'));
+
+-- Missions du jour : clients à voir, livraisons, chantiers. Le chef les écrit, le conducteur coche.
+create table if not exists carbu.missions (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  jour date not null,
+  ordre int not null default 0,
+  membre_id uuid references carbu.membres on delete set null,
+  vehicule_id uuid references carbu.vehicules on delete set null,
+  titre text not null check (length(trim(titre)) between 2 and 120),
+  adresse text not null default '',
+  detail text not null default '',
+  heure text not null default '',
+  fait_le timestamptz,
+  fait_par uuid references carbu.membres on delete set null,
+  note text not null default '',
+  cree_le timestamptz not null default now()
+);
+create index if not exists missions_jour on carbu.missions (structure_id, jour);
+alter table carbu.missions enable row level security;
 
 -- Trajets faits avec sa propre voiture, remboursés au barème kilométrique.
 create table if not exists carbu.ik (
@@ -337,7 +365,7 @@ create table if not exists carbu.habilitations (
 
 alter table carbu.habilitations drop constraint if exists habilitations_type_check;
 alter table carbu.habilitations add constraint habilitations_type_check
-  check (type in ('permis', 'fimo', 'carte_pro', 'carte_conducteur', 'adr', 'caces', 'aptitude', 'autre'));
+  check (type in ('permis', 'fimo', 'carte_pro', 'carte_conducteur', 'telechargement_carte', 'adr', 'caces', 'aptitude', 'autre'));
 create table if not exists carbu.reservations (
   id uuid primary key default gen_random_uuid(),
   structure_id uuid not null references carbu.structures on delete cascade,
@@ -761,7 +789,9 @@ exception when unique_violation then raise exception 'Ce véhicule est déjà pr
 end $$;
 
 drop function if exists public.pro_prendre(uuid, int, float8, float8);
-create or replace function public.pro_prendre(p_vehicule uuid, p_km int, p_lat float8, p_lng float8, p_projet uuid default null, p_photos jsonb default null)
+drop function if exists public.pro_prendre(uuid, int, float8, float8, uuid, jsonb);
+create or replace function public.pro_prendre(p_vehicule uuid, p_km int, p_lat float8, p_lng float8, p_projet uuid default null, p_photos jsonb default null,
+  p_controle jsonb default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_structure uuid; moi carbu.membres; d record; v_id uuid; a carbu.attributions; v_fin timestamptz;
 begin
@@ -783,8 +813,15 @@ begin
     when d.nom is null then ''
     when d.distance <= d.rayon + 50 then ', dépôt ' || d.nom
     else ', hors dépôt' end || coalesce((select ', ' || nom from carbu.projets where id = p_projet), ''));
-  update carbu.attributions set projet_id = p_projet where id = v_id returning * into a;
+  update carbu.attributions set projet_id = p_projet, controle = carbu.controle_depart(v_structure, p_controle) where id = v_id returning * into a;
   perform carbu.garder_etat(a, 'prise', p_photos, moi.id);
+  -- Un point qui ne va pas devient un problème signalé, visible par l'entretien.
+  if jsonb_array_length(coalesce(a.controle->'ko', '[]')) > 0 then
+    insert into carbu.messages (structure_id, type, de_membre, vehicule_id, texte, categorie)
+      values (v_structure, 'probleme', moi.id, p_vehicule,
+        left('Contrôle avant départ : ' || (select string_agg(x, ', ') from jsonb_array_elements_text(a.controle->'ko') x)
+          || coalesce(nullif(' — ' || trim(a.controle->>'note'), ' — '), ''), 1000), 'controle');
+  end if;
   return v_id;
 end $$;
 
@@ -1023,7 +1060,9 @@ end $$;
 
 drop function if exists public.pro_entretien(uuid, text, int, date);
 drop function if exists public.pro_entretien(uuid, text, int, date, text, int);
-create or replace function public.pro_entretien(p_vehicule uuid, p_libelle text, p_km int, p_le date, p_type text default 'entretien', p_mois int default null, p_cout numeric default null)
+drop function if exists public.pro_entretien(uuid, text, int, date, text, int, numeric);
+create or replace function public.pro_entretien(p_vehicule uuid, p_libelle text, p_km int, p_le date, p_type text default 'entretien', p_mois int default null, p_cout numeric default null,
+  p_jours int default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_structure uuid;
 begin
@@ -1031,8 +1070,8 @@ begin
   perform carbu.exiger(v_structure, 'entretien');
   if length(trim(coalesce(p_libelle, ''))) < 2 then raise exception 'Indiquez l''entretien à prévoir.'; end if;
   if p_km is null and p_le is null then raise exception 'Indiquez un kilométrage ou une date.'; end if;
-  insert into carbu.entretiens (structure_id, vehicule_id, libelle, km, le, type, tous_les_mois, cout)
-    values (v_structure, p_vehicule, trim(p_libelle), p_km, p_le, p_type, p_mois, p_cout);
+  insert into carbu.entretiens (structure_id, vehicule_id, libelle, km, le, type, tous_les_mois, cout, tous_les_jours)
+    values (v_structure, p_vehicule, trim(p_libelle), p_km, p_le, p_type, p_mois, p_cout, p_jours);
 end $$;
 
 -- « C'est fait » : la prochaine échéance est créée en même temps si une date ou un kilométrage est donné.
@@ -1055,8 +1094,8 @@ begin
   update carbu.entretiens set fait_le = least(now(), coalesce(p_fait + time '12:00', now())), cout = p_cout, fournisseur_id = p_fournisseur,
     numero = left(trim(coalesce(p_numero, '')), 40), tva = p_tva where id = e.id;
   if p_le is not null or p_km is not null then
-    insert into carbu.entretiens (structure_id, vehicule_id, libelle, km, le, type, tous_les_mois, cout)
-      values (e.structure_id, e.vehicule_id, e.libelle, p_km, p_le, e.type, e.tous_les_mois, coalesce(p_cout, e.cout));
+    insert into carbu.entretiens (structure_id, vehicule_id, libelle, km, le, type, tous_les_mois, cout, tous_les_jours)
+      values (e.structure_id, e.vehicule_id, e.libelle, p_km, p_le, e.type, e.tous_les_mois, coalesce(p_cout, e.cout), e.tous_les_jours);
   end if;
 end $$;
 
@@ -1374,7 +1413,7 @@ declare
 begin
   return jsonb_build_object(
     'structure', (select jsonb_build_object('id', id, 'nom', nom, 'secteur', secteur, 'regles', regles, 'budget', case when compta or equipe then budget end, 'pays', pays,
-      'devise', devise, 'tva', tva, 'devise_fixe', carbu.devise_fixe(id)) from carbu.structures where id = p_structure),
+      'devise', devise, 'tva', tva, 'devise_fixe', carbu.devise_fixe(id), 'controle', controle) from carbu.structures where id = p_structure),
     'moi', jsonb_build_object('id', moi.id, 'nom', moi.nom, 'role', moi.role, 'domicile', moi.retour_domicile,
       'permissions', case when moi.role = 'patron' then array['equipe','trajets','entretien','comptabilite'] else moi.permissions end),
     'vehicules', (select coalesce(jsonb_agg(jsonb_build_object(
@@ -1453,7 +1492,11 @@ begin
       where g.structure_id = p_structure and (g.a_membre = moi.id or g.de_membre = moi.id
         or (g.type = 'probleme' and (entretien or trajets)) or (g.type = 'consigne' and trajets and r.role is distinct from 'patron'))
       order by g.cree_le desc limit 60) x),
-    'entretiens', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'vehicule', e.vehicule_id, 'libelle', e.libelle, 'km', e.km, 'le', e.le, 'type', e.type, 'mois', e.tous_les_mois, 'cout', e.cout)), '[]')
+    'missions', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'jour', x.jour, 'ordre', x.ordre, 'membre', x.membre_id, 'nom', m.nom, 'vehicule', x.vehicule_id,
+        'titre', x.titre, 'adresse', x.adresse, 'detail', x.detail, 'heure', x.heure, 'fait', x.fait_le, 'note', x.note) order by x.jour, x.ordre, x.heure, x.cree_le), '[]')
+      from carbu.missions x left join carbu.membres m on m.id = x.membre_id
+      where x.structure_id = p_structure and x.jour between current_date - 1 and current_date + 14 and (trajets or x.membre_id = moi.id or x.membre_id is null)),
+    'entretiens', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'vehicule', e.vehicule_id, 'libelle', e.libelle, 'km', e.km, 'le', e.le, 'type', e.type, 'mois', e.tous_les_mois, 'jours', e.tous_les_jours, 'cout', e.cout)), '[]')
       from carbu.entretiens e join carbu.vehicules v on v.id = e.vehicule_id and v.actif
       where e.structure_id = p_structure and e.fait_le is null and entretien),
     'tickets', (select coalesce(jsonb_agg(x.j order by x.quand desc), '[]') from (
@@ -1517,7 +1560,9 @@ end $$;
 /* ------------------------------ Réglages, parc, finances -------------------- */
 
 drop function if exists public.pro_reglages(uuid, text, numeric, text[]);
-create or replace function public.pro_reglages(p_structure uuid, p_regles text, p_budget numeric, p_pays text[], p_devise text default null, p_tva numeric default null) returns void
+drop function if exists public.pro_reglages(uuid, text, numeric, text[], text, numeric);
+create or replace function public.pro_reglages(p_structure uuid, p_regles text, p_budget numeric, p_pays text[], p_devise text default null, p_tva numeric default null,
+  p_controle text[] default null) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform carbu.exiger(p_structure, 'equipe');
@@ -1527,7 +1572,8 @@ begin
   if p_devise <> (select devise from carbu.structures where id = p_structure for update) and carbu.devise_fixe(p_structure) then
     raise exception 'La monnaie ne peut plus changer : des montants sont déjà enregistrés.';
   end if;
-  update carbu.structures set devise = coalesce(p_devise, devise), tva = coalesce(p_tva, tva), regles = left(trim(coalesce(p_regles, '')), 1500), budget = p_budget, pays = coalesce(p_pays, '{}') where id = p_structure;
+  update carbu.structures set devise = coalesce(p_devise, devise), tva = coalesce(p_tva, tva), regles = left(trim(coalesce(p_regles, '')), 1500), budget = p_budget, pays = coalesce(p_pays, '{}'),
+    controle = case when p_controle is null then controle else (select coalesce(array_agg(left(trim(x), 60)), '{}') from (select x from unnest(p_controle) x where trim(x) <> '' limit 15) y) end where id = p_structure;
 end $$;
 
 drop function if exists public.pro_parc(uuid, uuid, text, text, text[], jsonb);
@@ -1779,6 +1825,60 @@ begin
       where v.structure_id = p_structure and (v.actif or u.jours > 0)) end);
 end $$;
 
+/* ------------------------------ Missions et contrôle de départ -------------- */
+
+-- Garde seulement les points prévus par l'entreprise : {"ok": [...], "ko": [...], "note": "..."}.
+create or replace function carbu.controle_depart(p_structure uuid, p jsonb) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select case when p is null or jsonb_typeof(p) <> 'object' then null else jsonb_build_object(
+    'ok', (select coalesce(jsonb_agg(v), '[]') from jsonb_array_elements_text(case when jsonb_typeof(p->'ok') = 'array' then p->'ok' else '[]' end) e(v)
+      where v in (select unnest(controle) from carbu.structures where id = p_structure)),
+    'ko', (select coalesce(jsonb_agg(v), '[]') from jsonb_array_elements_text(case when jsonb_typeof(p->'ko') = 'array' then p->'ko' else '[]' end) e(v)
+      where v in (select unnest(controle) from carbu.structures where id = p_structure)),
+    'note', left(trim(coalesce(p->>'note', '')), 300)) end
+$$;
+
+create or replace function public.pro_mission(p_structure uuid, p_id uuid, p_jour date, p_membre uuid, p_vehicule uuid, p_titre text,
+  p_adresse text, p_detail text, p_heure text, p_ordre int default 0) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform carbu.exiger(p_structure, 'trajets');
+  if length(trim(coalesce(p_titre, ''))) < 2 then raise exception 'Indiquez le client ou le lieu.'; end if;
+  if p_jour is null or p_jour < current_date - 1 or p_jour > current_date + 366 then raise exception 'Choisissez le jour.'; end if;
+  if p_membre is not null and not exists (select 1 from carbu.membres where id = p_membre and structure_id = p_structure and actif) then raise exception 'Choisissez la personne.'; end if;
+  if p_vehicule is not null and not exists (select 1 from carbu.vehicules where id = p_vehicule and structure_id = p_structure and actif) then raise exception 'Choisissez le véhicule.'; end if;
+  if p_id is null then
+    insert into carbu.missions (structure_id, jour, ordre, membre_id, vehicule_id, titre, adresse, detail, heure)
+      values (p_structure, p_jour, coalesce(p_ordre, 0), p_membre, p_vehicule, trim(p_titre), left(trim(coalesce(p_adresse, '')), 200),
+        left(trim(coalesce(p_detail, '')), 500), left(trim(coalesce(p_heure, '')), 20));
+  else
+    update carbu.missions set jour = p_jour, ordre = coalesce(p_ordre, ordre), membre_id = p_membre, vehicule_id = p_vehicule, titre = trim(p_titre),
+      adresse = left(trim(coalesce(p_adresse, '')), 200), detail = left(trim(coalesce(p_detail, '')), 500), heure = left(trim(coalesce(p_heure, '')), 20)
+      where id = p_id and structure_id = p_structure;
+  end if;
+end $$;
+
+-- Le conducteur prévu, ou un chef, coche la mission. Une mission sans personne peut être faite par n'importe qui.
+create or replace function public.pro_mission_faite(p_id uuid, p_fait boolean, p_note text default '') returns void
+language plpgsql security definer set search_path = '' as $$
+declare x carbu.missions; moi carbu.membres;
+begin
+  select * into x from carbu.missions where id = p_id for update;
+  moi := carbu.moi(x.structure_id);
+  if x.membre_id is not null and x.membre_id <> moi.id and not carbu.peut(moi, 'trajets') then raise exception 'Cette mission n''est pas la vôtre.'; end if;
+  update carbu.missions set fait_le = case when p_fait then coalesce(fait_le, now()) end, fait_par = case when p_fait then moi.id end,
+    note = left(trim(coalesce(p_note, note)), 300) where id = p_id;
+end $$;
+
+create or replace function public.pro_supprimer_mission(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_structure uuid;
+begin
+  select structure_id into v_structure from carbu.missions where id = p_id;
+  perform carbu.exiger(v_structure, 'trajets');
+  delete from carbu.missions where id = p_id;
+end $$;
+
 /* ------------------------------ Suppression --------------------------------- */
 
 create or replace function public.pro_supprimer_structure(p_structure uuid, p_nom text) returns void
@@ -1883,6 +1983,7 @@ begin
   delete from carbu.absences where au < current_date - 60;
   delete from carbu.materiel where coalesce(rendu_le, desactive_le) < now() - interval '12 months';
   delete from carbu.messages where cree_le < now() - interval '12 months';
+  delete from carbu.missions where jour < current_date - 365;
   delete from carbu.ticket_photos where cree_le < now() - interval '13 months';
   perform set_config('carbu.purge', '', true);
 end $$;

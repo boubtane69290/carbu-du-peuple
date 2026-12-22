@@ -81,6 +81,7 @@ export function ReglagesEntreprise({ t, faire }: PropsPro) {
   const [pays, setPays] = useState(t.structure.pays.join(", "));
   const [devise, setDevise] = useState(t.structure.devise ?? "EUR");
   const [taux, setTaux] = useState(String(t.structure.tva ?? 20).replace(".", ","));
+  const [controle, setControle] = useState((t.structure.controle ?? []).join("\n"));
   return (
     <Bloc titre={T("Réglages de l'entreprise")} range>
       {ouvert ? (
@@ -95,11 +96,14 @@ export function ReglagesEntreprise({ t, faire }: PropsPro) {
               if (codes.some((c) => c.length !== 2)) return T("Écrivez les pays avec 2 lettres, par exemple FR, BE, LU.");
               const tva = taux.trim() ? lireNombre(taux) : 0;
               if (!(tva >= 0 && tva <= 40)) return T("Le taux de TVA doit être entre 0 et 40.");
-              if (await faire("reglages", { p_structure: t.structure.id, p_regles: regles, p_budget: b, p_pays: codes, p_devise: devise, p_tva: tva }, T("Réglages enregistrés."))) setOuvert(false);
+              if (await faire("reglages", { p_structure: t.structure.id, p_regles: regles, p_budget: b, p_pays: codes, p_devise: devise, p_tva: tva, p_controle: controle.split("\n").map((x) => x.trim()).filter(Boolean) }, T("Réglages enregistrés."))) setOuvert(false);
             }}
           >
             <Champ nom={T("Règles affichées à la prise d'un véhicule")} aide={T("Ceinture, téléphone, retour avec le plein…")}>
               <textarea className={`${champ} h-32 py-2`} maxLength={1500} value={regles} onChange={(e) => setRegles(e.currentTarget.value)} />
+            </Champ>
+            <Champ nom={T("Contrôle avant le départ (un point par ligne)")} aide={T("Le conducteur coche chaque point en prenant le véhicule. Un point qui ne va pas est signalé à l'entretien. Laissez vide pour ne pas demander de contrôle.")}>
+              <textarea className={`${champ} h-28 py-2`} maxLength={900} placeholder={[T("Pneus"), T("Feux et clignotants"), T("Niveaux"), T("Propreté"), T("Papiers à bord")].join("\n")} value={controle} onChange={(e) => setControle(e.currentTarget.value)} />
             </Champ>
             {t.structure.devise_fixe ? (
               <p>{T("Monnaie : {a}. Elle ne peut plus changer, car des montants sont déjà enregistrés.", { a: devise })}</p>

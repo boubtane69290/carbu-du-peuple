@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanMissions } from "@/components/pro/Missions";
 import InfosVehicule from "@/components/pro/InfosVehicule";
 import Partager from "@/components/Partager";
 import { useState } from "react";
@@ -184,7 +185,7 @@ function Historique({ t }: PropsPro) {
 
 export default function Flotte(p: PropsPro) {
   const ordre = (v: Vehicule) => (v.trajet?.demande ? 0 : v.trajet ? 1 : 2);
-  const [vue, setVue] = useState<"vehicules" | "planning" | "etats" | "historique" | "usage">("vehicules");
+  const [vue, setVue] = useState<"vehicules" | "planning" | "etats" | "historique" | "missions" | "usage">("vehicules");
   const [filtre, setFiltre] = useState("");
   const { t } = p;
   const distincts = (f: (v: Vehicule) => string) => [...new Set(t.vehicules.map(f))].sort();
@@ -199,7 +200,8 @@ export default function Flotte(p: PropsPro) {
   const liste = trouves.filter(garde).sort((a, b) => ordre(a) - ordre(b));
   return (
     <div className="space-y-2.5">
-      <SousOnglets nom={T("Flotte")} valeur={vue} changer={setVue} choix={[["vehicules", T("Véhicules")], ["planning", T("Planning")], ["etats", T("État des lieux")], ["historique", T("Historique")], ["usage", T("Coûts et usage")]]} />
+      <SousOnglets nom={T("Flotte")} valeur={vue} changer={setVue} choix={[["vehicules", T("Véhicules")], ["planning", T("Planning")], ["etats", T("État des lieux")], ["historique", T("Historique")], ["missions", T("Missions")], ["usage", T("Coûts et usage")]]} />
+      {vue === "missions" && <PlanMissions {...p} />}
       {vue === "vehicules" && (
       <Bloc titre={T("Où en sont les véhicules")}>
         {recherche}

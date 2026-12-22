@@ -277,6 +277,26 @@ async function lireTexte(image: string, bloc = false): Promise<string> {
   }
 }
 
+/** Le kilométrage d'un compteur : le nombre de 3 à 7 chiffres le plus proche du dernier relevé, sans être en dessous. */
+export function analyserCompteur(brut: string, dernier: number): number | undefined {
+  const nombres = [...brut.replace(/[oO]/g, "0").replace(/[lI|]/g, "1").matchAll(/\d[\d .,']{2,9}\d/g)]
+    .map((m) => Number(m[0].replace(/[^\d]/g, "")))
+    .filter((n) => n >= 100 && n < 5_000_000);
+  const possibles = nombres.filter((n) => n >= dernier && n <= dernier + 20_000).sort((a, b) => a - b);
+  return possibles[0];
+}
+
+/** `image` : déjà nettoyée par preparerImage. */
+export async function lireCompteur(image: string, dernier: number): Promise<number | undefined> {
+  const w = await (await lecteur()).createWorker("fra");
+  try {
+    await w.setParameters({ tessedit_char_whitelist: "0123456789 .,", tessedit_pageseg_mode: "11" });
+    return analyserCompteur((await w.recognize(image)).data.text, dernier);
+  } finally {
+    w.terminate().catch(() => {});
+  }
+}
+
 export const lireTicket = async (image: string, devise = "EUR"): Promise<TicketLu> => analyserTicket(await lireTexte(image), devise);
 /** `image` : déjà nettoyée par preparerImage. */
 export const lireFacture = async (image: string, plaques: string[]): Promise<FactureLue> => analyserFacture(await lireTexte(image, true), plaques);

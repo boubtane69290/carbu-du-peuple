@@ -1,5 +1,7 @@
 "use client";
 
+import PhotoCompteur from "@/components/pro/PhotoCompteur";
+import { MesMissions } from "@/components/pro/Missions";
 import InfosVehicule, { LIEUX_CLES } from "@/components/pro/InfosVehicule";
 import { useState } from "react";
 import { type Alerte, alertes } from "@/lib/echeances";
@@ -153,6 +155,7 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
           }}
         >
           <Texte nom={T("Kilométrage du compteur")} aide={T("Dernier relevé : {a}", { a: enKmPro(v.km) })} inputMode="numeric" valeur={km} changer={setKm} />
+          <PhotoCompteur dernier={v.km} lu={(x) => setKm(String(x))} />
           {v.etat !== "non" && <EtatDesLieux v={v} photos={photos} changer={setPhotos} />}
           <Texte nom={T("Dont kilomètres personnels")} aide={T("Trajets privés pendant ce trajet. Facultatif.")} inputMode="numeric" placeholder={T("Facultatif")} valeur={kmPerso} changer={setKmPerso} />
           <label className="block">
@@ -198,8 +201,37 @@ function Expire({ v }: { v: Vehicule }) {
 
 const creneau = (r: Reservation) => T("du {a} au {b}", { a: dateHeure(r.debut), b: dateHeure(r.fin) });
 
+interface Controle {
+  etat: Record<string, boolean>; // vrai : ça va ; faux : ça ne va pas
+  note: string;
+}
+
+/** Contrôle avant le départ : chaque point « Ça va » ou « Problème », en une touche. */
+function ControleDepart({ points, valeur, changer }: { points: string[]; valeur: Controle; changer: (c: Controle) => void }) {
+  const choix = (x: string, ok: boolean) => changer({ ...valeur, etat: { ...valeur.etat, [x]: ok } });
+  const bouton = (actif: boolean, couleur: string) => `min-h-11 rounded-3xl border px-4 font-semibold ${actif ? couleur : "border-gris/60 bg-white"}`;
+  return (
+    <fieldset className="space-y-2">
+      <legend className="font-semibold">{T("Contrôle avant le départ")}</legend>
+      {points.map((x) => (
+        <div key={x} className="flex flex-wrap items-center justify-between gap-2 border-b border-trait py-1">
+          <span className="min-w-0 wrap-anywhere">{x}</span>
+          <span className="flex gap-2">
+            <button type="button" aria-pressed={valeur.etat[x] === true} onClick={() => choix(x, true)} className={bouton(valeur.etat[x] === true, "border-gain bg-gain text-white")}>{T("Ça va")}</button>
+            <button type="button" aria-pressed={valeur.etat[x] === false} onClick={() => choix(x, false)} className={bouton(valeur.etat[x] === false, "border-perte bg-perte text-white")}>{T("Problème")}</button>
+          </span>
+        </div>
+      ))}
+      {Object.values(valeur.etat).some((x) => x === false) && (
+        <Texte nom={T("Qu'est-ce qui ne va pas ?")} maxLength={300} valeur={valeur.note} changer={(note) => changer({ ...valeur, note })} />
+      )}
+    </fieldset>
+  );
+}
+
 function Libre({ v, t, faire }: { v: Vehicule; t: Tableau; faire: PropsPro["faire"] }) {
   const [photos, setPhotos] = useState<PhotosEtat>({});
+  const [controle, setControle] = useState<Controle>({ etat: {}, note: "" });
   const [projet, champProjet, retenir] = useProjet(t);
   const suivante = t.reservations.find((r) => r.vehicule === v.id);
   const [ouvert, setOuvert] = useState(false);
@@ -239,11 +271,16 @@ function Libre({ v, t, faire }: { v: Vehicule; t: Tableau; faire: PropsPro["fair
             if (manquePhotos(v, photos)) return T("Prenez les 5 photos du véhicule.");
             // Prendre un véhicule reste possible sans position.
             const { p_lat, p_lng } = await position().catch(() => SANS_POSITION);
-            if (await faire("prendre", { p_vehicule: v.id, p_km: n, p_lat, p_lng, p_projet: projet, p_photos: enListe(photos) }, T("Véhicule pris. Bonne route."))) retenir();
+            const points = t.structure.controle ?? [];
+            if (points.some((x) => !(x in controle.etat))) return T("Cochez chaque point du contrôle avant le départ.");
+            const p_controle = points.length ? { ok: points.filter((x) => controle.etat[x]), ko: points.filter((x) => !controle.etat[x]), note: controle.note } : null;
+            if (await faire("prendre", { p_vehicule: v.id, p_km: n, p_lat, p_lng, p_projet: projet, p_photos: enListe(photos), p_controle }, points.some((x) => !controle.etat[x]) ? T("Véhicule pris. Le problème est signalé à votre responsable.") : T("Véhicule pris. Bonne route."))) retenir();
           }}
         >
           <Texte nom={T("Kilométrage du compteur")} aide={T("Dernier relevé : {a}", { a: enKmPro(v.km) })} inputMode="numeric" valeur={km} changer={setKm} />
+          <PhotoCompteur dernier={v.km} lu={(x) => setKm(String(x))} />
           <Regles texte={t.structure.regles} />
+          {(t.structure.controle ?? []).length > 0 && <ControleDepart points={t.structure.controle!} valeur={controle} changer={setControle} />}
           {champProjet}
           {v.etat !== "non" && <EtatDesLieux v={v} photos={photos} changer={setPhotos} />}
           <p className="text-[0.95rem] text-gris">{T("Votre position est lue une seule fois, pour noter le dépôt de départ. Elle n'est pas enregistrée.")}</p>
@@ -296,6 +333,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"]) =
       {p.droit("trajets") && t.vehicules.length > 0 && <Resume t={t} />}
       <Recus {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
+      <MesMissions {...p} />
       {miens.length > 0 && (
         <Bloc titre={miens.length === 1 ? T("Votre véhicule") : T("Vos véhicules")}>
           {miens.map((v) => (

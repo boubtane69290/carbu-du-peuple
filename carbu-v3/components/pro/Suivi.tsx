@@ -42,6 +42,7 @@ function Echeance({ e, v, t, faire }: { e: Entretien; v: Vehicule | undefined; t
         <p className="text-gris first-letter:uppercase">
           {[e.km !== null && T("À {a}", { a: enKmPro(e.km) }), e.le && T("avant le {a}", { a: texteDate(e.le) })].filter(Boolean).join(` ${T("ou")} `)}
           {e.mois && T(", tous les {a} mois", { a: e.mois })}
+          {e.jours && T(", tous les {a} jours", { a: e.jours })}
           {e.cout !== null && T(", environ {a}", { a: argent(e.cout) })}
         </p>
         {n < 3 && (
@@ -89,7 +90,7 @@ function Echeance({ e, v, t, faire }: { e: Entretien; v: Vehicule | undefined; t
         <Bouton
           style="clair"
           onClick={() => {
-            setLe(e.mois ? dansMois(e.mois) : "");
+            setLe(e.jours ? new Date(Date.now() + e.jours * 86_400_000).toLocaleDateString("sv-SE") : e.mois ? dansMois(e.mois) : "");
             setFait(true);
           }}
         >{T("C'est fait")}</Bouton>
@@ -171,7 +172,7 @@ export default function Suivi(p: PropsPro) {
                 envoyer={async () => {
                   if (!vehicule) return T("Choisissez le véhicule.");
                   if (km.trim() && entier(km) === null) return T("Le kilométrage doit être un nombre.");
-                  if (await faire("entretien", { p_vehicule: vehicule, p_libelle: type === "entretien" || (type === "visite" && libelle.trim()) ? libelle : ECHEANCES_FR[type], p_km: entier(km), p_le: le || null, p_type: type, p_mois: mois ? Number(mois) : null, p_cout: cout.trim() ? lireArgent(cout) : null }, T("Rappel ajouté."))) {
+                  if (await faire("entretien", { p_vehicule: vehicule, p_libelle: type === "entretien" || (type === "visite" && libelle.trim()) ? libelle : ECHEANCES_FR[type], p_km: entier(km), p_le: le || null, p_type: type, p_mois: mois && !mois.startsWith("j") ? Number(mois) : null, p_jours: mois.startsWith("j") ? Number(mois.slice(1)) : null, p_cout: cout.trim() ? lireArgent(cout) : null }, T("Rappel ajouté."))) {
                     setCout("");
                     setLibelle("");
                     setKm("");
@@ -180,7 +181,7 @@ export default function Suivi(p: PropsPro) {
                 }}
               >
                 <Choix nom={T("Véhicule")} valeur={vehicule} changer={setVehicule} vide={T("Choisir")} options={choixVehicules} />
-                <Choix nom={T("Type d'échéance")} valeur={type} changer={setType} options={Object.entries(ECHEANCES)} />
+                <Choix nom={T("Type d'échéance")} valeur={type} changer={(x) => { setType(x); if (x === "telechargement") setMois("j90"); else if (mois.startsWith("j")) setMois(""); }} options={Object.entries(ECHEANCES)} />
                 {(type === "entretien" || type === "visite") && <Texte nom={type === "visite" ? T("Quelle visite ?") : T("Entretien")} list="entretiens" placeholder={type === "visite" ? T("Visite du hayon") : T("Vidange")} maxLength={120} valeur={libelle} changer={setLibelle} />}
                 <datalist id="entretiens">
                   {SUGGESTIONS.map((x) => T(x)).map((s) => (
@@ -188,7 +189,7 @@ export default function Suivi(p: PropsPro) {
                   ))}
                 </datalist>
                 <Texte nom={T("Avant quelle date ?")} type="date" valeur={le} changer={setLe} />
-                <Choix nom={T("Se répète")} valeur={mois} changer={setMois} vide={T("Non")} options={[["6", T("Tous les 6 mois")], ["12", T("Tous les ans")], ["24", T("Tous les 2 ans")], ["48", T("Tous les 4 ans")]]} />
+                <Choix nom={T("Se répète")} valeur={mois} changer={setMois} vide={T("Non")} options={[...(type === "telechargement" ? [["j90", T("Tous les 90 jours (au plus, par la loi)")] as [string, string]] : []), ["6", T("Tous les 6 mois")], ["12", T("Tous les ans")], ["24", T("Tous les 2 ans")], ["48", T("Tous les 4 ans")]]} />
                 <Texte nom={avecSigne(T("Coût prévu (€)"))} inputMode="decimal" placeholder={T("Facultatif")} valeur={cout} changer={setCout} />
                 <Texte nom={T("À quel kilométrage ?")} inputMode="numeric" placeholder={T("Facultatif")} valeur={km} changer={setKm} />
               </Formulaire>

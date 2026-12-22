@@ -381,6 +381,7 @@ export interface Entretien {
   type: string;
   cout: number | null; // prévu
   mois: number | null; // se répète tous les … mois
+  jours?: number | null; // ou tous les … jours
 }
 export interface Ticket {
   id: string;
@@ -424,8 +425,23 @@ export const STATUTS_ATELIER: Record<string, string> = traduits({
   a_livrer: "À livrer",
   livree: "Livrée ou rendue",
 });
+export interface Mission {
+  id: string;
+  jour: string; // AAAA-MM-JJ
+  ordre: number;
+  membre: string | null;
+  nom: string | null;
+  vehicule: string | null;
+  titre: string;
+  adresse: string;
+  detail: string;
+  heure: string;
+  fait: string | null;
+  note: string;
+}
 export interface Tableau {
-  structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean };
+  structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean; controle?: string[] };
+  missions?: Mission[];
   moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[] };
   vehicules: Vehicule[];
   depots: Depot[];
@@ -493,6 +509,7 @@ export const ECHEANCES_FR: Record<string, string> = {
   assurance: "Assurance",
   revision: "Révision",
   tachygraphe: "Chronotachygraphe",
+  telechargement: "Téléchargement du chronotachygraphe",
   visite: "Autre visite obligatoire",
 };
 export const ECHEANCES = traduits(ECHEANCES_FR);
@@ -509,6 +526,7 @@ export const VALIDITES: Record<string, string> = traduits({
   fimo: "FIMO ou FCO",
   carte_pro: "Carte pro (taxi, VTC, VSL)",
   carte_conducteur: "Carte conducteur (chronotachygraphe)",
+  telechargement_carte: "Téléchargement de la carte conducteur (28 jours au plus)",
   adr: "ADR (matières dangereuses)",
   caces: "CACES",
   aptitude: "Visite médicale du travail (date seule)",
