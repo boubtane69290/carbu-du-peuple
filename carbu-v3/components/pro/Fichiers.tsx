@@ -113,18 +113,18 @@ export function PhotoJointe({ photo, changer, nom }: { photo: string | null; cha
 
 export type PhotosEtat = Record<string, string>;
 export const enListe = (p: PhotosEtat) => Object.entries(p).map(([vue, image]) => ({ vue, image }));
-export const manquePhotos = (v: Vehicule, p: PhotosEtat) => v.etat === "obligatoires" && Object.keys(p).length < VUES.length;
+export const manquePhotos = (v: Vehicule, p: PhotosEtat, vues = VUES) => v.etat === "obligatoires" && vues.some(([x]) => !p[x]);
 
 /** Les 5 photos d'état des lieux, une touche par vue. */
-export function EtatDesLieux({ v, photos, changer }: { v: Vehicule; photos: PhotosEtat; changer: (p: PhotosEtat) => void }) {
+export function EtatDesLieux({ v, photos, changer, vues = VUES, details = [] }: { v: Vehicule; photos: PhotosEtat; changer: (p: PhotosEtat) => void; vues?: [string, string][]; details?: [string, string][] }) {
   const [erreur, setErreur] = useState(false);
-  const n = Object.keys(photos).length;
+  const n = vues.filter(([x]) => photos[x]).length;
   return (
     <fieldset>
       <legend className="font-semibold">{v.etat === "proposees" ? T("Photos du véhicule (facultatif)") : T("Photos du véhicule")}</legend>
-      <p className="text-sm text-gris">{T("Une touche, une photo. {a} sur {b}.", { a: n, b: VUES.length })}</p>
+      <p className="text-sm text-gris">{T("Une touche, une photo. {a} sur {b}.", { a: n, b: vues.length })}</p>
       <div className="mt-2 grid grid-cols-3 gap-2">
-        {VUES.map(([vue, nom]) => (
+        {[...vues, ...details].map(([vue, nom]) => (
           <ChoisirFichier
             key={vue}
             camera
@@ -150,6 +150,7 @@ export function EtatDesLieux({ v, photos, changer }: { v: Vehicule; photos: Phot
           </ChoisirFichier>
         ))}
       </div>
+      {details.length > 0 && <p className="mt-1 text-sm text-gris">{T("Les gros plans de dégâts sont en plus, si besoin.")}</p>}
       {erreur && <p role="alert" className="mt-1 text-perte">{T(ILLISIBLE)}</p>}
     </fieldset>
   );
@@ -253,11 +254,11 @@ async function assembler(images: string[], titres: string[], vue: string): Promi
   return c.toDataURL("image/jpeg", 0.85);
 }
 
-export function Comparer({ photos }: { photos: { id: string; moment: "prise" | "retour"; vue: string }[] }) {
+export function Comparer({ photos, vues: liste = VUES }: { photos: { id: string; moment: "prise" | "retour"; vue: string }[]; vues?: [string, string][] }) {
   const [vue, setVue] = useState("");
   const [image, setImage] = useState("");
   const [etat, setEtat] = useState<"" | "attente" | "panne">("");
-  const vues = VUES.filter(([x]) => photos.some((p) => p.vue === x));
+  const vues = liste.filter(([x]) => photos.some((p) => p.vue === x));
   if (vues.length === 0) return <p className="text-sm text-gris">{T("Aucune photo pour ce trajet.")}</p>;
   const montrer = async (x: string, nom: string) => {
     setVue(x);

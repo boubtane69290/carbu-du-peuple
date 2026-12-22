@@ -612,6 +612,13 @@ export const VALIDITES: Record<string, string> = traduits({
 });
 export const MATERIEL: Record<string, string> = traduits({ cle: "Clé ou double de clé", carte_carburant: "Carte carburant", badge: "Badge de télépéage", autre: "Autre" });
 export const VUES: [string, string][] = traduits([["avant", "Avant"], ["arriere", "Arrière"], ["gauche", "Côté gauche"], ["droite", "Côté droit"], ["interieur", "Intérieur"]]);
+/** Location : le tour complet du véhicule, comme les grands loueurs. Les gros plans de dégâts sont en plus. */
+export const VUES_LOCATION: [string, string][] = traduits([
+  ["avant", "Avant"], ["avant_gauche", "Avant gauche"], ["gauche", "Côté gauche"], ["arriere_gauche", "Arrière gauche"],
+  ["arriere", "Arrière"], ["arriere_droit", "Arrière droit"], ["droite", "Côté droit"], ["avant_droit", "Avant droit"],
+  ["interieur", "Intérieur avant"], ["interieur_arriere", "Intérieur arrière"], ["coffre", "Coffre"], ["compteur", "Compteur et carburant"],
+]);
+export const DETAILS_LOCATION: [string, string][] = traduits([["detail1", "Dégât 1"], ["detail2", "Dégât 2"], ["detail3", "Dégât 3"], ["detail4", "Dégât 4"]]);
 export const STATUTS: Record<string, string> = traduits({ ok: "En service", revision: "En révision", panne: "En panne", hors_service: "Hors service" });
 export const PANNES = ["Moteur", "Freins", "Pneus", "Éclairage", "Carrosserie", "Vitres", "Équipement", "Autre"];
 export const NIVEAUX: Record<string, string> = traduits({ huile: "Huile", refroidissement: "Liquide de refroidissement", adblue: "AdBlue", lave_glace: "Lave-glace" });

@@ -12,7 +12,7 @@ import { Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nom
 import { locale, t as T } from "@/lib/langue";
 import { etatLocation, fraisAuto, jours, total } from "@/lib/location";
 import { argent } from "@/lib/monnaie-pro";
-import { base, type FraisLocation, type LocationPro, type PropsPro, type Tableau, type Vehicule } from "@/lib/pro";
+import { DETAILS_LOCATION, VUES_LOCATION, base, type FraisLocation, type LocationPro, type PropsPro, type Tableau, type Vehicule } from "@/lib/pro";
 
 const NIVEAUX: [string, string][] = Array.from({ length: 9 }, (_, i) => [String(i), i === 0 ? T("Vide") : i === 8 ? T("Plein") : i === 4 ? T("La moitié") : `${i}/8`]);
 const ETATS: Record<string, [string, string]> = {
@@ -227,7 +227,7 @@ function Depart({ l, v, t, faire, fermer }: { l: LocationPro; v: Vehicule; ferme
         const n = entier(km);
         if (n === null) return T("Indiquez le kilométrage.");
         if (!permis) return T("Vérifiez le permis de conduire du client avant de remettre les clés.");
-        if (manquePhotos(vp, photos)) return T("Prenez les 5 photos du véhicule.");
+        if (manquePhotos(vp, photos, VUES_LOCATION)) return T("Prenez les 12 photos du véhicule.");
         if (!signature) return T("Le client doit signer le contrat.");
         const ok = await faire("location_depart", { p_id: l.id, p_km: n, p_niveau: Number(niveau), p_permis: permis, p_caution_prise: caution, p_signature: signature, p_photos: enListe(photos), p_note: note }, T("Clés remises. Bonne route au client."));
         if (ok) fermer();
@@ -238,7 +238,7 @@ function Depart({ l, v, t, faire, fermer }: { l: LocationPro; v: Vehicule; ferme
       <Choix nom={T("Carburant ou batterie")} valeur={niveau} changer={setNiveau} options={NIVEAUX} />
       <Coche coche={permis} changer={setPermis}>{T("J'ai vu le permis de conduire du client, il est valable.")}</Coche>
       {(l.caution ?? 0) > 0 && <Coche coche={caution} changer={setCaution}>{T("Caution de {a} prise", { a: argent(l.caution!) })}</Coche>}
-      <EtatDesLieux v={vp} photos={photos} changer={setPhotos} />
+      <EtatDesLieux v={vp} photos={photos} changer={setPhotos} vues={VUES_LOCATION} details={DETAILS_LOCATION} />
       <Texte nom={T("Remarques au départ")} placeholder={T("Facultatif : rayure sur la porte arrière, siège bébé…")} maxLength={1000} valeur={note} changer={setNote} />
       <p className="rounded-lg bg-brume p-3 text-sm">{T("Le client lit le contrat sur l'écran, puis signe. Il accepte les conditions et l'état du véhicule.")}</p>
       <Bouton style="clair" onClick={() => setLire(true)}>{T("Lire le contrat avec le client")}</Bouton>
@@ -271,6 +271,7 @@ function Retour({ l, v, faire, fermer }: { l: LocationPro; v: Vehicule; fermer: 
         if (n === null) return T("Indiquez le kilométrage.");
         if (n < (l.km_depart ?? 0)) return T("Le kilométrage ne peut pas être inférieur au départ ({a}).", { a: enKmPro(l.km_depart ?? 0) });
         if (autres.some((a) => !(nombre(a.montant)! > 0))) return T("Indiquez le montant des frais.");
+        if (manquePhotos(vp, photos, VUES_LOCATION)) return T("Prenez les 12 photos du véhicule.");
         const retenue = decision === "retenue" ? nombre(garde || String(Math.min(somme, l.caution ?? 0))) : null;
         if (prise && decision === "retenue" && !(retenue! > 0 && retenue! <= (l.caution ?? 0))) return T("La somme gardée doit être entre 0 et la caution ({a}).", { a: argent(l.caution ?? 0) });
         const ok = await faire(
@@ -284,7 +285,7 @@ function Retour({ l, v, faire, fermer }: { l: LocationPro; v: Vehicule; fermer: 
       <Texte nom={T("Kilométrage du compteur")} aide={T("Au départ : {a}", { a: enKmPro(l.km_depart ?? 0) })} inputMode="numeric" valeur={km} changer={setKm} />
       <PhotoCompteur dernier={l.km_depart ?? 0} lu={(x) => setKm(String(x))} />
       <Choix nom={T("Carburant ou batterie")} aide={T("Au départ : {a}", { a: NIVEAUX[l.niveau_depart ?? 8][1] })} valeur={niveau} changer={setNiveau} options={NIVEAUX} />
-      <EtatDesLieux v={vp} photos={photos} changer={setPhotos} />
+      <EtatDesLieux v={vp} photos={photos} changer={setPhotos} vues={VUES_LOCATION} details={DETAILS_LOCATION} />
       <fieldset className="space-y-2">
         <legend className="font-semibold">{T("Autres frais")}</legend>
         {autres.map((a, i) => (
@@ -394,7 +395,7 @@ function Contrat({ l, t, fermer }: { l: LocationPro; t: Tableau; fermer: () => v
         {plus && plus.photos.length > 0 && (
           <section className="print:hidden">
             <h3 className="font-semibold">{T("Photos du véhicule")}</h3>
-            <Comparer photos={plus.photos.map((p) => ({ id: p.id, vue: p.vue, moment: p.usage === "loc_depart" ? "prise" : "retour" }))} />
+            <Comparer vues={[...VUES_LOCATION, ...DETAILS_LOCATION]} photos={plus.photos.map((p) => ({ id: p.id, vue: p.vue, moment: p.usage === "loc_depart" ? "prise" : "retour" }))} />
           </section>
         )}
       </div>

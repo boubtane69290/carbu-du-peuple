@@ -2336,16 +2336,18 @@ language plpgsql security definer set search_path = '' as $$
 declare f jsonb; d record; v_regle text;
 begin
   select etat_photos into v_regle from carbu.vehicules where id = l.vehicule_id;
-  for f in select * from jsonb_array_elements(case when jsonb_typeof(p_photos) = 'array' then p_photos else '[]' end) limit 5 loop
-    if coalesce(f->>'vue', '') not in ('avant', 'arriere', 'gauche', 'droite', 'interieur') then raise exception 'Photo inconnue.'; end if;
+  -- Comme les grands loueurs : le tour du véhicule en 8 photos, l'intérieur, le coffre, le compteur, et jusqu'à 4 gros plans de dégâts.
+  for f in select * from jsonb_array_elements(case when jsonb_typeof(p_photos) = 'array' then p_photos else '[]' end) limit 16 loop
+    if coalesce(f->>'vue', '') not in ('avant', 'avant_gauche', 'gauche', 'arriere_gauche', 'arriere', 'arriere_droit', 'droite', 'avant_droit',
+      'interieur', 'interieur_arriere', 'coffre', 'compteur', 'detail1', 'detail2', 'detail3', 'detail4') then raise exception 'Photo inconnue.'; end if;
     select * into d from carbu.decoder(f->>'image', false);
     perform carbu.verifier_place(l.structure_id, length(d.donnees));
     insert into carbu.fichiers (structure_id, location_id, membre_id, usage, type, mime, donnees, taille)
       values (l.structure_id, l.id, p_membre, p_usage, f->>'vue', d.mime, d.donnees, length(d.donnees))
       on conflict (location_id, usage, type) where location_id is not null do nothing;
   end loop;
-  if v_regle = 'obligatoires' and (select count(*) from carbu.fichiers where location_id = l.id and usage = p_usage) < 5 then
-    raise exception 'Prenez les 5 photos du véhicule.';
+  if v_regle = 'obligatoires' and (select count(*) from carbu.fichiers where location_id = l.id and usage = p_usage and type not like 'detail%') < 12 then
+    raise exception 'Prenez les 12 photos du véhicule.';
   end if;
 end $$;
 
