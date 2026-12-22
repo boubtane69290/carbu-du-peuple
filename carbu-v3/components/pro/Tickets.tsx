@@ -250,7 +250,14 @@ function Nouveau(p: PropsPro) {
 }
 
 export default function Tickets(p: PropsPro) {
-  const [onglet, setOnglet] = useState<"tickets" | "ventes">("tickets");
+  const [onglet, setOnglet] = useState<"tickets" | "ventes">(() => {
+    try {
+      const v = sessionStorage.getItem("fx-tickets-vue");
+      sessionStorage.removeItem("fx-tickets-vue");
+      if (v === "ventes") return "ventes";
+    } catch {}
+    return "tickets";
+  });
   if (!p.droit("comptabilite")) return <TicketsEtFrais {...p} />;
   return (
     <div className="space-y-4">

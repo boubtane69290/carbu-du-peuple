@@ -600,6 +600,21 @@ create table if not exists carbu.ventes (
 );
 create index if not exists ventes_structure on carbu.ventes (structure_id, cree_le desc);
 alter table carbu.ventes enable row level security;
+-- Acompte, retenue de garantie, autoliquidation, TVA réduite, début et durée des travaux.
+alter table carbu.ventes add column if not exists conditions jsonb not null default '{}';
+
+-- Les prix habituels de l'entreprise, pour remplir un devis en un clic.
+create table if not exists carbu.prix (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  designation text not null,
+  unite text not null default 'u',
+  prix_ht numeric(14, 4) not null default 0,
+  tva numeric(4, 1) not null default 20,
+  cree_le timestamptz not null default now()
+);
+create index if not exists prix_structure on carbu.prix (structure_id, designation);
+alter table carbu.prix enable row level security;
 
 -- Rendez-vous à l'atelier.
 create table if not exists carbu.rendez_vous (
@@ -1743,9 +1758,11 @@ begin
       select v.cree_le, jsonb_build_object('id', v.id, 'type', v.type, 'numero', v.numero, 'statut', v.statut, 'emis', v.emis_le, 'date_prestation', v.date_prestation,
         'echeance', v.echeance, 'valable', v.valable_jusqu, 'client_id', v.client_id, 'client', v.client, 'categorie', v.categorie, 'lignes', v.lignes,
         'ht', v.total_ht, 'tva', v.total_tva, 'ttc', v.total_ttc, 'details', v.details, 'objet', v.objet, 'notes', v.notes, 'vendeur', v.vendeur,
-        'source', v.source_id, 'location', v.location_id, 'accepte', v.accepte_le, 'signe', v.signature is not null, 'cree', v.cree_le) as j
+        'source', v.source_id, 'location', v.location_id, 'accepte', v.accepte_le, 'signe', v.signature is not null, 'cree', v.cree_le, 'conditions', v.conditions) as j
       from carbu.ventes v where v.structure_id = p_structure and (v.statut = 'brouillon' or v.cree_le > now() - interval '25 months')
       order by v.cree_le desc limit 3000) x) else '[]' end,
+    'prix', case when compta then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'designation', designation, 'unite', unite, 'prix_ht', prix_ht, 'tva', tva) order by designation), '[]')
+      from carbu.prix where structure_id = p_structure) else '[]' end,
     'missions', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'jour', x.jour, 'ordre', x.ordre, 'membre', x.membre_id, 'nom', m.nom, 'vehicule', x.vehicule_id,
         'titre', x.titre, 'adresse', x.adresse, 'detail', x.detail, 'heure', x.heure, 'fait', x.fait_le, 'note', x.note) order by x.jour, x.ordre, x.heure, x.cree_le), '[]')
       from carbu.missions x left join carbu.membres m on m.id = x.membre_id
@@ -2702,10 +2719,13 @@ language plpgsql security definer set search_path = '' as $$
 declare v jsonb;
 begin
   perform carbu.exiger(p_structure, 'equipe');
-  select coalesce(jsonb_object_agg(key, left(trim(value), case when key in ('mentions', 'conditions', 'penalites') then 800 else 160 end)), '{}') into v
+  if length(coalesce(p->>'logo', '')) > 120000 or (coalesce(p->>'logo', '') <> '' and p->>'logo' !~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$') then
+    raise exception 'Le logo est trop lourd ou n''est pas une image.';
+  end if;
+  select coalesce(jsonb_object_agg(key, case when key = 'logo' then value else left(trim(value), case when key in ('mentions', 'conditions', 'penalites') then 800 else 160 end) end), '{}') into v
     from jsonb_each_text(case when jsonb_typeof(p) = 'object' then p else '{}' end) where trim(coalesce(value, '')) <> ''
       and key in ('raison', 'forme', 'siren', 'siret', 'adresse', 'tva_intra', 'rcs', 'capital', 'franchise', 'debits', 'assurance', 'iban', 'bic',
-        'delai', 'penalites', 'conditions', 'mentions', 'email', 'telephone');
+        'delai', 'penalites', 'conditions', 'mentions', 'email', 'telephone', 'logo', 'moyens');
   if v ? 'siren' then v := v || jsonb_build_object('siren', regexp_replace(v->>'siren', '\s', '', 'g')); end if;
   if v ? 'siret' then v := v || jsonb_build_object('siret', regexp_replace(v->>'siret', '\s', '', 'g')); end if;
   if v ? 'siren' and v->>'siren' !~ '^\d{9}$' then raise exception 'Le SIREN a 9 chiffres.'; end if;
@@ -2733,10 +2753,13 @@ begin
   end loop;
 end $$;
 
+drop function if exists public.pro_vente(uuid, uuid, text, uuid, jsonb, jsonb, text, date, date, date, jsonb, text, text, uuid, uuid);
 create or replace function public.pro_vente(p_structure uuid, p_id uuid, p_type text, p_client uuid, p_client_libre jsonb, p_lignes jsonb, p_categorie text,
-  p_date_prestation date, p_echeance date, p_valable date, p_details jsonb, p_objet text, p_notes text, p_source uuid default null, p_location uuid default null)
+  p_date_prestation date, p_echeance date, p_valable date, p_details jsonb, p_objet text, p_notes text, p_source uuid default null, p_location uuid default null,
+  p_conditions jsonb default '{}')
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare moi carbu.membres := carbu.exiger(p_structure, 'comptabilite'); c carbu.clients; cl jsonb; f jsonb; r record; d jsonb; v_id uuid; v carbu.ventes;
+  k jsonb := '{}'; x numeric;
 begin
   if p_type not in ('devis', 'facture', 'avoir') then raise exception 'Choisissez devis ou facture.'; end if;
   if p_categorie not in ('PS', 'LB', 'LBPS') then raise exception 'Choisissez service, vente de biens ou les deux.'; end if;
@@ -2755,8 +2778,32 @@ begin
   if length(trim(coalesce(cl->>'nom', ''))) < 2 then raise exception 'Indiquez le nom du client.'; end if;
   if cl ? 'siren' then cl := cl || jsonb_build_object('siren', regexp_replace(cl->>'siren', '\s', '', 'g')); end if;
   if cl ? 'siren' and cl->>'siren' !~ '^\d{9}$' then raise exception 'Le SIREN du client a 9 chiffres.'; end if;
-  select * into r from carbu.lignes_vente(p_lignes, coalesce(f->>'franchise', '') = 'oui');
+  -- Les conditions : seulement les clés connues, vérifiées une par une.
+  if jsonb_typeof(p_conditions) = 'object' then
+    if coalesce(p_conditions->>'acompte', '') = 'oui' then
+      if p_type <> 'facture' or not exists (select 1 from carbu.ventes where id = p_source and structure_id = p_structure and type = 'devis' and statut in ('emis', 'accepte')) then
+        raise exception 'Une facture d''acompte se fait depuis un devis envoyé.';
+      end if;
+      k := k || '{"acompte": "oui"}';
+    end if;
+    if coalesce(p_conditions->>'retenue', '') <> '' then
+      begin x := (p_conditions->>'retenue')::numeric; exception when others then raise exception 'La retenue de garantie va de 0 à 5 %%.'; end;
+      if x <= 0 or x > 5 then raise exception 'La retenue de garantie va de 0 à 5 %%.'; end if;
+      k := k || jsonb_build_object('retenue', x);
+    end if;
+    if coalesce(p_conditions->>'autoliquidation', '') = 'oui' then
+      if coalesce(cl->>'pro', '') <> 'oui' then raise exception 'L''autoliquidation se fait seulement pour un client professionnel.'; end if;
+      k := k || '{"autoliquidation": "oui"}';
+    end if;
+    if coalesce(p_conditions->>'tva_reduite', '') = 'oui' then k := k || '{"tva_reduite": "oui"}'; end if;
+    if coalesce(p_conditions->>'debut', '') <> '' then
+      begin k := k || jsonb_build_object('debut', (p_conditions->>'debut')::date); exception when others then raise exception 'La date de début n''est pas valable.'; end;
+    end if;
+    if trim(coalesce(p_conditions->>'duree', '')) <> '' then k := k || jsonb_build_object('duree', left(trim(p_conditions->>'duree'), 60)); end if;
+  end if;
+  select * into r from carbu.lignes_vente(p_lignes, coalesce(f->>'franchise', '') = 'oui' or k ? 'autoliquidation');
   if jsonb_array_length(r.lignes) = 0 then raise exception 'Ajoutez au moins une ligne.'; end if;
+  if p_type <> 'avoir' and r.ht + r.tva < 0 then raise exception 'Le total ne peut pas être négatif. Pour rembourser, faites un avoir.'; end if;
   if p_type = 'avoir' and r.ht + r.tva > 0 then raise exception 'Un avoir a un montant négatif.'; end if;
   if p_type = 'avoir' and not exists (select 1 from carbu.ventes where id = p_source and structure_id = p_structure and type = 'facture' and statut = 'emis') then
     raise exception 'Un avoir corrige une facture émise.';
@@ -2768,16 +2815,16 @@ begin
   if p_id is null then
     if (select count(*) from carbu.ventes where structure_id = p_structure and statut = 'brouillon') >= 500 then raise exception 'Trop de brouillons. Supprimez-en.'; end if;
     insert into carbu.ventes (structure_id, type, client_id, client, categorie, lignes, total_ht, total_tva, total_ttc, date_prestation, echeance, valable_jusqu,
-        details, objet, notes, source_id, location_id, cree_par)
+        details, objet, notes, source_id, location_id, cree_par, conditions)
       values (p_structure, p_type, c.id, cl, p_categorie, r.lignes, r.ht, r.tva, r.ht + r.tva, p_date_prestation, p_echeance, p_valable, d,
-        left(trim(coalesce(p_objet, '')), 200), left(trim(coalesce(p_notes, '')), 1500), p_source, p_location, moi.id) returning id into v_id;
+        left(trim(coalesce(p_objet, '')), 200), left(trim(coalesce(p_notes, '')), 1500), p_source, p_location, moi.id, k) returning id into v_id;
   else
     select * into v from carbu.ventes where id = p_id and structure_id = p_structure for update;
     if not found then raise exception 'Document introuvable.'; end if;
     if v.statut <> 'brouillon' then raise exception 'Ce document est émis : il ne peut plus changer. Pour une facture, faites un avoir.'; end if;
     update carbu.ventes set client_id = c.id, client = cl, categorie = p_categorie, lignes = r.lignes, total_ht = r.ht, total_tva = r.tva, total_ttc = r.ht + r.tva,
       date_prestation = p_date_prestation, echeance = p_echeance, valable_jusqu = p_valable, details = d, objet = left(trim(coalesce(p_objet, '')), 200),
-      notes = left(trim(coalesce(p_notes, '')), 1500), maj = now() where id = p_id returning id into v_id;
+      notes = left(trim(coalesce(p_notes, '')), 1500), conditions = k, maj = now() where id = p_id returning id into v_id;
   end if;
   if c.id is not null then update carbu.clients set vu_le = now() where id = c.id; end if;
   return v_id;
@@ -2830,6 +2877,37 @@ begin
   if v.type <> 'devis' or v.statut <> 'emis' then raise exception 'Seul un devis envoyé peut être accepté ou refusé.'; end if;
   update carbu.ventes set statut = case when p_accepte then 'accepte' else 'refuse' end, accepte_le = case when p_accepte then now() end,
     signature = case when p_accepte then carbu.signature(p_signature) end where id = v.id;
+end $$;
+
+-- Mes prix : une ligne gardée pour les prochains devis.
+create or replace function public.pro_prix(p_structure uuid, p_id uuid, p_designation text, p_unite text, p_prix numeric, p_tva numeric) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  perform carbu.exiger(p_structure, 'comptabilite');
+  if length(trim(coalesce(p_designation, ''))) < 2 then raise exception 'Écrivez la désignation.'; end if;
+  if p_prix is null or abs(p_prix) > 1000000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  if p_tva is null or p_tva not between 0 and 30 then raise exception 'Le taux de TVA n''est pas valable.'; end if;
+  if p_id is null then
+    if (select count(*) from carbu.prix where structure_id = p_structure) >= 500 then raise exception 'Vous avez déjà 500 prix. Supprimez-en.'; end if;
+    insert into carbu.prix (structure_id, designation, unite, prix_ht, tva)
+      values (p_structure, left(trim(p_designation), 300), left(trim(coalesce(p_unite, 'u')), 20), p_prix, p_tva) returning id into v_id;
+  else
+    update carbu.prix set designation = left(trim(p_designation), 300), unite = left(trim(coalesce(p_unite, 'u')), 20), prix_ht = p_prix, tva = p_tva
+      where id = p_id and structure_id = p_structure returning id into v_id;
+    if v_id is null then raise exception 'Prix introuvable.'; end if;
+  end if;
+  return v_id;
+end $$;
+
+create or replace function public.pro_supprimer_prix(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v carbu.prix;
+begin
+  select * into v from carbu.prix where id = p_id;
+  if not found then raise exception 'Prix introuvable.'; end if;
+  perform carbu.exiger(v.structure_id, 'comptabilite');
+  delete from carbu.prix where id = v.id;
 end $$;
 
 create or replace function public.pro_vente_signature(p_id uuid) returns text

@@ -37,7 +37,7 @@ export interface Alerte {
   niveau: Niveau;
   titre: string;
   qui: string;
-  onglet: "suivi" | "gestion" | "journee" | "flotte";
+  onglet: "suivi" | "gestion" | "journee" | "flotte" | "tickets";
   detail?: string; // à la place de « Dans les 7 jours »
   vue?: string; // sous-onglet de Flotte à ouvrir
 }
@@ -82,6 +82,10 @@ export function alertes(t: Tableau, gestion: boolean): Alerte[] {
     ...(gestion || t.moi.permissions.includes("trajets") ? t.reservations : [])
       .filter((r) => r.statut === "demandee" && !r.pour_moi)
       .map((r) => ({ niveau: 1 as Niveau, titre: T("Demande de réservation"), qui: [r.nom, parId.get(r.vehicule)?.nom || parId.get(r.vehicule)?.plaque].filter(Boolean).join(", "), onglet: "flotte" as const, detail: T("Du {a} au {b}", { a: new Date(r.debut).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), b: new Date(r.fin).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }), vue: "planning" })),
+    // Devis envoyés qui ne seront bientôt plus valables : relancer le client.
+    ...(t.moi.permissions.includes("comptabilite") ? t.ventes ?? [] : [])
+      .filter((v) => v.type === "devis" && v.statut === "emis" && v.valable && Math.round((new Date(`${v.valable}T12:00`).getTime() - Date.now()) / 86_400_000) >= 0 && Math.round((new Date(`${v.valable}T12:00`).getTime() - Date.now()) / 86_400_000) <= 7)
+      .map((v) => ({ niveau: 2 as Niveau, titre: T("Devis bientôt plus valable : relancez le client"), qui: [v.numero, v.client.nom].filter(Boolean).join(", "), onglet: "tickets" as const, detail: T("Valable jusqu'au {a}", { a: new Date(`${v.valable}T12:00`).toLocaleDateString(locale()) }), vue: "ventes" })),
     ...t.consos.filter((c) => c.alerte).map((c) => ({ niveau: 2 as Niveau, titre: T("Consommation anormale"), qui: parId.get(c.vehicule)?.nom || parId.get(c.vehicule)?.plaque || "", onglet: "suivi" as const })),
   ];
   return liste.filter((a) => a.niveau < 3).sort((a, b) => a.niveau - b.niveau);

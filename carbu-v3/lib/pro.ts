@@ -549,6 +549,14 @@ export interface Vente {
   accepte: string | null;
   signe: boolean;
   cree: string;
+  conditions?: { acompte?: string; retenue?: number; autoliquidation?: string; tva_reduite?: string; debut?: string; duree?: string };
+}
+export interface PrixPro {
+  id: string;
+  designation: string;
+  unite: string;
+  prix_ht: number;
+  tva: number;
 }
 export interface Tableau {
   structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean; controle?: string[] };
@@ -557,6 +565,7 @@ export interface Tableau {
   clients?: ClientPro[];
   voitures_clients?: VoitureClient[];
   ventes?: Vente[];
+  prix?: PrixPro[];
   facturation?: Record<string, string> | null;
   rendez_vous?: RendezVous[];
   moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[] };

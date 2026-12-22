@@ -320,6 +320,7 @@ export default function EspacePro() {
                 faire={faire}
                 aller={(o, vue) => {
                   if (o === "flotte" && vue) try { sessionStorage.setItem("fx-flotte-vue", vue); } catch {}
+                  if (o === "tickets" && vue) try { sessionStorage.setItem("fx-tickets-vue", vue); } catch {}
                   setOnglet(o);
                   window.scrollTo(0, 0);
                 }}

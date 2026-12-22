@@ -11,16 +11,30 @@ import { telecharger, versTableur } from "@/lib/export-pro";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
 import { base, type LigneVente, type PropsPro, type Tableau, type Vente } from "@/lib/pro";
-import { modele, NOMS_DETAILS, TAUX, totaux, UNITES, versHt } from "@/lib/ventes";
+import { deductions, lignesAcompte, modele, NOMS_DETAILS, retenue, TAUX, totaux, UNITES, versHt } from "@/lib/ventes";
 
 const NOMS_TYPE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
 const NOMS_CATEGORIE: [Vente["categorie"], string][] = [["PS", "Prestations de services"], ["LB", "Livraison de biens"], ["LBPS", "Biens et services"]];
-const NOMS_UNITE: Record<string, string> = { u: "pièce", h: "heure", jour: "jour", km: "km", forfait: "forfait" };
+const NOMS_UNITE: Record<string, string> = { u: "pièce", h: "heure", jour: "jour", km: "km", forfait: "forfait", m2: "m²", m3: "m³", ml: "mètre linéaire", kg: "kg", lot: "lot" };
 const FORMES = ["EI", "EURL", "SARL", "SAS", "SASU", "SA", "SNC", "Association", "Autre"];
 const jour = (iso: string | null) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00` : iso).toLocaleDateString(locale()) : "");
 const dansJours = (n: number) => new Date(Date.now() + n * 86_400_000).toLocaleDateString("sv-SE");
 const nombre = (s: string) => Number(s.replace(/\s/g, "").replace(",", "."));
 const franchise = (t: Tableau) => t.facturation?.franchise === "oui";
+
+/** Le logo est réduit sur le téléphone avant l'envoi : 400 × 200 au plus. */
+async function lireLogo(f: File): Promise<string> {
+  const img = await createImageBitmap(f);
+  const k = Math.min(1, 400 / img.width, 200 / img.height);
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.width * k));
+  c.height = Math.max(1, Math.round(img.height * k));
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.85);
+}
 
 /** Les informations légales du vendeur, une seule fois. */
 function InfosFacturation({ t, faire, fermer }: PropsPro & { fermer?: () => void }) {
@@ -49,6 +63,19 @@ function InfosFacturation({ t, faire, fermer }: PropsPro & { fermer?: () => void
       {x.franchise !== "oui" && <Coche coche={x.debits === "oui"} changer={(b) => setX({ ...x, debits: b ? "oui" : "" })}>{T("J'ai choisi de payer la TVA d'après les débits")}</Coche>}
       {champ("assurance", T("Assurance professionnelle (si obligatoire)"), { placeholder: T("Assureur, contrat, zone couverte"), maxLength: 160 })}
       {champ("iban", T("IBAN pour le virement (facultatif)"), { maxLength: 40 })}
+      {champ("moyens", T("Moyens de paiement acceptés"), { placeholder: T("Virement, chèque, carte bancaire"), maxLength: 160 })}
+      <div className="space-y-2">
+        <p className="font-semibold">{T("Logo (facultatif)")}</p>
+        {x.logo && <img src={x.logo} alt={T("Logo")} className="h-16 w-auto rounded border border-trait bg-white object-contain" />}
+        <label className="inline-flex min-h-11 cursor-pointer items-center rounded-3xl border border-asphalte px-4 font-semibold">
+          {x.logo ? T("Changer le logo") : T("Ajouter un logo")}
+          <input type="file" accept="image/*" className="sr-only" onChange={async (e) => {
+            const f = e.currentTarget.files?.[0];
+            if (f) setX({ ...x, logo: await lireLogo(f) });
+          }} />
+        </label>
+        {x.logo && <button type="button" onClick={() => setX({ ...x, logo: "" })} className="ms-4 min-h-11 font-semibold underline underline-offset-4">{T("Retirer le logo")}</button>}
+      </div>
       {champ("delai", T("Délai de paiement (jours)"), { inputMode: "numeric", maxLength: 3 })}
       {champ("penalites", T("Pénalités de retard"), { placeholder: T("Trois fois le taux d'intérêt légal"), maxLength: 300 })}
       {champ("mentions", T("Autres mentions"), { maxLength: 800 })}
@@ -63,7 +90,7 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
   const [libre, setLibre] = useState<Record<string, string>>({ ...(init?.client ?? {}) });
   const [pro, setPro] = useState(init?.client?.pro === "oui");
   const [objet, setObjet] = useState(init?.objet ?? "");
-  const [categorie, setCategorie] = useState<Vente["categorie"]>(init?.categorie ?? (t.structure.secteur === "Agence de location" ? "PS" : "PS"));
+  const [categorie, setCategorie] = useState<Vente["categorie"]>(init?.categorie ?? "PS");
   const [details, setDetails] = useState<Record<string, string>>({ ...(init?.details ?? {}) });
   const [lignes, setLignes] = useState<(LigneVente & { saisie: string })[]>(
     (init?.lignes?.length ? init.lignes : [{ designation: T(m.lignes[0][0]), quantite: 1, unite: m.lignes[0][1], prix_ht: 0, tva: m.lignes[0][2] }]).map((l) => ({ ...l, saisie: l.prix_ht ? String(l.prix_ht) : "" })),
@@ -73,29 +100,40 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
   const [echeance, setEcheance] = useState(init?.echeance ?? "");
   const [valable, setValable] = useState(init?.valable ?? dansJours(30));
   const [notes, setNotes] = useState(init?.notes ?? "");
-  const fr = franchise(t);
+  const [cond, setCond] = useState<Record<string, string>>(Object.fromEntries(Object.entries(init?.conditions ?? {}).filter(([, x]) => x != null && x !== "").map(([k, x]) => [k, String(x)])));
+  const autoliq = pro && cond.autoliquidation === "oui";
+  const fr = franchise(t) || autoliq;
   const propre = lignes.map((l) => {
     const n = nombre(l.saisie || "0");
     const pu = Number.isFinite(n) ? (ttc && !fr ? versHt(n, l.tva) : n) : NaN;
     return { designation: l.designation, quantite: l.quantite, unite: l.unite, prix_ht: type === "avoir" ? -Math.abs(pu) : pu, tva: l.tva };
   });
   const tot = totaux(propre.filter((l) => Number.isFinite(l.prix_ht)), fr);
+  const reduite = !fr && propre.some((l) => l.tva === 10 || l.tva === 5.5);
+  const ret = type === "facture" && Number(cond.retenue) > 0 ? retenue(tot.ttc, Number(cond.retenue)) : 0;
   const changer = (i: number, x: Partial<LigneVente & { saisie: string }>) => setLignes(lignes.map((l, j) => (j === i ? { ...l, ...x } : l)));
+  const ajouter = (l: Partial<LigneVente & { saisie: string }>) => setLignes([...lignes, { designation: "", quantite: 1, unite: "u", prix_ht: 0, tva: m.lignes[0][2], saisie: "", ...l }]);
+  const btp = m.btp || Object.keys(cond).some((k) => k !== "acompte");
   return (
     <div className={carte}>
-      <h3 className="text-lg font-semibold">{v ? T("Modifier le brouillon") : type === "devis" ? T("Nouveau devis") : type === "avoir" ? T("Nouvel avoir") : T("Nouvelle facture")}</h3>
+      <h3 className="text-lg font-semibold">{v ? T("Modifier le brouillon") : type === "devis" ? T("Nouveau devis") : type === "avoir" ? T("Nouvel avoir") : cond.acompte === "oui" ? T("Nouvelle facture d'acompte") : T("Nouvelle facture")}</h3>
       {m.avertissement && <p className="rounded-lg bg-signal p-3 text-sm">{T(m.avertissement)}</p>}
       <Formulaire
         bouton={T("Enregistrer le brouillon")}
         annuler={fermer}
         envoyer={async () => {
           if (propre.some((l) => !Number.isFinite(l.prix_ht) || !Number.isFinite(l.quantite))) return T("Écrivez les quantités et les prix avec des chiffres.");
+          const c: Record<string, string> = { ...cond };
+          if (!pro) delete c.autoliquidation;
+          if (!reduite) delete c.tva_reduite;
+          if (type !== "facture") delete c.retenue;
+          if (type !== "devis") { delete c.debut; delete c.duree; }
           const ok = await faire("vente", {
             p_structure: t.structure.id, p_id: v?.id ?? null, p_type: type, p_client: client || null,
             p_client_libre: { ...(client ? {} : libre), siren: pro ? libre.siren ?? "" : "", tva_intra: pro ? libre.tva_intra ?? "" : "", livraison: libre.livraison ?? "", pro: pro ? "oui" : "" },
             p_lignes: propre, p_categorie: categorie, p_date_prestation: datePrestation || null, p_echeance: type === "facture" ? echeance || null : null,
             p_valable: type === "devis" ? valable || null : null, p_details: details, p_objet: objet, p_notes: notes,
-            p_source: v?.source ?? depart?.source ?? null, p_location: v?.location ?? depart?.location ?? null,
+            p_source: v?.source ?? depart?.source ?? null, p_location: v?.location ?? depart?.location ?? null, p_conditions: c,
           }, T("Brouillon enregistré."));
           if (ok) fermer();
         }}
@@ -108,17 +146,6 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
             <Texte nom={T("Email")} type="email" maxLength={120} valeur={libre.email ?? ""} changer={(x) => setLibre({ ...libre, email: x })} />
           </>
         )}
-        <Coche coche={pro} changer={setPro}>{T("Le client est une entreprise")}</Coche>
-        {pro && (
-          <>
-            <Texte nom={T("SIREN du client")} inputMode="numeric" maxLength={11} valeur={libre.siren ?? ""} changer={(x) => setLibre({ ...libre, siren: x })} />
-            <Texte nom={T("TVA intracommunautaire du client")} maxLength={20} valeur={libre.tva_intra ?? ""} changer={(x) => setLibre({ ...libre, tva_intra: x })} />
-          </>
-        )}
-        {categorie !== "PS" && <Texte nom={T("Adresse de livraison, si elle est différente")} maxLength={300} valeur={libre.livraison ?? ""} changer={(x) => setLibre({ ...libre, livraison: x })} />}
-        <Texte nom={T("Objet")} placeholder={T("Facultatif : réparation, course du 12 mars…")} maxLength={200} valeur={objet} changer={setObjet} />
-        <Choix nom={T("Ce que vous vendez")} valeur={categorie} changer={(x) => setCategorie(x as Vente["categorie"])} options={NOMS_CATEGORIE.map(([k, n]) => [k, T(n)])} />
-        {m.details.map((d) => <Texte key={d} nom={T(NOMS_DETAILS[d])} maxLength={120} valeur={details[d] ?? ""} changer={(x) => setDetails({ ...details, [d]: x })} />)}
         <fieldset className="space-y-3">
           <legend className="font-semibold">{T("Lignes")}</legend>
           {!fr && <Coche coche={ttc} changer={setTtc}>{T("J'écris les prix TTC")}</Coche>}
@@ -131,28 +158,104 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
                 <Texte nom={ttc && !fr ? T("Prix unitaire TTC") : T("Prix unitaire HT")} inputMode="decimal" valeur={l.saisie} changer={(x) => changer(i, { saisie: x })} />
                 {!fr && <Choix nom={T("TVA")} valeur={String(l.tva)} changer={(x) => changer(i, { tva: Number(x) })} options={TAUX.map((x) => [String(x), `${x.toLocaleString(locale())} %`])} />}
               </div>
-              {lignes.length > 1 && <button type="button" onClick={() => setLignes(lignes.filter((_, j) => j !== i))} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>}
+              <div className="flex flex-wrap gap-x-5">
+                {l.designation.trim().length > 1 && Number.isFinite(propre[i].prix_ht) && (
+                  <button type="button" onClick={() => faire("prix", { p_structure: t.structure.id, p_id: null, p_designation: l.designation, p_unite: l.unite, p_prix: Math.abs(propre[i].prix_ht), p_tva: l.tva }, T("Prix gardé."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Garder dans mes prix")}</button>
+                )}
+                {lignes.length > 1 && <button type="button" onClick={() => setLignes(lignes.filter((_, j) => j !== i))} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>}
+              </div>
             </div>
           ))}
+          {(t.prix ?? []).length > 0 && (
+            <Choix nom={T("Ajouter un de mes prix")} valeur="" vide={T("Choisir")} changer={(id) => {
+              const p = t.prix!.find((x) => x.id === id);
+              if (p) ajouter({ designation: p.designation, unite: p.unite, tva: p.tva, saisie: String(ttc && !fr ? Math.round(p.prix_ht * (1 + p.tva / 100) * 100) / 100 : p.prix_ht) });
+            }} options={t.prix!.map((p) => [p.id, `${p.designation} · ${argent(p.prix_ht)}`])} />
+          )}
           <div className="flex flex-wrap gap-2">
             {m.lignes.map(([d, u, tva]) => (
-              <button key={d} type="button" onClick={() => setLignes([...lignes, { designation: T(d), quantite: 1, unite: u, prix_ht: 0, tva, saisie: "" }])} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T(d)}</button>
+              <button key={d} type="button" onClick={() => ajouter({ designation: T(d), unite: u, tva })} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T(d)}</button>
             ))}
-            <button type="button" onClick={() => setLignes([...lignes, { designation: "", quantite: 1, unite: "u", prix_ht: 0, tva: m.lignes[0][2], saisie: "" }])} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T("Autre ligne")}</button>
+            {type !== "avoir" && <button type="button" onClick={() => ajouter({ designation: T("Remise"), unite: "forfait", saisie: "-" })} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T("Remise")}</button>}
+            <button type="button" onClick={() => ajouter({})} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T("Autre ligne")}</button>
           </div>
+          {type !== "avoir" && <p className="text-sm text-gris">{T("Pour une remise, écrivez le prix avec un moins : -50.")}</p>}
         </fieldset>
         <div className="rounded-lg bg-brume p-3" role="status">
           <p className="flex justify-between"><span>{T("Total HT")}</span><span>{argent(tot.ht)}</span></p>
           {!fr && tot.parTaux.map(([taux, x]) => <p key={taux} className="flex justify-between text-gris"><span>{T("TVA {a} %", { a: taux.toLocaleString(locale()) })}</span><span>{argent(x.tva)}</span></p>)}
           <p className="flex justify-between text-lg font-extrabold"><span>{fr ? T("Total") : T("Total TTC")}</span><span>{argent(tot.ttc)}</span></p>
+          {ret > 0 && <p className="flex justify-between"><span>{T("Net à payer maintenant")}</span><span>{argent(tot.ttc - ret)}</span></p>}
         </div>
-        <Texte nom={T("Date de la prestation ou de la vente")} type="date" valeur={datePrestation} changer={setDatePrestation} />
-        {type === "facture" && <Texte nom={T("Date limite de paiement")} aide={T("Vide : selon votre délai de paiement.")} type="date" valeur={echeance} changer={setEcheance} />}
-        {type === "devis" && <Texte nom={T("Devis valable jusqu'au")} type="date" valeur={valable} changer={setValable} />}
-        <label className="block">
-          <span className="font-semibold">{T("Note sur le document")}</span>
-          <textarea className="mt-1 min-h-24 w-full rounded-lg border border-gris/60 bg-white p-3" maxLength={1500} value={notes} onChange={(e) => setNotes(e.currentTarget.value)} />
-        </label>
+        <Bloc titre={T("Plus d'options pour ce document")} range>
+          <Coche coche={pro} changer={setPro}>{T("Le client est une entreprise")}</Coche>
+          {pro && (
+            <>
+              <Texte nom={T("SIREN du client")} inputMode="numeric" maxLength={11} valeur={libre.siren ?? ""} changer={(x) => setLibre({ ...libre, siren: x })} />
+              <Texte nom={T("TVA intracommunautaire du client")} maxLength={20} valeur={libre.tva_intra ?? ""} changer={(x) => setLibre({ ...libre, tva_intra: x })} />
+              {btp && <Coche coche={cond.autoliquidation === "oui"} changer={(b) => setCond({ ...cond, autoliquidation: b ? "oui" : "" })}>{T("Je suis sous-traitant : autoliquidation de la TVA")}</Coche>}
+            </>
+          )}
+          {reduite && btp && (
+            <>
+              <Coche coche={cond.tva_reduite === "oui"} changer={(b) => setCond({ ...cond, tva_reduite: b ? "oui" : "" })}>{T("TVA réduite : le client certifie que le logement a plus de 2 ans")}</Coche>
+              <p className="text-sm text-gris">{T("La mention est imprimée sur le document. Le client la valide en signant le devis. Gardez-en un exemplaire.")}</p>
+            </>
+          )}
+          {type === "devis" && btp && (
+            <div className="grid grid-cols-2 gap-2">
+              <Texte nom={T("Début des travaux")} type="date" valeur={cond.debut ?? ""} changer={(x) => setCond({ ...cond, debut: x })} />
+              <Texte nom={T("Durée des travaux")} placeholder={T("ex. 3 semaines")} maxLength={60} valeur={cond.duree ?? ""} changer={(x) => setCond({ ...cond, duree: x })} />
+            </div>
+          )}
+          {type === "facture" && btp && (
+            <Choix nom={T("Retenue de garantie")} valeur={cond.retenue ?? ""} changer={(x) => setCond({ ...cond, retenue: x })} vide={T("Aucune")} options={["5", "3", "2"].map((x) => [x, `${x} %`])} />
+          )}
+          <Texte nom={T("Objet")} placeholder={T("Facultatif : réparation, course du 12 mars…")} maxLength={200} valeur={objet} changer={setObjet} />
+          <Choix nom={T("Ce que vous vendez")} valeur={categorie} changer={(x) => setCategorie(x as Vente["categorie"])} options={NOMS_CATEGORIE.map(([k, n]) => [k, T(n)])} />
+          {categorie !== "PS" && <Texte nom={T("Adresse de livraison, si elle est différente")} maxLength={300} valeur={libre.livraison ?? ""} changer={(x) => setLibre({ ...libre, livraison: x })} />}
+          {m.details.map((d) => <Texte key={d} nom={T(NOMS_DETAILS[d])} maxLength={120} valeur={details[d] ?? ""} changer={(x) => setDetails({ ...details, [d]: x })} />)}
+          <Texte nom={T("Date de la prestation ou de la vente")} type="date" valeur={datePrestation} changer={setDatePrestation} />
+          {type === "facture" && <Texte nom={T("Date limite de paiement")} aide={T("Vide : selon votre délai de paiement.")} type="date" valeur={echeance} changer={setEcheance} />}
+          {type === "devis" && <Texte nom={T("Devis valable jusqu'au")} type="date" valeur={valable} changer={setValable} />}
+          <label className="block">
+            <span className="font-semibold">{T("Note sur le document")}</span>
+            <textarea className="mt-1 min-h-24 w-full rounded-lg border border-gris/60 bg-white p-3" maxLength={1500} value={notes} onChange={(e) => setNotes(e.currentTarget.value)} />
+          </label>
+        </Bloc>
+      </Formulaire>
+    </div>
+  );
+}
+
+/** Mes prix : les lignes habituelles, pour remplir un devis en un clic. */
+function MesPrix({ t, faire }: PropsPro) {
+  const m = modele(t.structure.secteur);
+  const [x, setX] = useState({ designation: "", unite: "u", prix: "", tva: String(m.lignes[0][2]) });
+  const liste = t.prix ?? [];
+  return (
+    <div className="space-y-3">
+      {liste.length === 0 ? <p className="text-sm">{T("Aucun prix gardé. Gardez une ligne depuis un devis, ou ajoutez-la ici.")}</p> : (
+        <ul className="divide-y divide-trait">
+          {liste.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+              <span className="min-w-0 wrap-anywhere">{p.designation} · {argent(p.prix_ht)} / {T(NOMS_UNITE[p.unite] ?? p.unite)}{franchise(t) ? "" : ` · ${p.tva.toLocaleString(locale())} %`}</span>
+              <button type="button" onClick={() => confirm(T("Supprimer ce prix ?")) && faire("supprimer_prix", { p_id: p.id }, T("Prix supprimé."))} className="min-h-11 shrink-0 font-semibold underline underline-offset-4">{T("Supprimer")}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Formulaire bouton={T("Ajouter un prix")} envoyer={async () => {
+        const n = nombre(x.prix);
+        if (!Number.isFinite(n)) return T("Écrivez les quantités et les prix avec des chiffres.");
+        if (await faire("prix", { p_structure: t.structure.id, p_id: null, p_designation: x.designation, p_unite: x.unite, p_prix: n, p_tva: Number(x.tva) }, T("Prix gardé."))) setX({ ...x, designation: "", prix: "" });
+      }}>
+        <Texte nom={T("Désignation")} maxLength={300} valeur={x.designation} changer={(v) => setX({ ...x, designation: v })} />
+        <div className="grid grid-cols-2 gap-2">
+          <Choix nom={T("Unité")} valeur={x.unite} changer={(v) => setX({ ...x, unite: v })} options={UNITES.map((u) => [u, T(NOMS_UNITE[u])])} />
+          <Texte nom={T("Prix unitaire HT")} inputMode="decimal" valeur={x.prix} changer={(v) => setX({ ...x, prix: v })} />
+          {!franchise(t) && <Choix nom={T("TVA")} valeur={x.tva} changer={(v) => setX({ ...x, tva: v })} options={TAUX.map((v) => [String(v), `${v.toLocaleString(locale())} %`])} />}
+        </div>
       </Formulaire>
     </div>
   );
@@ -165,11 +268,14 @@ function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void })
     if (v.signe) base<string | null>("vente_signature", { p_id: v.id }).then(setSignature, () => {});
   }, [v.id, v.signe]);
   const f = v.vendeur ?? { nom: t.structure.nom, ...(t.facturation ?? {}) };
-  const fr = f.franchise === "oui";
+  const k = v.conditions ?? {};
+  const fr = f.franchise === "oui" || k.autoliquidation === "oui";
+  const ret = v.type === "facture" && k.retenue ? retenue(v.ttc, k.retenue) : 0;
   const tot = totaux(v.lignes, fr);
   const source = (t.ventes ?? []).find((x) => x.id === v.source);
   const pro = v.client.pro === "oui";
-  const titre = v.numero ? T("{a} n° {b}", { a: T(NOMS_TYPE[v.type]), b: v.numero }) : T("{a} (brouillon, sans valeur)", { a: T(NOMS_TYPE[v.type]) });
+  const nomType = k.acompte === "oui" ? T("Facture d'acompte") : T(NOMS_TYPE[v.type]);
+  const titre = v.numero ? T("{a} n° {b}", { a: nomType, b: v.numero }) : T("{a} (brouillon, sans valeur)", { a: nomType });
   return createPortal(
     <div className="feuille-contrat fixed inset-0 z-50 overflow-auto bg-white text-[#141212]" role="dialog" aria-modal="true" aria-label={titre}>
       <div className="mx-auto max-w-2xl space-y-4 p-5 text-[0.95rem]">
@@ -179,6 +285,7 @@ function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void })
         </div>
         <div className="flex flex-wrap justify-between gap-4">
           <div>
+            {f.logo && <img src={f.logo} alt={T("Logo")} className="mb-2 max-h-20 w-auto object-contain" />}
             <p className="text-lg font-extrabold">{f.raison || f.nom}{f.forme === "EI" ? " EI" : f.forme && f.forme !== "Autre" && f.forme !== "Association" ? ` ${f.forme}` : ""}</p>
             {f.adresse && <p>{f.adresse}</p>}
             {f.siren && <p>{T("SIREN : {a}", { a: f.siren })}</p>}
@@ -203,7 +310,9 @@ function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void })
           {v.type === "facture" && source?.type === "devis" && source.numero && <p>{T("Suite au devis n° {a}", { a: source.numero })}</p>}
           <p>{T(NOMS_CATEGORIE.find(([k]) => k === v.categorie)![1])}</p>
           {v.objet && <p className="font-semibold">{v.objet}</p>}
-          {Object.entries(v.details).map(([k, x]) => <p key={k}>{T(NOMS_DETAILS[k] ?? k)} : {x}</p>)}
+          {Object.entries(v.details).map(([d, x]) => <p key={d}>{T(NOMS_DETAILS[d] ?? d)} : {x}</p>)}
+          {v.type === "devis" && k.debut && <p>{T("Début des travaux : {a}", { a: jour(k.debut) })}</p>}
+          {v.type === "devis" && k.duree && <p>{T("Durée des travaux : {a}", { a: k.duree })}</p>}
         </div>
         <table className="w-full border-collapse text-start">
           <thead>
@@ -231,15 +340,26 @@ function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void })
           <p className="flex justify-between"><span>{T("Total HT")}</span><span>{argent(v.ht)}</span></p>
           {!fr && tot.parTaux.map(([taux, x]) => <p key={taux} className="flex justify-between"><span>{T("TVA {a} %", { a: taux.toLocaleString(locale()) })}</span><span>{argent(x.tva)}</span></p>)}
           <p className="flex justify-between text-lg font-extrabold"><span>{fr ? T("Net à payer") : T("Total TTC")}</span><span>{argent(v.ttc)}</span></p>
+          {ret > 0 && (
+            <>
+              <p className="flex justify-between"><span>{T("Retenue de garantie {a} %", { a: k.retenue!.toLocaleString(locale()) })}</span><span>-{argent(ret)}</span></p>
+              <p className="flex justify-between text-lg font-extrabold"><span>{T("Net à payer maintenant")}</span><span>{argent(v.ttc - ret)}</span></p>
+            </>
+          )}
         </div>
         <div className="space-y-1 text-sm">
-          {fr && <p>{T("TVA non applicable, article 293 B du CGI.")}</p>}
+          {f.franchise === "oui" && <p>{T("TVA non applicable, article 293 B du CGI.")}</p>}
+          {k.autoliquidation === "oui" && <p className="font-semibold">{T("Autoliquidation : TVA due par le preneur, article 283-2 nonies du CGI.")}</p>}
+          {k.tva_reduite === "oui" && v.lignes.some((l) => l.tva === 10) && <p>{T("Le client certifie que les travaux portent sur des locaux d'habitation achevés depuis plus de deux ans et remplissent les conditions du taux de TVA de 10 % (article 279-0 bis du CGI).")}</p>}
+          {k.tva_reduite === "oui" && v.lignes.some((l) => l.tva === 5.5) && <p>{T("Le client certifie que les travaux sont des travaux de rénovation énergétique de locaux d'habitation achevés depuis plus de deux ans (article 278-0 bis A du CGI).")}</p>}
+          {ret > 0 && <p>{T("La retenue de garantie est payée à la fin du délai de garantie d'un an, sauf réserves.")}</p>}
           {f.debits === "oui" && <p>{T("Option pour le paiement de la TVA d'après les débits.")}</p>}
           {v.type === "devis" && v.valable && <p>{T("Devis valable jusqu'au {a}.", { a: jour(v.valable) })}</p>}
           {v.type === "facture" && v.echeance && <p className="font-semibold">{T("À payer avant le {a}.", { a: jour(v.echeance) })}</p>}
           {v.type === "facture" && <p>{T("Pas d'escompte pour paiement anticipé.")}</p>}
           {v.type === "facture" && pro && <p>{T("En cas de retard : {a}. Indemnité forfaitaire pour frais de recouvrement : 40 €.", { a: f.penalites || T("pénalités égales à trois fois le taux d'intérêt légal") })}</p>}
           {v.type === "facture" && !pro && f.penalites && <p>{T("En cas de retard : {a}.", { a: f.penalites })}</p>}
+          {f.moyens && v.type !== "avoir" && <p>{T("Moyens de paiement : {a}", { a: f.moyens })}</p>}
           {f.iban && v.type === "facture" && <p>{T("Virement : {a}", { a: f.iban })}</p>}
           {f.assurance && <p>{T("Assurance professionnelle : {a}", { a: f.assurance })}</p>}
           {f.mentions && <p className="whitespace-pre-line">{f.mentions}</p>}
@@ -274,7 +394,11 @@ function Accepter({ v, faire, fermer }: { v: Vente; fermer: () => void } & Pick<
 }
 
 function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente["type"], depart: Partial<Vente>) => void } & PropsPro) {
-  const [action, setAction] = useState<"" | "modifier" | "voir" | "accepter">("");
+  const [action, setAction] = useState<"" | "modifier" | "voir" | "accepter" | "acompte">("");
+  const [pct, setPct] = useState("30");
+  const acomptes = (t.ventes ?? []).filter((x) => x.source === v.id && x.conditions?.acompte === "oui" && x.statut === "emis");
+  const reprise = { client_id: v.client_id, client: v.client, categorie: v.categorie, details: v.details, objet: v.objet };
+  const plusieurs = new Set(v.lignes.map((l) => l.tva)).size > 1;
   const brouillon = v.statut === "brouillon";
   const ETATS: Record<string, [string, string]> = { brouillon: ["Brouillon", "bg-signal"], emis: [v.type === "devis" ? "Envoyé" : "Émise", "bg-route text-white"], accepte: ["Accepté", "bg-gain text-white"], refuse: ["Refusé", "bg-perte text-white"] };
   const [nomEtat, couleur] = ETATS[v.statut];
@@ -290,7 +414,7 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
     <li className={carte}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-lg font-semibold wrap-anywhere">{T(NOMS_TYPE[v.type])} {v.numero ?? ""} · {v.client.nom}</h3>
+          <h3 className="text-lg font-semibold wrap-anywhere">{v.conditions?.acompte === "oui" ? T("Facture d'acompte") : T(NOMS_TYPE[v.type])} {v.numero ?? ""} · {v.client.nom}</h3>
           <p className="text-gris">{[v.objet, jour(v.emis ?? v.cree)].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="shrink-0 text-end">
@@ -298,7 +422,18 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
           <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${couleur}`}>{T(nomEtat)}</span>
         </div>
       </div>
-      {action === "accepter" ? <Accepter v={v} faire={faire} fermer={() => setAction("")} /> : (
+      {action === "acompte" && (
+        <Formulaire bouton={T("Préparer la facture d'acompte")} annuler={() => setAction("")} envoyer={async () => {
+          const n = nombre(pct);
+          if (!(n > 0 && n < 100)) return T("Écrivez un pourcentage entre 1 et 99.");
+          setAction("");
+          ouvrir("facture", { ...reprise, source: v.id, conditions: { acompte: "oui" }, lignes: lignesAcompte(v.lignes, n, v.numero ?? "", (taux) => plusieurs ? T("Acompte de {a} % sur le devis n° {b}, TVA {c} %", { a: n.toLocaleString(locale()), b: v.numero ?? "", c: taux.toLocaleString(locale()) }) : T("Acompte de {a} % sur le devis n° {b}", { a: n.toLocaleString(locale()), b: v.numero ?? "" })) });
+        }}>
+          <Texte nom={T("Pourcentage de l'acompte")} inputMode="decimal" maxLength={5} valeur={pct} changer={setPct} />
+          {acomptes.length > 0 && <p className="text-sm">{T("Déjà facturé en acompte : {a}", { a: argent(acomptes.reduce((x, a) => x + a.ttc, 0)) })}</p>}
+        </Formulaire>
+      )}
+      {action === "accepter" ? <Accepter v={v} faire={faire} fermer={() => setAction("")} /> : action === "acompte" ? null : (
         <div className="flex flex-wrap gap-2">
           <Bouton style="clair" onClick={() => setAction("voir")}>{brouillon ? T("Aperçu") : T("Voir et imprimer")}</Bouton>
           {brouillon && <Bouton style="clair" onClick={() => setAction("modifier")}>{T("Modifier")}</Bouton>}
@@ -308,7 +443,10 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
           )}
           {v.type === "devis" && v.statut === "emis" && <Bouton onClick={() => setAction("accepter")}>{T("Le client accepte")}</Bouton>}
           {v.type === "devis" && (v.statut === "accepte" || v.statut === "emis") && (
-            <Bouton style="clair" onClick={() => ouvrir("facture", { client_id: v.client_id, client: v.client, categorie: v.categorie, lignes: v.lignes, details: v.details, objet: v.objet, source: v.id })}>{T("Faire la facture")}</Bouton>
+            <>
+              <Bouton style="clair" onClick={() => ouvrir("facture", { ...reprise, source: v.id, lignes: [...v.lignes, ...deductions(acomptes, (n) => T("Acompte déjà facturé, facture n° {a}", { a: n }))] })}>{acomptes.length ? T("Faire la facture finale") : T("Faire la facture")}</Bouton>
+              <Bouton style="clair" onClick={() => setAction("acompte")}>{T("Facture d'acompte")}</Bouton>
+            </>
           )}
           {v.type === "facture" && v.statut === "emis" && (
             <Bouton style="clair" onClick={() => ouvrir("avoir", { client_id: v.client_id, client: v.client, categorie: v.categorie, lignes: v.lignes.map((l) => ({ ...l, prix_ht: Math.abs(l.prix_ht) })), details: v.details, objet: v.objet, source: v.id })}>{T("Faire un avoir")}</Bouton>
@@ -319,6 +457,9 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
         {!brouillon && <Partager nom={T("Envoyer au client")} texte={texte} />}
         {v.client.email && !brouillon && <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href={`mailto:${v.client.email}?subject=${encodeURIComponent(`${T(NOMS_TYPE[v.type])} ${v.numero}`)}&body=${encodeURIComponent(texte().filter(Boolean).join("\n"))}`}>{T("Écrire un email")}</a>}
         {v.type === "devis" && v.statut === "emis" && <button type="button" onClick={() => faire("devis_reponse", { p_id: v.id, p_accepte: false }, T("Devis noté comme refusé."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Le client refuse")}</button>}
+        {v.type !== "avoir" && v.conditions?.acompte !== "oui" && (
+          <button type="button" onClick={() => ouvrir(v.type, { ...reprise, lignes: v.lignes.filter((l) => !l.designation.startsWith(T("Acompte déjà facturé, facture n° {a}", { a: "" }))), conditions: { ...(v.conditions ?? {}), acompte: undefined } })} className="min-h-11 font-semibold underline underline-offset-4">{T("Dupliquer")}</button>
+        )}
         {brouillon && <button type="button" onClick={() => confirm(T("Supprimer ce brouillon ?")) && faire("supprimer_brouillon", { p_id: v.id }, T("Brouillon supprimé."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Supprimer le brouillon")}</button>}
         {!brouillon && v.type !== "devis" && <p className="text-sm text-gris">{T("Un document émis ne se modifie pas et ne se supprime pas. Pour corriger une facture, faites un avoir.")}</p>}
       </Plus>
@@ -367,6 +508,9 @@ export default function Ventes(p: PropsPro) {
       <div className={carte}><p className="text-gris">{T("Facturé cette année")}</p><p className="text-2xl font-extrabold">{argent(factureAn)}</p></div>
       {toutes.length > 0 && <SousOnglets nom={T("Afficher")} valeur={vue} changer={setVue} choix={[["tout", T("Tout")], ["devis", T("Devis")], ["facture", T("Factures et avoirs")]]} />}
       {liste.length === 0 ? <p>{T("Aucun document pour le moment.")}</p> : <ul className="space-y-3">{liste.slice(0, 200).map((v) => <Ligne key={v.id} v={v} {...p} ouvrir={ouvrir} />)}</ul>}
+      <Bloc titre={T("Mes prix")} range nombre={(t.prix ?? []).length}>
+        <MesPrix {...p} />
+      </Bloc>
       <Bloc titre={T("Pour le comptable et la loi")} range>
         {toutes.some((v) => v.statut !== "brouillon" && v.type !== "devis") && <Bouton style="clair" onClick={exporter}>{T("Télécharger les factures pour Excel (CSV)")}</Bouton>}
         {complet && p.droit("equipe") && !infos && <Bouton style="clair" onClick={() => setInfos(true)}>{T("Modifier mes informations de facturation")}</Bouton>}

@@ -6,7 +6,7 @@ import config from "@/data/config.json";
 import { t as T, useLangue } from "@/lib/langue";
 import { TEXTES_PAGES } from "@/lib/langue-pages";
 
-export type Metier = "garages" | "location" | "transport";
+export type Metier = "garages" | "location" | "transport" | "batiment";
 interface Contenu {
   titre: string;
   accroche: string;
@@ -16,6 +16,54 @@ interface Contenu {
 
 // Les textes sont écrits ici, dans la langue affichée, au moment de les montrer.
 function contenu(m: Metier): Contenu {
+  if (m === "batiment")
+    return {
+      titre: T("Vos devis signés sur le chantier, vos camionnettes en ordre."),
+      accroche: T("Devis, factures, acomptes et retenue de garantie, plus les utilitaires de l'équipe : tout sur le téléphone, pour l'artisan et ses compagnons."),
+      groupes: [
+        [T("Devis"), [
+          T("Le devis se fait sur le téléphone, devant le client."),
+          T("Le client signe le devis avec le doigt : « bon pour accord »."),
+          T("Vos prix habituels sont gardés et s'ajoutent en un clic."),
+          T("Les unités du bâtiment sont prêtes : m², m³, mètre linéaire, heure, forfait."),
+          T("La date de début et la durée des travaux sont écrites sur le devis."),
+          T("Une remise s'ajoute en une ligne."),
+          T("Un devis se duplique pour un chantier qui ressemble."),
+          T("Un devis bientôt plus valable est signalé, pour relancer le client."),
+        ]],
+        [T("Factures"), [
+          T("Le devis signé devient une facture en un bouton."),
+          T("La facture d'acompte se fait à la signature, en pourcentage du devis."),
+          T("La facture finale retire toute seule les acomptes déjà facturés."),
+          T("La retenue de garantie de 5 % est calculée et écrite sur la facture."),
+          T("L'autoliquidation de la TVA est prévue pour le sous-traitant."),
+          T("La mention de TVA réduite à 10 % ou 5,5 % est imprimée, à la place de l'ancienne attestation."),
+          T("L'assurance décennale est écrite sur chaque devis et chaque facture."),
+          T("Les numéros se suivent sans trou, et une facture émise ne change plus."),
+          T("Une erreur se corrige par un avoir, comme le veut la loi."),
+          T("Votre logo est en haut de chaque document."),
+          T("Le document s'enregistre en PDF pour l'envoyer au client."),
+        ]],
+        [T("Les camionnettes"), [
+          T("Chaque compagnon prend une camionnette avec son téléphone."),
+          T("Le ticket de carburant se lit avec une photo."),
+          T("Les rappels d'entretien et de contrôle technique arrivent à temps."),
+          T("Une amende est désignée au conducteur du jour."),
+          T("Aucun suivi GPS : le compagnon n'est pas surveillé."),
+        ]],
+        [T("La gestion"), [
+          T("Les factures partent vers Excel pour le comptable."),
+          T("Le total facturé de l'année est toujours affiché."),
+          T("Chaque compagnon a seulement les droits dont il a besoin."),
+          T("Ça marche sur téléphone et ordinateur, sans rien installer."),
+        ]],
+      ],
+      valeur: [
+        [T("Un devis signé tout de suite au lieu d'un client qui va voir ailleurs"), T("un chantier gagné")],
+        [T("Un logiciel de devis du bâtiment"), T("souvent 20 à 50 € par mois")],
+        [T("Une heure de papier en moins par semaine"), T("environ 140 € par mois, à 35 € l'heure")],
+      ],
+    };
   if (m === "garages")
     return {
       titre: T("Votre garage, sans carnet ni post-it."),
@@ -255,6 +303,7 @@ export default function PourMetier({ metier }: { metier: Metier }) {
           <div className="mt-3 flex flex-wrap gap-x-5">
             {metier !== "garages" && <Link href="/entreprises/garages" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("Garages")}</Link>}
             {metier !== "location" && <Link href="/entreprises/location" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("Location de véhicules")}</Link>}
+            {metier !== "batiment" && <Link href="/entreprises/batiment" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("Artisans et bâtiment")}</Link>}
             {metier !== "transport" && <Link href="/entreprises/transport" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("Transport et livraison")}</Link>}
             <Link href="/entreprises" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("Toutes les entreprises")}</Link>
           </div>
