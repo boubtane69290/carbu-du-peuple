@@ -1018,5 +1018,16 @@ const textes: Record<string, string> = {
   "Déclaré par les stations, à vérifier sur place.": "Von den Tankstellen gemeldet, bitte vor Ort prüfen.",
   "Conditions d'utilisation": "Nutzungsbedingungen",
   "Pour les entreprises": "Für Unternehmen",
+  "Autre montant": "Anderer Betrag",
+  "Combien voulez-vous mettre ?": "Wie viel möchten Sie tanken?",
+  "La station la plus avantageuse selon ce que vous mettez, une fois le détour payé :": "Die günstigste Tankstelle für Ihren Betrag, Umweg schon bezahlt:",
+  "Le plein": "Volltanken",
+  "Pour un plein": "Für eine volle Tankfüllung",
+  "Pour {a}": "Für {a}",
+  "la plus proche": "die nächste",
+  "vous gagnez {montant}": "Sie sparen {montant}",
+  "vous perdez {montant}": "Sie verlieren {montant}",
+  "{l} L": "{l} L",
+  "{a} : {b}": "{a}: {b}",
 };
 export default textes;

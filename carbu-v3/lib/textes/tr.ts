@@ -1018,5 +1018,16 @@ const textes: Record<string, string> = {
   "Déclaré par les stations, à vérifier sur place.": "İstasyonların beyanıdır, yerinde kontrol edin.",
   "Conditions d'utilisation": "Kullanım koşulları",
   "Pour les entreprises": "İşletmeler için",
+  "Autre montant": "Başka tutar",
+  "Combien voulez-vous mettre ?": "Ne kadar koymak istiyorsunuz?",
+  "La station la plus avantageuse selon ce que vous mettez, une fois le détour payé :": "Koyduğunuz tutara göre en avantajlı istasyon, sapma maliyeti düşülmüş:",
+  "Le plein": "Depoyu doldur",
+  "Pour un plein": "Dolu bir depo için",
+  "Pour {a}": "{a} için",
+  "la plus proche": "en yakın",
+  "vous gagnez {montant}": "{montant} kazanırsınız",
+  "vous perdez {montant}": "{montant} kaybedersiniz",
+  "{l} L": "{l} L",
+  "{a} : {b}": "{a}: {b}",
 };
 export default textes;

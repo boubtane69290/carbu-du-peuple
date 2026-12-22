@@ -1018,5 +1018,16 @@ const textes: Record<string, string> = {
   "Déclaré par les stations, à vérifier sur place.": "Declared by the stations, check on site.",
   "Conditions d'utilisation": "Terms of use",
   "Pour les entreprises": "For businesses",
+  "Autre montant": "Other amount",
+  "Combien voulez-vous mettre ?": "How much do you want to put in?",
+  "La station la plus avantageuse selon ce que vous mettez, une fois le détour payé :": "The best station for the amount you put in, once the detour is paid:",
+  "Le plein": "Full tank",
+  "Pour un plein": "For a full tank",
+  "Pour {a}": "For {a}",
+  "la plus proche": "the nearest",
+  "vous gagnez {montant}": "you save {montant}",
+  "vous perdez {montant}": "you lose {montant}",
+  "{l} L": "{l} L",
+  "{a} : {b}": "{a}: {b}",
 };
 export default textes;

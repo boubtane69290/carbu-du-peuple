@@ -1018,5 +1018,16 @@ const textes: Record<string, string> = {
   "Déclaré par les stations, à vérifier sur place.": "Prema prijavi postaja, provjerite na licu mjesta.",
   "Conditions d'utilisation": "Uvjeti korištenja",
   "Pour les entreprises": "Za tvrtke",
+  "Autre montant": "Drugi iznos",
+  "Combien voulez-vous mettre ?": "Koliko želite natočiti?",
+  "La station la plus avantageuse selon ce que vous mettez, une fois le détour payé :": "Najisplativija postaja prema tome koliko točite, s plaćenim obilaskom:",
+  "Le plein": "Pun spremnik",
+  "Pour un plein": "Za pun spremnik",
+  "Pour {a}": "Za {a}",
+  "la plus proche": "najbliža",
+  "vous gagnez {montant}": "uštedite {montant}",
+  "vous perdez {montant}": "izgubite {montant}",
+  "{l} L": "{l} L",
+  "{a} : {b}": "{a}: {b}",
 };
 export default textes;

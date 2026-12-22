@@ -1018,5 +1018,16 @@ const textes: Record<string, string> = {
   "Déclaré par les stations, à vérifier sur place.": "Declarat de stații, de verificat la fața locului.",
   "Conditions d'utilisation": "Condiții de utilizare",
   "Pour les entreprises": "Pentru firme",
+  "Autre montant": "Altă sumă",
+  "Combien voulez-vous mettre ?": "Cât vreți să puneți?",
+  "La station la plus avantageuse selon ce que vous mettez, une fois le détour payé :": "Cea mai avantajoasă stație după cât puneți, cu ocolul plătit:",
+  "Le plein": "Plinul",
+  "Pour un plein": "Pentru un plin",
+  "Pour {a}": "Pentru {a}",
+  "la plus proche": "cea mai apropiată",
+  "vous gagnez {montant}": "câștigați {montant}",
+  "vous perdez {montant}": "pierdeți {montant}",
+  "{l} L": "{l} L",
+  "{a} : {b}": "{a}: {b}",
 };
 export default textes;

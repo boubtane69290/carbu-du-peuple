@@ -1018,5 +1018,16 @@ const textes: Record<string, string> = {
   "Déclaré par les stations, à vérifier sur place.": "حسب تصريح المحطات، تحقّق في المكان.",
   "Conditions d'utilisation": "شروط الاستخدام",
   "Pour les entreprises": "للشركات",
+  "Autre montant": "مبلغ آخر",
+  "Combien voulez-vous mettre ?": "كم تريد أن تعبّئ؟",
+  "La station la plus avantageuse selon ce que vous mettez, une fois le détour payé :": "أفضل محطة حسب ما تعبّئه، بعد احتساب كلفة الطريق:",
+  "Le plein": "خزان ممتلئ",
+  "Pour un plein": "لخزان ممتلئ",
+  "Pour {a}": "مقابل {a}",
+  "la plus proche": "الأقرب",
+  "vous gagnez {montant}": "توفّر {montant}",
+  "vous perdez {montant}": "تخسر {montant}",
+  "{l} L": "{l} ل",
+  "{a} : {b}": "{a}: {b}",
 };
 export default textes;

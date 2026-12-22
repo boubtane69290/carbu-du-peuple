@@ -1018,5 +1018,16 @@ const textes: Record<string, string> = {
   "Déclaré par les stations, à vérifier sur place.": "Samkvæmt stöðvunum, athugaðu á staðnum.",
   "Conditions d'utilisation": "Notkunarskilmálar",
   "Pour les entreprises": "Fyrir fyrirtæki",
+  "Autre montant": "Önnur upphæð",
+  "Combien voulez-vous mettre ?": "Hversu mikið viltu setja?",
+  "La station la plus avantageuse selon ce que vous mettez, une fois le détour payé :": "Hagstæðasta stöðin eftir því hvað þú setur, krókurinn greiddur:",
+  "Le plein": "Fullur tankur",
+  "Pour un plein": "Fyrir fullan tank",
+  "Pour {a}": "Fyrir {a}",
+  "la plus proche": "næst",
+  "vous gagnez {montant}": "þú sparar {montant}",
+  "vous perdez {montant}": "þú tapar {montant}",
+  "{l} L": "{l} L",
+  "{a} : {b}": "{a}: {b}",
 };
 export default textes;
