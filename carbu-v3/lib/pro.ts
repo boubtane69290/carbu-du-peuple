@@ -516,12 +516,48 @@ export interface LocationPro {
   litige: boolean;
   signe_retour: boolean;
 }
+export interface LigneVente {
+  designation: string;
+  quantite: number;
+  unite: string;
+  prix_ht: number;
+  tva: number;
+  total_ht?: number;
+}
+export interface Vente {
+  id: string;
+  type: "devis" | "facture" | "avoir";
+  numero: string | null;
+  statut: "brouillon" | "emis" | "accepte" | "refuse";
+  emis: string | null;
+  date_prestation: string | null;
+  echeance: string | null;
+  valable: string | null;
+  client_id: string | null;
+  client: { nom?: string; adresse?: string; email?: string; telephone?: string; siren?: string; tva_intra?: string; livraison?: string; pro?: string };
+  categorie: "PS" | "LB" | "LBPS";
+  lignes: LigneVente[];
+  ht: number;
+  tva: number;
+  ttc: number;
+  details: Record<string, string>;
+  objet: string;
+  notes: string;
+  vendeur: Record<string, string> | null;
+  source: string | null;
+  location: string | null;
+  accepte: string | null;
+  signe: boolean;
+  cree: string;
+}
 export interface Tableau {
   structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean; controle?: string[] };
   missions?: Mission[];
   locations?: LocationPro[]; // absent tant que la base n'est pas à jour
   clients?: ClientPro[];
   voitures_clients?: VoitureClient[];
+  ventes?: Vente[];
+  facturation?: Record<string, string> | null;
   rendez_vous?: RendezVous[];
   moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[] };
   vehicules: Vehicule[];

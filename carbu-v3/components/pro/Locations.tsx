@@ -1,6 +1,9 @@
 "use client";
 // Location et prêt de véhicule à des clients : contrat signé sur le téléphone, caution, état des lieux, frais au retour.
 // Rien n'est encaissé ici : la caution et le paiement se font comme d'habitude (carte, chèque, virement), l'application garde la trace.
+import { Editeur } from "@/components/pro/Ventes";
+import { Signature } from "@/components/pro/Signature";
+import { versHt } from "@/lib/ventes";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Partager from "@/components/Partager";
@@ -43,79 +46,6 @@ const nombre = (s: string) => {
   const n = Number(s.replace(/\s/g, "").replace(",", "."));
   return s.trim() === "" ? null : Number.isFinite(n) && n >= 0 ? n : NaN;
 };
-
-/** Le client signe avec le doigt. Rendu en JPEG blanc, léger. */
-function Signature({ nom, changer }: { nom: string; changer: (image: string) => void }) {
-  const toile = useRef<HTMLCanvasElement | null>(null);
-  const trace = useRef(false);
-  const [vide, setVide] = useState(true);
-  useEffect(() => {
-    const c = toile.current!;
-    const g = c.getContext("2d");
-    if (!g) return;
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, c.width, c.height);
-  }, []);
-  const point = (e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return [((e.clientX - r.left) * e.currentTarget.width) / r.width, ((e.clientY - r.top) * e.currentTarget.height) / r.height];
-  };
-  const effacer = () => {
-    const c = toile.current!;
-    const g = c.getContext("2d");
-    if (g) {
-      g.fillStyle = "#fff";
-      g.fillRect(0, 0, c.width, c.height);
-    }
-    setVide(true);
-    changer("");
-  };
-  return (
-    <fieldset>
-      <legend className="font-semibold">{nom}</legend>
-      <canvas
-        ref={toile}
-        width={600}
-        height={220}
-        aria-label={nom}
-        className="mt-1 h-40 w-full touch-none rounded-lg border-2 border-dashed border-gris/60 bg-white"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          trace.current = true;
-          const g = e.currentTarget.getContext("2d");
-          if (!g) return;
-          const [x, y] = point(e);
-          g.strokeStyle = "#141212";
-          g.lineWidth = 4;
-          g.lineCap = "round";
-          g.lineJoin = "round";
-          g.beginPath();
-          g.moveTo(x, y);
-          g.lineTo(x + 0.1, y + 0.1);
-          g.stroke();
-        }}
-        onPointerMove={(e) => {
-          if (!trace.current) return;
-          const g = e.currentTarget.getContext("2d");
-          if (!g) return;
-          const [x, y] = point(e);
-          g.lineTo(x, y);
-          g.stroke();
-        }}
-        onPointerUp={(e) => {
-          if (!trace.current) return;
-          trace.current = false;
-          setVide(false);
-          changer(e.currentTarget.toDataURL("image/jpeg", 0.6));
-        }}
-      />
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-gris">{vide ? T("Signez avec le doigt dans le cadre.") : T("Signature faite.")}</p>
-        {!vide && <button type="button" onClick={effacer} className="min-h-11 font-semibold underline underline-offset-4">{T("Recommencer")}</button>}
-      </div>
-    </fieldset>
-  );
-}
 
 function NouveauContrat({ t, faire, fermer }: PropsPro & { fermer: () => void }) {
   const clients = t.clients ?? [];
@@ -404,8 +334,8 @@ function Contrat({ l, t, fermer }: { l: LocationPro; t: Tableau; fermer: () => v
   );
 }
 
-function Ligne({ l, t, faire }: { l: LocationPro } & PropsPro) {
-  const [action, setAction] = useState<"" | "depart" | "retour" | "contrat">("");
+function Ligne({ l, t, faire, droit }: { l: LocationPro } & PropsPro) {
+  const [action, setAction] = useState<"" | "depart" | "retour" | "contrat" | "facture">("");
   const v = t.vehicules.find((x) => x.id === l.vehicule);
   const e = etatLocation(l);
   const [nom, bord] = ETATS[e];
@@ -431,6 +361,16 @@ function Ligne({ l, t, faire }: { l: LocationPro } & PropsPro) {
       {action === "depart" && v && <Depart l={l} v={v} t={t} faire={faire} fermer={() => setAction("")} />}
       {action === "retour" && v && <Retour l={l} v={v} faire={faire} fermer={() => setAction("")} />}
       {action === "contrat" && <Contrat l={l} t={t} fermer={() => setAction("")} />}
+      {action === "facture" && v && (
+        <Editeur t={t} faire={faire} droit={droit} type="facture" fermer={() => setAction("")} depart={{
+          client_id: l.client_id, client: { nom: l.client.nom, adresse: l.client.adresse, email: l.client.email, telephone: l.client.telephone }, categorie: "PS", location: l.id,
+          details: { vehicule: v.nom || "", plaque: v.plaque, reference: T("Contrat n° {a}", { a: l.numero }) },
+          lignes: [
+            ...(l.type === "location" && l.prix ? [{ designation: T("Location du {a} au {b}", { a: dateHeure(l.parti ?? l.debut), b: dateHeure(l.rendu ?? l.fin) }), quantite: 1, unite: "forfait", prix_ht: versHt(l.prix, t.structure.tva ?? 20), tva: t.structure.tva ?? 20 }] : []),
+            ...l.frais.map((f) => ({ designation: nomFrais(f), quantite: 1, unite: "forfait", prix_ht: versHt(f.montant, t.structure.tva ?? 20), tva: t.structure.tva ?? 20 })),
+          ],
+        }} />
+      )}
       <Plus>
         {l.client.telephone && (
           <a className="inline-flex min-h-11 items-center font-semibold text-route underline underline-offset-4" href={`tel:${l.client.telephone.replace(/[^\d+]/g, "")}`}>{T("Appeler le client")}</a>
@@ -448,6 +388,7 @@ function Ligne({ l, t, faire }: { l: LocationPro } & PropsPro) {
             ...l.frais.map((f) => `- ${nomFrais(f)} : ${argent(f.montant)}`),
           ]}
         />
+        {e === "rendu" && droit("comptabilite") && <button type="button" onClick={() => setAction("facture")} className="min-h-11 font-semibold underline underline-offset-4">{T("Faire la facture")}</button>}
         {e === "a_venir" && <button type="button" onClick={() => confirm(T("Annuler ce contrat ?")) && faire("location_annuler", { p_id: l.id }, T("Contrat annulé."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Annuler le contrat")}</button>}
         {e !== "a_venir" && (
           <button type="button" onClick={() => faire("location_litige", { p_id: l.id, p_litige: !l.litige }, l.litige ? T("Litige réglé.") : T("Litige noté : les photos sont gardées."))} className="min-h-11 font-semibold underline underline-offset-4">

@@ -1,0 +1,59 @@
+// Devis et factures : les mêmes calculs que la base (carbu.lignes_vente), et des lignes toutes prêtes pour chaque métier.
+import type { LigneVente } from "@/lib/pro";
+
+const cent = (n: number) => Math.round(Number((n * 100).toFixed(6))) / 100;
+
+export function totaux(lignes: LigneVente[], franchise: boolean) {
+  let ht = 0;
+  let tva = 0;
+  const parTaux = new Map<number, { base: number; tva: number }>();
+  for (const l of lignes) {
+    if (!l.designation.trim()) continue;
+    const t = franchise ? 0 : l.tva;
+    const total = cent(l.quantite * l.prix_ht);
+    const taxe = cent((total * t) / 100);
+    ht += total;
+    tva += taxe;
+    const x = parTaux.get(t) ?? { base: 0, tva: 0 };
+    parTaux.set(t, { base: cent(x.base + total), tva: cent(x.tva + taxe) });
+  }
+  return { ht: cent(ht), tva: cent(tva), ttc: cent(ht + tva), parTaux: [...parTaux.entries()].sort((a, b) => a[0] - b[0]) };
+}
+
+/** Un prix TTC devient un prix HT (4 décimales, comme sur un ticket). */
+export const versHt = (ttc: number, tva: number) => Math.round((ttc / (1 + tva / 100)) * 10_000) / 10_000;
+
+export const UNITES = ["u", "h", "jour", "km", "forfait"];
+export const TAUX = [20, 10, 5.5, 2.1, 0];
+
+export interface Modele {
+  lignes: [string, string, number][]; // désignation, unité, TVA
+  details: string[]; // champs en plus sur le document
+  avertissement?: string;
+}
+const GENERAL: Modele = { lignes: [["Prestation", "forfait", 20]], details: ["reference"] };
+export const MODELES: Record<string, Modele> = {
+  "Garage ou mécanicien": { lignes: [["Main-d'œuvre", "h", 20], ["Pièce", "u", 20], ["Forfait vidange", "forfait", 20], ["Contrôle et diagnostic", "forfait", 20]], details: ["vehicule", "plaque", "km"] },
+  "VTC ou taxi": { lignes: [["Course", "forfait", 10], ["Attente", "h", 10], ["Supplément bagages", "u", 10]], details: ["depart", "arrivee", "distance", "heure"], avertissement: "Pour un taxi, la note du taximètre reste obligatoire. Les courses conventionnées par l'Assurance maladie passent par la télétransmission (SEFI), pas par ici." },
+  "Ambulance ou VSL": { lignes: [["Transport", "forfait", 0], ["Kilomètres", "km", 0]], details: ["depart", "arrivee", "distance"], avertissement: "N'écrivez aucune information médicale ni nom de patient : l'application n'est pas un hébergeur de données de santé. La facturation à l'Assurance maladie passe par la télétransmission (SEFI), pas par ici. Vérifiez le taux de TVA avec votre comptable." },
+  "Agence de location": { lignes: [["Location", "jour", 20], ["Kilomètres en plus", "km", 20], ["Carburant", "u", 20], ["Dégâts", "forfait", 20], ["Nettoyage", "forfait", 20]], details: ["vehicule", "plaque", "reference"] },
+  "Transport poids lourd": { lignes: [["Transport", "forfait", 20], ["Kilomètres", "km", 20], ["Attente", "h", 20]], details: ["depart", "arrivee", "commande"] },
+  "Entreprise ou livraison en utilitaire": { lignes: [["Livraison", "forfait", 20], ["Kilomètres", "km", 20], ["Manutention", "h", 20]], details: ["depart", "arrivee", "commande"] },
+  "Livraison en scooter ou 2-roues": { lignes: [["Livraison", "u", 20], ["Supplément distance", "km", 20]], details: ["depart", "arrivee", "commande"] },
+  "Artisan ou BTP": { lignes: [["Main-d'œuvre", "h", 20], ["Fournitures", "u", 20], ["Déplacement", "forfait", 20]], details: ["chantier", "reference"], avertissement: "Si une assurance professionnelle est obligatoire pour votre métier (par exemple la décennale), indiquez-la dans vos informations de facturation." },
+  "Auto-école": { lignes: [["Leçon de conduite", "h", 20], ["Forfait code", "forfait", 20], ["Présentation à l'examen", "forfait", 20]], details: ["reference"] },
+  "Association ou sécurité": { lignes: [["Prestation", "forfait", 20], ["Heures", "h", 20]], details: ["reference"] },
+};
+export const modele = (secteur: string) => MODELES[secteur] ?? GENERAL;
+export const NOMS_DETAILS: Record<string, string> = {
+  vehicule: "Véhicule",
+  plaque: "Plaque",
+  km: "Kilométrage",
+  depart: "Départ",
+  arrivee: "Arrivée",
+  distance: "Distance",
+  heure: "Heure",
+  reference: "Référence",
+  chantier: "Chantier",
+  commande: "Bon de commande",
+};

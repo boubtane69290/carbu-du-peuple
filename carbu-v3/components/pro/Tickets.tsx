@@ -1,5 +1,6 @@
 "use client";
 
+import Ventes from "@/components/pro/Ventes";
 import Partager from "@/components/Partager";
 import { fichierTexte, partagerFichiers } from "@/lib/partage";
 import { useState } from "react";
@@ -249,6 +250,17 @@ function Nouveau(p: PropsPro) {
 }
 
 export default function Tickets(p: PropsPro) {
+  const [onglet, setOnglet] = useState<"tickets" | "ventes">("tickets");
+  if (!p.droit("comptabilite")) return <TicketsEtFrais {...p} />;
+  return (
+    <div className="space-y-4">
+      <SousOnglets nom={T("Tickets")} valeur={onglet} changer={setOnglet} choix={[["tickets", T("Tickets et frais")], ["ventes", T("Devis et factures")]]} />
+      {onglet === "tickets" ? <TicketsEtFrais {...p} /> : <Ventes {...p} />}
+    </div>
+  );
+}
+
+function TicketsEtFrais(p: PropsPro) {
   const { t, droit, faire } = p;
   const compta = droit("comptabilite");
   const mois = [...new Set([...t.tickets, ...t.frais].map((x) => moisDe(x.quand)))].sort().reverse();
