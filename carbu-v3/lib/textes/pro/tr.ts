@@ -1794,5 +1794,7 @@ const textes: Record<string, string> = {
   "Facture en brouillon, sans valeur": "Taslak fatura, geçersiz",
   "Avoir en brouillon, sans valeur": "Taslak iade faturası, geçersiz",
   "Facture d'acompte en brouillon, sans valeur": "Taslak avans faturası, geçersiz",
+  "Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié.": "Bu belge paylaşılsın mı? Numarasını alır ve artık değiştirilemez.",
+  "Numéro donné. Appuyez sur « Partager au client ».": "Numara verildi. «Müşteriyle paylaş»a dokunun.",
 };
 export default textes;

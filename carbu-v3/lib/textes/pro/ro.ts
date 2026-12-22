@@ -1794,5 +1794,7 @@ const textes: Record<string, string> = {
   "Facture en brouillon, sans valeur": "Factură în ciornă, fără valoare",
   "Avoir en brouillon, sans valeur": "Stornare în ciornă, fără valoare",
   "Facture d'acompte en brouillon, sans valeur": "Factură de avans în ciornă, fără valoare",
+  "Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié.": "Partajați acest document? Primește numărul și nu mai poate fi modificat.",
+  "Numéro donné. Appuyez sur « Partager au client ».": "Număr atribuit. Apăsați „Partajează clientului\".",
 };
 export default textes;

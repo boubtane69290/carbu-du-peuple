@@ -1794,5 +1794,7 @@ const textes: Record<string, string> = {
   "Facture en brouillon, sans valeur": "Skica računa, bez vrijednosti",
   "Avoir en brouillon, sans valeur": "Skica odobrenja, bez vrijednosti",
   "Facture d'acompte en brouillon, sans valeur": "Skica računa za predujam, bez vrijednosti",
+  "Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié.": "Podijeliti ovaj dokument? Dobit će broj i više se neće moći mijenjati.",
+  "Numéro donné. Appuyez sur « Partager au client ».": "Broj dodijeljen. Dodirnite „Podijeli s kupcem\".",
 };
 export default textes;

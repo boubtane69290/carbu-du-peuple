@@ -1794,5 +1794,7 @@ const textes: Record<string, string> = {
   "Facture en brouillon, sans valeur": "Reikningsdrög, ógild",
   "Avoir en brouillon, sans valeur": "Kreditreikningsdrög, ógild",
   "Facture d'acompte en brouillon, sans valeur": "Fyrirframreikningsdrög, ógild",
+  "Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié.": "Deila þessu skjali? Það fær númer og verður ekki breytt.",
+  "Numéro donné. Appuyez sur « Partager au client ».": "Númer gefið. Ýttu á „Deila með viðskiptavini\".",
 };
 export default textes;

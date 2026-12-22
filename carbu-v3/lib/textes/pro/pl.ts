@@ -1794,5 +1794,7 @@ const textes: Record<string, string> = {
   "Facture en brouillon, sans valeur": "Szkic faktury, bez mocy",
   "Avoir en brouillon, sans valeur": "Szkic korekty, bez mocy",
   "Facture d'acompte en brouillon, sans valeur": "Szkic faktury zaliczkowej, bez mocy",
+  "Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié.": "Udostępnić ten dokument? Otrzyma numer i nie będzie można go zmienić.",
+  "Numéro donné. Appuyez sur « Partager au client ».": "Numer nadany. Dotknij „Udostępnij klientowi\".",
 };
 export default textes;

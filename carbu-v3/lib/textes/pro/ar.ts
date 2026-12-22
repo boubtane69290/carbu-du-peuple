@@ -1794,5 +1794,7 @@ const textes: Record<string, string> = {
   "Facture en brouillon, sans valeur": "مسودة فاتورة، بلا قيمة",
   "Avoir en brouillon, sans valeur": "مسودة إشعار دائن، بلا قيمة",
   "Facture d'acompte en brouillon, sans valeur": "مسودة فاتورة دفعة مقدمة، بلا قيمة",
+  "Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié.": "مشاركة هذا المستند؟ سيحصل على رقمه ولن يمكن تعديله.",
+  "Numéro donné. Appuyez sur « Partager au client ».": "تم إعطاء الرقم. اضغط على «مشاركة مع العميل».",
 };
 export default textes;

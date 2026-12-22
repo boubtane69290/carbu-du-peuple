@@ -1794,5 +1794,7 @@ const textes: Record<string, string> = {
   "Facture en brouillon, sans valeur": "Bozza di fattura, senza valore",
   "Avoir en brouillon, sans valeur": "Bozza di nota di credito, senza valore",
   "Facture d'acompte en brouillon, sans valeur": "Bozza di fattura d'acconto, senza valore",
+  "Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié.": "Condividere questo documento? Riceve il suo numero e non potrà più essere modificato.",
+  "Numéro donné. Appuyez sur « Partager au client ».": "Numero assegnato. Tocca «Condividi con il cliente».",
 };
 export default textes;

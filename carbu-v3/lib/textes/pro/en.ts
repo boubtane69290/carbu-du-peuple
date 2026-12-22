@@ -1794,5 +1794,7 @@ const textes: Record<string, string> = {
   "Facture en brouillon, sans valeur": "Draft invoice, not valid",
   "Avoir en brouillon, sans valeur": "Draft credit note, not valid",
   "Facture d'acompte en brouillon, sans valeur": "Draft deposit invoice, not valid",
+  "Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié.": "Share this document? It gets its number and can no longer be changed.",
+  "Numéro donné. Appuyez sur « Partager au client ».": "Number given. Tap \"Share with the customer\".",
 };
 export default textes;

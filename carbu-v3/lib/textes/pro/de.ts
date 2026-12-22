@@ -1794,5 +1794,7 @@ const textes: Record<string, string> = {
   "Facture en brouillon, sans valeur": "Rechnungsentwurf, ungültig",
   "Avoir en brouillon, sans valeur": "Gutschriftentwurf, ungültig",
   "Facture d'acompte en brouillon, sans valeur": "Anzahlungsrechnung als Entwurf, ungültig",
+  "Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié.": "Dieses Dokument teilen? Es erhält seine Nummer und kann nicht mehr geändert werden.",
+  "Numéro donné. Appuyez sur « Partager au client ».": "Nummer vergeben. Tippen Sie auf „Mit dem Kunden teilen\".",
 };
 export default textes;

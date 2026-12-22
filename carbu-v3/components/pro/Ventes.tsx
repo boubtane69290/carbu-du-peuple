@@ -534,8 +534,10 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
           <Bouton style="clair" onClick={() => setAction("voir")}>{brouillon ? T("Aperçu") : T("Voir, PDF, image, partager")}</Bouton>
           {brouillon && <Bouton style="clair" onClick={() => setAction("modifier")}>{T("Modifier")}</Bouton>}
           {brouillon && (
-            <Bouton onClick={() => confirm(v.type === "devis" ? T("Envoyer ce devis ? Il reçoit un numéro.") : T("Émettre ce document ? Il reçoit un numéro et ne pourra plus être modifié."))
-              && faire("emettre", { p_id: v.id }, v.type === "devis" ? T("Devis prêt à envoyer.") : T("Document émis."))}>{v.type === "devis" ? T("Envoyer le devis") : T("Émettre")}</Bouton>
+            <Bouton onClick={async () => {
+              if (!confirm(T("Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié."))) return;
+              if (await faire("emettre", { p_id: v.id }, T("Numéro donné. Appuyez sur « Partager au client ».") )) setAction("voir");
+            }}>{T("Partager")}</Bouton>
           )}
           {v.type === "devis" && v.statut === "emis" && <Bouton onClick={() => setAction("accepter")}>{T("Le client accepte")}</Bouton>}
           {v.type === "devis" && v.statut === "emis" && <Bouton style="clair" onClick={() => confirm(T("Noter que le client refuse ce devis ?")) && faire("devis_reponse", { p_id: v.id, p_accepte: false }, T("Devis noté comme refusé."))}>{T("Le client refuse")}</Bouton>}

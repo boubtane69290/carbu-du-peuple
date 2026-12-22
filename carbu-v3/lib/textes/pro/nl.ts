@@ -1794,5 +1794,7 @@ const textes: Record<string, string> = {
   "Facture en brouillon, sans valeur": "Conceptfactuur, zonder waarde",
   "Avoir en brouillon, sans valeur": "Conceptcreditnota, zonder waarde",
   "Facture d'acompte en brouillon, sans valeur": "Conceptvoorschotfactuur, zonder waarde",
+  "Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié.": "Dit document delen? Het krijgt zijn nummer en kan niet meer gewijzigd worden.",
+  "Numéro donné. Appuyez sur « Partager au client ».": "Nummer gegeven. Tik op „Delen met de klant\".",
 };
 export default textes;
