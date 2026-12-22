@@ -310,9 +310,9 @@ function ATraiter({ liste, aller }: { liste: Alerte[]; aller: (o: Alerte["onglet
             <p>
               <strong className="font-semibold">{S(a.titre)}</strong>{a.qui && `, ${a.qui}`}
             </p>
-            <p className={a.niveau < 2 ? "font-semibold text-perte" : "text-gris"}>{ETATS[a.niveau] && T(ETATS[a.niveau])}</p>
+            <p className={a.niveau < 2 ? "font-semibold text-perte" : "text-gris"}>{a.detail ?? (ETATS[a.niveau] && T(ETATS[a.niveau]))}</p>
             {a.onglet !== "journee" && (
-              <button type="button" onClick={() => aller(a.onglet)} className="h-11 font-semibold underline underline-offset-4">{T("Voir dans {a}", { a: a.onglet === "suivi" ? T("Suivi") : T("Gestion") })}</button>
+              <button type="button" onClick={() => aller(a.onglet)} className="h-11 font-semibold underline underline-offset-4">{T("Voir dans {a}", { a: a.onglet === "suivi" ? T("Suivi") : a.onglet === "flotte" ? T("Flotte") : T("Gestion") })}</button>
             )}
           </li>
         ))}
@@ -325,7 +325,7 @@ function ATraiter({ liste, aller }: { liste: Alerte[]; aller: (o: Alerte["onglet
 export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"]) => void }) {
   const { t, faire } = p;
   const miens = t.vehicules.filter((v) => v.trajet?.membre === t.moi.id);
-  const libres = t.vehicules.filter((v) => !v.trajet);
+  const libres = t.vehicules.filter((v) => !v.trajet && !v.loue);
   const [trouves, recherche] = useChercherVehicule(t, libres);
 
   return (

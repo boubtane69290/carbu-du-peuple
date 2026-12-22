@@ -58,6 +58,12 @@ const MODELES = [
   "Ce PDF est un scan de {a} pages. Le maximum est de {b}. Demandez plutôt le fichier d'origine à votre fournisseur.",
   "Choisissez {a} fichiers au maximum.",
   "{a} au lieu de {b}",
+  "Ce véhicule est déjà prévu sur le contrat n° {a} (du {b} au {c}).",
+  "Ce contrat commence le {a}.",
+  "Ce véhicule est pris par {a}. Il doit d'abord être déposé.",
+  "Le kilométrage ne peut pas être inférieur au départ ({a} km).",
+  "Ce kilométrage semble trop élevé. Départ : {a} km.",
+  "La somme gardée doit être entre 0 et la caution ({a}).",
 ];
 
 let courante: Langue = "fr";

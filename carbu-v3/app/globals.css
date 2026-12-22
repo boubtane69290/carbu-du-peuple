@@ -106,3 +106,9 @@ html.grand main button, html.grand main label { hyphens: auto; overflow-wrap: br
   .feuille th, .feuille td { border-bottom: 0.5pt solid #999; padding: 3pt 4pt; text-align: start; vertical-align: top; }
   .feuille tr { break-inside: avoid; }
 }
+
+/* Contrat de location : la feuille ouverte est la seule imprimée. */
+@media print {
+  body:has(> .feuille-contrat) > :not(.feuille-contrat) { display: none !important; }
+  .feuille-contrat { position: static !important; overflow: visible !important; display: block !important; }
+}

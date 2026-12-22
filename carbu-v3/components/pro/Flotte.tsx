@@ -1,6 +1,7 @@
 "use client";
 
 import { PlanMissions } from "@/components/pro/Missions";
+import Locations from "@/components/pro/Locations";
 import InfosVehicule from "@/components/pro/InfosVehicule";
 import Partager from "@/components/Partager";
 import { useState } from "react";
@@ -33,6 +34,7 @@ function Ligne({ v, t, faire }: { v: Vehicule } & PropsPro) {
           <span className={`shrink-0 rounded-full px-3 py-0.5 text-sm font-semibold ${pastille.couleur}`}>{T(pastille.nom)}</span>
         </div>
         {tr && <p className="font-semibold">{etat}</p>}
+        {v.loue && <p className="font-semibold">{T("Chez {a} jusqu'au {b}", { a: v.loue.client ?? T("un client"), b: dateHeure(v.loue.fin) || "" })}</p>}
         <p className="text-gris">
           {tr
             ? [T("Depuis {a}", { a: dateHeure(tr.debut!) }), t.projets.find((x) => x.id === tr.projet)?.nom].filter(Boolean).join(", ")
@@ -83,6 +85,11 @@ interface Conduite {
   fin: string | null;
   km_debut: number;
   km_fin: number | null;
+  locataire?: boolean; // véhicule loué : c'est le client qu'il faut désigner
+  adresse?: string;
+  telephone?: string;
+  permis?: string;
+  contrat?: number;
 }
 interface Evenement {
   id: number;
@@ -119,7 +126,9 @@ function QuiConduisait({ t }: PropsPro) {
           {resultat === null && <p className="font-semibold">{T("Personne n'avait pris ce véhicule à ce moment-là.")}</p>}
           {resultat && (
             <p>
+              {resultat.locataire && <span className="block font-semibold">{T("Loué à un client, contrat n° {a}", { a: resultat.contrat ?? "" })}</span>}
               <strong className="block text-2xl font-extrabold">{resultat.nom}</strong>
+              {resultat.adresse && <span className="block">{resultat.adresse}</span>}
               {resultat.fin ? T("Du {a} au {b}", { a: dateHeure(resultat.debut), b: dateHeure(resultat.fin) }) : T("Depuis {a}", { a: dateHeure(resultat.debut) })}, {enKmPro(resultat.km_debut)}
               {resultat.km_fin !== null && ` – ${enKmPro(resultat.km_fin)}`}
             </p>
@@ -131,7 +140,9 @@ function QuiConduisait({ t }: PropsPro) {
                 style="clair"
                 onClick={() =>
                   navigator.clipboard
-                    ?.writeText(`Désignation du conducteur\nConducteur : ${resultat.nom}\nVéhicule : ${t.vehicules.find((v) => v.id === vehicule)?.plaque}\nInfraction : ${new Date(quand).toLocaleString(locale())}\nEntreprise : ${t.structure.nom}\nÀ compléter avec la personne : adresse, date de naissance, numéro de permis.`)
+                    ?.writeText(resultat.locataire
+                      ? `Désignation du locataire\nLocataire : ${resultat.nom}\nAdresse : ${resultat.adresse || "à compléter"}\nPermis : ${resultat.permis || "à compléter"}\nContrat de location n° ${resultat.contrat}\nVéhicule : ${t.vehicules.find((v) => v.id === vehicule)?.plaque}\nInfraction : ${new Date(quand).toLocaleString(locale())}\nLoueur : ${t.structure.nom}`
+                      : `Désignation du conducteur\nConducteur : ${resultat.nom}\nVéhicule : ${t.vehicules.find((v) => v.id === vehicule)?.plaque}\nInfraction : ${new Date(quand).toLocaleString(locale())}\nEntreprise : ${t.structure.nom}\nÀ compléter avec la personne : adresse, date de naissance, numéro de permis.`)
                     .then(() => setCopie(true), () => {})
                 }
               >
@@ -185,7 +196,16 @@ function Historique({ t }: PropsPro) {
 
 export default function Flotte(p: PropsPro) {
   const ordre = (v: Vehicule) => (v.trajet?.demande ? 0 : v.trajet ? 1 : 2);
-  const [vue, setVue] = useState<"vehicules" | "planning" | "etats" | "historique" | "missions" | "usage">("vehicules");
+  const [vue, setVue] = useState<"vehicules" | "planning" | "etats" | "historique" | "missions" | "locations" | "usage">(() => {
+    // « Voir dans Flotte » depuis une alerte de location ouvre directement les locations.
+    try {
+      if (sessionStorage.getItem("fx-flotte-vue") === "locations") {
+        sessionStorage.removeItem("fx-flotte-vue");
+        return "locations";
+      }
+    } catch {}
+    return "vehicules";
+  });
   const [filtre, setFiltre] = useState("");
   const { t } = p;
   const distincts = (f: (v: Vehicule) => string) => [...new Set(t.vehicules.map(f))].sort();
@@ -200,8 +220,9 @@ export default function Flotte(p: PropsPro) {
   const liste = trouves.filter(garde).sort((a, b) => ordre(a) - ordre(b));
   return (
     <div className="space-y-2.5">
-      <SousOnglets nom={T("Flotte")} valeur={vue} changer={setVue} choix={[["vehicules", T("Véhicules")], ["planning", T("Planning")], ["etats", T("État des lieux")], ["historique", T("Historique")], ["missions", T("Missions")], ["usage", T("Coûts et usage")]]} />
+      <SousOnglets nom={T("Flotte")} valeur={vue} changer={setVue} choix={[["vehicules", T("Véhicules")], ["planning", T("Planning")], ["etats", T("État des lieux")], ["historique", T("Historique")], ["missions", T("Missions")], ...(t.structure.secteur !== "Famille" || (t.locations ?? []).length > 0 ? [["locations", T("Locations")] as ["locations", string]] : []), ["usage", T("Coûts et usage")]]} />
       {vue === "missions" && <PlanMissions {...p} />}
+      {vue === "locations" && <Locations {...p} />}
       {vue === "vehicules" && (
       <Bloc titre={T("Où en sont les véhicules")}>
         {recherche}

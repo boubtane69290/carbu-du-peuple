@@ -2,6 +2,7 @@
 import { locale, t as T } from "@/lib/langue";
 import type { Entretien, Tableau, Vehicule } from "@/lib/pro";
 import { projection } from "@/lib/parc";
+import { etatLocation } from "@/lib/location";
 import { VALIDITES } from "@/lib/pro";
 
 /** 0 : dépassée ; 1 : dans 7 jours ; 2 : dans 30 jours (ou 1 000 km) ; 3 : plus tard. */
@@ -36,7 +37,8 @@ export interface Alerte {
   niveau: Niveau;
   titre: string;
   qui: string;
-  onglet: "suivi" | "gestion" | "journee";
+  onglet: "suivi" | "gestion" | "journee" | "flotte";
+  detail?: string; // à la place de « Dans les 7 jours »
 }
 
 /** Ce qu'il faut traiter sous 30 jours, le plus urgent d'abord. Chacun ne reçoit que ce qu'il a le droit de voir. */
@@ -62,6 +64,18 @@ export function alertes(t: Tableau, gestion: boolean): Alerte[] {
       const p = projection(v.contrat, v.km);
       const fin = { niveau: niveauDate(v.contrat.fin), titre: T("Fin de location"), qui: v.nom || v.plaque, onglet: "gestion" as const };
       return p.depasse ? [fin, { niveau: p.faits > v.contrat.km ? 1 : 2, titre: T("Location : {n} km de trop prévus", { n: p.depasse.toLocaleString(locale()) }), qui: v.nom || v.plaque, onglet: "gestion" }] : [fin];
+    }),
+    // Locations : retards, et ce qui part ou revient aujourd'hui.
+    ...(t.locations ?? []).flatMap((l): Alerte[] => {
+      const v = parId.get(l.vehicule);
+      const qui = [l.client.nom, v?.nom || v?.plaque].filter(Boolean).join(", ");
+      const e = etatLocation(l);
+      const heure = (iso: string) => new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+      const auj = (iso: string) => new Date(iso).toLocaleDateString("sv-SE") === aujourdhui();
+      if (e === "retard") return [{ niveau: 0, titre: T("Location en retard, contrat n° {a}", { a: l.numero }), qui, onglet: "flotte", detail: T("Retour prévu le {a}", { a: new Date(l.fin).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) }];
+      if (e === "en_cours" && auj(l.fin)) return [{ niveau: 1, titre: T("Retour de location aujourd'hui"), qui, onglet: "flotte", detail: T("À {a}", { a: heure(l.fin) }) }];
+      if (e === "a_venir" && Date.parse(l.debut) < Date.now() + 86_400_000 && (auj(l.debut) || Date.parse(l.debut) < Date.now())) return [{ niveau: 1, titre: T("Départ de location aujourd'hui"), qui, onglet: "flotte", detail: T("À {a}", { a: heure(l.debut) }) }];
+      return [];
     }),
     ...t.consos.filter((c) => c.alerte).map((c) => ({ niveau: 2 as Niveau, titre: T("Consommation anormale"), qui: parId.get(c.vehicule)?.nom || parId.get(c.vehicule)?.plaque || "", onglet: "suivi" as const })),
   ];

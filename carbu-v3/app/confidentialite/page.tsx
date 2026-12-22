@@ -113,7 +113,10 @@ export default function Page() {
         données pour elle. Sont enregistrés : email et nom des membres, téléphone du responsable, véhicules, dépôts, prises et
         retours avec leur heure et leur kilométrage, messages et photos ou PDF joints, problèmes signalés, entretiens, voitures de l'atelier d'un garage (avec le nom et le téléphone du client, s'ils sont remplis), tickets de carburant, autres frais et leurs
         photos, chantiers ou clients, réservations, papiers des véhicules, dates de fin de validité des permis et habilitations
-        (jamais leur copie ni leur numéro), et matériel confié (4 derniers chiffres au plus). L'entreprise peut
+        (jamais leur copie ni leur numéro), et matériel confié (4 derniers chiffres au plus). Un loueur ou un garage qui prête des
+        véhicules peut noter ses clients (nom, téléphone, email, adresse et, s'il le veut, le numéro et la date de leur permis, jamais de
+        copie ni de photo du permis) et garder leurs contrats signés, avec les kilométrages, les frais, le montant de la caution (jamais de
+        numéro de carte) et les photos du véhicule. L'entreprise peut
         aussi noter les jours d'absence (les dates seulement, jamais la raison), les sinistres, les avances de frais, ses garages et
         fournisseurs, et des consignes par véhicule. Quand un ticket est corrigé, l'ancienne valeur, l'auteur et la date restent
         visibles. Si l'entreprise le demande, des photos
@@ -133,7 +136,7 @@ export default function Page() {
         Les trajets, l'historique et les messages sont effacés au bout de 12 mois environ. Un trajet en
         litige est gardé jusqu'à la fermeture du litige. Les photos d'état des lieux ne sont plus visibles après 30 jours et sont
         effacées à la prise de véhicule suivante, sauf en cas de litige. Les photos des tickets et des frais sont effacées au bout de
-        13 mois environ. Une absence est effacée 60 jours après sa fin. Les dates de validité sont effacées quand la personne quitte l'équipe. Les tickets et les frais sont gardés pour la
+        13 mois environ. Une absence est effacée 60 jours après sa fin. Les photos d'une location sont effacées environ 4 mois après le retour (sauf litige), les contrats au bout de 5 ans, et une fiche client 3 ans après le dernier contact. Les dates de validité sont effacées quand la personne quitte l'équipe. Les tickets et les frais sont gardés pour la
         comptabilité, jusqu'à la suppression de l'espace. Chacun peut supprimer son compte, et le responsable peut supprimer
         tout l'espace, dans le dernier onglet. Les données de l'Espace Pro ne sont ni vendues, ni publiées, et nous ne les envoyons à
         aucune administration de nous-mêmes. Seule la loi, par exemple la demande d'un juge, peut nous y obliger. Les comptes et la base sont hébergés par Supabase. Un salarié peut exercer ses

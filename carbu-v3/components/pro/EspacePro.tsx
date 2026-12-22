@@ -205,7 +205,7 @@ export default function EspacePro() {
   const alertes = t
     ? {
         journee: t.messages.filter((m) => m.pour_moi && !m.lu).length,
-        flotte: t.vehicules.filter((v) => v.trajet?.demande).length,
+        flotte: t.vehicules.filter((v) => v.trajet?.demande).length + urgentes.filter((a) => a.onglet === "flotte").length,
         suivi: t.messages.filter((m) => m.type === "probleme" && !m.regle).length + urgentes.filter((a) => a.onglet === "suivi").length,
         tickets: 0,
         gestion: urgentes.filter((a) => a.onglet === "gestion").length,
@@ -317,6 +317,7 @@ export default function EspacePro() {
                 droit={droit}
                 faire={faire}
                 aller={(o) => {
+                  if (o === "flotte") try { sessionStorage.setItem("fx-flotte-vue", "locations"); } catch {}
                   setOnglet(o);
                   window.scrollTo(0, 0);
                 }}

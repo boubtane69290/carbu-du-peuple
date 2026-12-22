@@ -39,6 +39,7 @@ export function budget(t: Pick<Tableau, "tickets" | "frais">, annuel: number, ma
 export function etatVehicule(v: Vehicule, t: Tableau): { nom: string; couleur: string } {
   if (v.statut === "panne") return { nom: "En panne", couleur: "bg-perte text-white" };
   if (v.statut === "hors_service") return { nom: "Hors service", couleur: "bg-perte text-white" };
+  if (v.loue) return { nom: Date.parse(v.loue.fin) < Date.now() ? "Location en retard" : "Chez un client", couleur: Date.parse(v.loue.fin) < Date.now() ? "bg-perte text-white" : "bg-route text-white" };
   if (v.trajet) return { nom: v.trajet.pause ? "En pause" : "En tournée", couleur: "bg-route text-white" };
   if (v.statut === "revision") return { nom: "En révision", couleur: "bg-signal" };
   const maintenant = Date.now();

@@ -29,12 +29,14 @@ export default function Page() {
       <h2>3. Ce qui est traité</h2>
       <ul className="list-disc space-y-1 ps-5">
         <li><strong>Finalité</strong> : gérer les véhicules, les trajets, les tickets et frais, l'entretien, les messages et la comptabilité des véhicules.</li>
-        <li><strong>Personnes concernées</strong> : le responsable, les salariés et les membres de l'équipe, et les clients d'un garage si le client les note.</li>
+        <li><strong>Personnes concernées</strong> : le responsable, les salariés et les membres de l'équipe, et les clients d'un garage ou d'un loueur si le client les note.</li>
         <li>
           <strong>Données</strong> : nom et email des membres, téléphone du responsable, heures et kilométrages des prises et retours, nom du dépôt de
           retour (jamais les coordonnées GPS), tickets, frais et factures avec leurs photos, indemnités kilométriques, recharges, messages et
           fichiers joints, dates de fin de validité des permis et habilitations (jamais leur copie ni leur numéro), absences (les dates
-          seulement), sinistres, avances, informations des véhicules.
+          seulement), sinistres, avances, informations des véhicules. Pour la location et le prêt de véhicules : fiche du client final (nom,
+          téléphone, email, adresse et, s'ils sont remplis, numéro et date de son permis de conduire, jamais de copie ni de photo du permis),
+          contrat avec sa signature, kilométrages, niveaux, frais, caution (le montant seulement, jamais de numéro de carte) et photos du véhicule.
         </li>
         <li><strong>Aucune donnée sensible</strong> n'est demandée. Le client s'engage à ne pas en écrire dans les champs libres.</li>
       </ul>
@@ -65,7 +67,8 @@ export default function Page() {
       <h2>6. Durées de conservation</h2>
       <p>
         Trajets, historique et messages : environ 12 mois. Photos des tickets et des frais : environ 13 mois. Photos d'état des lieux :
-        30 jours, sauf litige. Absences : 60 jours après leur fin. Tickets, frais, indemnités et recharges : jusqu'à la suppression de
+        30 jours, sauf litige. Photos de location : environ 4 mois après le retour, sauf litige. Contrats de location : 5 ans. Fiches
+        clients : 3 ans après le dernier contact, ou dès que le client les supprime. Absences : 60 jours après leur fin. Tickets, frais, indemnités et recharges : jusqu'à la suppression de
         l'espace, pour la comptabilité.
       </p>
       <h2>7. Les engagements du client</h2>

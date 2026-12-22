@@ -241,6 +241,7 @@ export interface Vehicule {
   pneus?: "ete" | "hiver" | "quatre_saisons" | null;
   cles?: string; // où sont les clés
   cles_le?: string | null;
+  loue?: { id: string; numero: number; fin: string; type: "location" | "pret"; client: string | null } | null; // chez un client
 }
 export interface Contrat {
   debut: string;
@@ -439,9 +440,59 @@ export interface Mission {
   fait: string | null;
   note: string;
 }
+export interface ClientPro {
+  id: string;
+  nom: string;
+  telephone: string;
+  email: string;
+  adresse: string;
+  note: string;
+  permis?: string;
+  permis_le?: string | null;
+}
+export interface FraisLocation {
+  type: "km" | "carburant" | "retard" | "degats" | "nettoyage" | "autre";
+  quantite?: number;
+  libelle?: string;
+  montant: number;
+}
+export interface LocationPro {
+  id: string;
+  numero: number;
+  type: "location" | "pret";
+  vehicule: string;
+  client_id: string | null;
+  client: { nom: string; telephone: string; email: string; adresse: string; permis?: string; permis_le?: string | null };
+  debut: string;
+  fin: string;
+  prix: number | null;
+  caution: number | null;
+  km_inclus: number | null;
+  prix_km: number | null;
+  prix_retard: number | null;
+  prix_litre: number | null;
+  conditions: string;
+  parti: string | null;
+  km_depart: number | null;
+  niveau_depart: number | null;
+  permis: boolean;
+  note_depart: string;
+  rendu: string | null;
+  km_retour: number | null;
+  niveau_retour: number | null;
+  note_retour: string;
+  frais: FraisLocation[];
+  total_frais: number;
+  caution_statut: "aucune" | "prise" | "rendue" | "retenue";
+  caution_retenue: number | null;
+  litige: boolean;
+  signe_retour: boolean;
+}
 export interface Tableau {
   structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean; controle?: string[] };
   missions?: Mission[];
+  locations?: LocationPro[]; // absent tant que la base n'est pas à jour
+  clients?: ClientPro[];
   moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[] };
   vehicules: Vehicule[];
   depots: Depot[];

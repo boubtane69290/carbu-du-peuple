@@ -240,6 +240,67 @@ create table if not exists carbu.missions (
 create index if not exists missions_jour on carbu.missions (structure_id, jour);
 alter table carbu.missions enable row level security;
 
+-- Clients d'un loueur ou d'un garage. L'entreprise en est responsable ; nous ne faisons que les garder pour elle.
+-- Le numéro de permis est gardé pour les clients d'une location seulement, sans aucune copie ni photo du permis.
+create table if not exists carbu.clients (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  nom text not null check (length(trim(nom)) between 2 and 120),
+  telephone text not null default '',
+  email text not null default '',
+  adresse text not null default '',
+  permis text not null default '',
+  permis_le date,
+  note text not null default '',
+  cree_le timestamptz not null default now(),
+  vu_le timestamptz not null default now()
+);
+create index if not exists clients_structure on carbu.clients (structure_id, nom);
+alter table carbu.clients enable row level security;
+
+-- Contrat de location ou prêt d'un véhicule de courtoisie. Le client est recopié : le contrat signé ne change plus.
+create table if not exists carbu.locations (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  numero int not null,
+  type text not null default 'location' check (type in ('location', 'pret')),
+  vehicule_id uuid not null references carbu.vehicules on delete cascade,
+  client_id uuid references carbu.clients on delete set null,
+  client jsonb not null,
+  debut timestamptz not null,
+  fin timestamptz not null check (fin > debut),
+  prix numeric(10, 2) check (prix >= 0),
+  caution numeric(10, 2) check (caution >= 0),
+  km_inclus int check (km_inclus >= 0),
+  prix_km numeric(8, 2) check (prix_km >= 0),
+  prix_retard numeric(8, 2) check (prix_retard >= 0),
+  prix_litre numeric(8, 2) check (prix_litre >= 0),
+  conditions text not null default '',
+  parti_le timestamptz,
+  km_depart int,
+  niveau_depart int check (niveau_depart between 0 and 8),
+  permis_verifie boolean not null default false,
+  signature_depart bytea,
+  note_depart text not null default '',
+  rendu_le timestamptz,
+  km_retour int,
+  niveau_retour int check (niveau_retour between 0 and 8),
+  signature_retour bytea,
+  note_retour text not null default '',
+  frais jsonb not null default '[]',
+  total_frais numeric(10, 2) not null default 0,
+  caution_statut text not null default 'aucune' check (caution_statut in ('aucune', 'prise', 'rendue', 'retenue')),
+  caution_retenue numeric(10, 2) check (caution_retenue >= 0),
+  litige boolean not null default false,
+  annule_le timestamptz,
+  cree_par uuid references carbu.membres on delete set null,
+  cree_le timestamptz not null default now(),
+  unique (structure_id, numero)
+);
+create index if not exists locations_vehicule on carbu.locations (vehicule_id, debut);
+create index if not exists locations_client on carbu.locations (client_id);
+alter table carbu.locations enable row level security;
+
 -- Trajets faits avec sa propre voiture, remboursés au barème kilométrique.
 create table if not exists carbu.ik (
   id uuid primary key default gen_random_uuid(),
@@ -483,10 +544,14 @@ alter table carbu.atelier enable row level security;
 alter table carbu.fichiers add column if not exists message_id uuid references carbu.messages on delete cascade;
 create index if not exists fichiers_message on carbu.fichiers (message_id) where message_id is not null;
 alter table carbu.fichiers drop constraint if exists fichiers_usage_check;
-alter table carbu.fichiers add constraint fichiers_usage_check check (usage in ('document', 'prise', 'retour', 'frais', 'message'));
+alter table carbu.fichiers add column if not exists location_id uuid references carbu.locations on delete cascade;
+create index if not exists fichiers_location on carbu.fichiers (location_id) where location_id is not null;
+alter table carbu.fichiers add constraint fichiers_usage_check check (usage in ('document', 'prise', 'retour', 'frais', 'message', 'loc_depart', 'loc_retour'));
 alter table carbu.fichiers drop constraint if exists fichiers_check;
 alter table carbu.fichiers add constraint fichiers_check check (
-  case usage when 'document' then vehicule_id is not null when 'frais' then frais_id is not null when 'message' then message_id is not null else attribution_id is not null end);
+  case usage when 'document' then vehicule_id is not null when 'frais' then frais_id is not null when 'message' then message_id is not null
+    when 'loc_depart' then location_id is not null when 'loc_retour' then location_id is not null else attribution_id is not null end);
+create unique index if not exists fichiers_etat_location on carbu.fichiers (location_id, usage, type) where location_id is not null;
 
 -- Téléphones qui ont accepté les notifications. L'adresse est donnée par le navigateur, chez Google, Apple, Mozilla ou Microsoft.
 alter table carbu.messages add column if not exists pousse_le timestamptz;
@@ -780,6 +845,9 @@ begin
   select * into v from carbu.vehicules where id = p_vehicule and actif for update;
   if not found then raise exception 'Véhicule introuvable.'; end if;
   perform carbu.verifier_km(v, p_km);
+  if exists (select 1 from carbu.locations where vehicule_id = v.id and parti_le is not null and rendu_le is null and annule_le is null) then
+    raise exception 'Ce véhicule est chez un client. Faites d''abord le retour de la location.';
+  end if;
   insert into carbu.attributions (structure_id, vehicule_id, membre_id, km_debut)
     values (v.structure_id, v.id, p_membre, p_km) returning * into a;
   update carbu.vehicules set km = p_km where id = v.id;
@@ -958,6 +1026,13 @@ declare v_structure uuid;
 begin
   select structure_id into v_structure from carbu.vehicules where id = p_vehicule;
   perform carbu.exiger(v_structure, 'trajets');
+  -- Un véhicule loué : c'est le locataire qu'il faut désigner.
+  if exists (select 1 from carbu.locations where vehicule_id = p_vehicule and annule_le is null and parti_le <= p_quand and coalesce(rendu_le, 'infinity') > p_quand) then
+    return (select jsonb_build_object('nom', l.client->>'nom', 'debut', l.parti_le, 'fin', l.rendu_le, 'km_debut', l.km_depart, 'km_fin', l.km_retour,
+        'locataire', true, 'adresse', l.client->>'adresse', 'telephone', l.client->>'telephone', 'permis', l.client->>'permis', 'contrat', l.numero)
+      from carbu.locations l where l.vehicule_id = p_vehicule and l.annule_le is null and l.parti_le <= p_quand and coalesce(l.rendu_le, 'infinity') > p_quand
+      order by l.parti_le desc limit 1);
+  end if;
   return (select jsonb_build_object('nom', m.nom, 'debut', a.debut, 'fin', a.fin, 'km_debut', a.km_debut, 'km_fin', a.km_fin)
     from carbu.attributions a join carbu.membres m on m.id = a.membre_id
     where a.vehicule_id = p_vehicule and a.debut <= p_quand and (a.fin is null or a.fin > p_quand)
@@ -1420,6 +1495,9 @@ begin
         'id', v.id, 'plaque', v.plaque, 'nom', v.nom, 'type', v.type, 'carburant', v.carburant, 'carburant2', v.carburant2, 'reservoir', v.reservoir,
         'hauteur', v.hauteur_m, 'tva', v.tva_pct, 'km', v.km, 'etat', v.etat_photos, 'statut', v.statut, 'conso', v.conso, 'depot', v.depot_id,
         'critair', v.critair, 'pneus', v.pneus, 'cles', v.cles, 'cles_le', v.cles_le,
+        -- Un véhicule chez un client : tout le monde le voit, seul le planning voit qui.
+        'loue', (select jsonb_build_object('id', l.id, 'numero', l.numero, 'fin', l.fin, 'type', l.type, 'client', case when trajets then l.client->>'nom' end)
+          from carbu.locations l where l.vehicule_id = v.id and l.parti_le is not null and l.rendu_le is null and l.annule_le is null limit 1),
         -- Toute l'équipe voit pourquoi le véhicule ne roule plus.
         'hs', case when v.statut = 'hors_service' then (select jsonb_build_object('texte', g.texte, 'de', d.nom, 'quand', g.cree_le)
           from carbu.messages g join carbu.membres d on d.id = g.de_membre where g.vehicule_id = v.id and g.hs and g.regle_le is null order by g.cree_le desc limit 1) end, 'equipements', v.equipements,
@@ -1492,6 +1570,18 @@ begin
       where g.structure_id = p_structure and (g.a_membre = moi.id or g.de_membre = moi.id
         or (g.type = 'probleme' and (entretien or trajets)) or (g.type = 'consigne' and trajets and r.role is distinct from 'patron'))
       order by g.cree_le desc limit 60) x),
+    'locations', case when trajets or compta then (select coalesce(jsonb_agg(x.j order by x.debut desc), '[]') from (
+      select l.debut, jsonb_build_object('id', l.id, 'numero', l.numero, 'type', l.type, 'vehicule', l.vehicule_id, 'client_id', l.client_id, 'client', l.client,
+        'debut', l.debut, 'fin', l.fin, 'prix', l.prix, 'caution', l.caution, 'km_inclus', l.km_inclus, 'prix_km', l.prix_km, 'prix_retard', l.prix_retard,
+        'prix_litre', l.prix_litre, 'conditions', l.conditions, 'parti', l.parti_le, 'km_depart', l.km_depart, 'niveau_depart', l.niveau_depart,
+        'permis', l.permis_verifie, 'note_depart', l.note_depart, 'rendu', l.rendu_le, 'km_retour', l.km_retour, 'niveau_retour', l.niveau_retour,
+        'note_retour', l.note_retour, 'frais', l.frais, 'total_frais', l.total_frais, 'caution_statut', l.caution_statut, 'caution_retenue', l.caution_retenue,
+        'litige', l.litige, 'signe_retour', l.signature_retour is not null) as j
+      from carbu.locations l where l.structure_id = p_structure and l.annule_le is null
+        and (l.rendu_le is null or l.rendu_le > now() - interval '120 days' or l.litige)
+      order by l.debut desc limit 1000) x) else '[]' end,
+    'clients', case when trajets then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'telephone', telephone, 'email', email, 'adresse', adresse, 'note', note, 'permis', permis, 'permis_le', permis_le) order by nom), '[]')
+      from carbu.clients where structure_id = p_structure) else '[]' end,
     'missions', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'jour', x.jour, 'ordre', x.ordre, 'membre', x.membre_id, 'nom', m.nom, 'vehicule', x.vehicule_id,
         'titre', x.titre, 'adresse', x.adresse, 'detail', x.detail, 'heure', x.heure, 'fait', x.fait_le, 'note', x.note) order by x.jour, x.ordre, x.heure, x.cree_le), '[]')
       from carbu.missions x left join carbu.membres m on m.id = x.membre_id
@@ -1984,6 +2074,11 @@ begin
   delete from carbu.materiel where coalesce(rendu_le, desactive_le) < now() - interval '12 months';
   delete from carbu.messages where cree_le < now() - interval '12 months';
   delete from carbu.missions where jour < current_date - 365;
+  -- Location : photos 4 mois après le retour (sauf litige), contrats 5 ans, clients 3 ans après le dernier contact.
+  delete from carbu.fichiers f using carbu.locations l where l.id = f.location_id and not l.litige and l.rendu_le < now() - interval '120 days';
+  delete from carbu.locations where coalesce(rendu_le, annule_le, fin) < now() - interval '5 years' and not litige;
+  delete from carbu.clients c where vu_le < now() - interval '3 years'
+    and not exists (select 1 from carbu.locations l where l.client_id = c.id and l.rendu_le is null and l.annule_le is null);
   delete from carbu.ticket_photos where cree_le < now() - interval '13 months';
   perform set_config('carbu.purge', '', true);
 end $$;
@@ -2087,6 +2182,235 @@ language sql security definer set search_path = '' as $$
   delete from carbu.signalements where quand < now() - carbu.duree(sujet);
   delete from carbu.envois where heure < now() - interval '25 hours';
 $$;
+
+/* ------------------------------ Location et prêt de véhicule ----------------- */
+
+drop function if exists public.pro_client(uuid, uuid, text, text, text, text, text);
+create or replace function public.pro_client(p_structure uuid, p_id uuid, p_nom text, p_telephone text, p_email text, p_adresse text, p_note text default '',
+  p_permis text default '', p_permis_le date default null)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  perform carbu.exiger(p_structure, 'trajets');
+  if length(trim(coalesce(p_nom, ''))) < 2 then raise exception 'Indiquez le nom du client.'; end if;
+  if p_permis_le > current_date or p_permis_le < date '1940-01-01' then raise exception 'La date du permis n''est pas valable.'; end if;
+  if trim(coalesce(p_email, '')) <> '' and trim(p_email) !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Cette adresse email n''est pas valable.'; end if;
+  if p_id is null then
+    if (select count(*) from carbu.clients where structure_id = p_structure) >= 20000 then raise exception 'Trop de clients enregistrés.'; end if;
+    insert into carbu.clients (structure_id, nom, telephone, email, adresse, note, permis, permis_le)
+      values (p_structure, left(trim(p_nom), 120), left(trim(coalesce(p_telephone, '')), 30), left(lower(trim(coalesce(p_email, ''))), 120),
+        left(trim(coalesce(p_adresse, '')), 300), left(trim(coalesce(p_note, '')), 500), left(upper(trim(coalesce(p_permis, ''))), 30), p_permis_le) returning id into v_id;
+  else
+    update carbu.clients set nom = left(trim(p_nom), 120), telephone = left(trim(coalesce(p_telephone, '')), 30), email = left(lower(trim(coalesce(p_email, ''))), 120),
+      adresse = left(trim(coalesce(p_adresse, '')), 300), note = left(trim(coalesce(p_note, '')), 500), vu_le = now(),
+      permis = left(upper(trim(coalesce(p_permis, ''))), 30), permis_le = p_permis_le
+      where id = p_id and structure_id = p_structure returning id into v_id;
+    if v_id is null then raise exception 'Client introuvable.'; end if;
+  end if;
+  return v_id;
+end $$;
+
+-- Droit à l'effacement : la fiche part. Les contrats signés gardent leur copie jusqu'à leur effacement, au bout de 5 ans.
+create or replace function public.pro_supprimer_client(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_structure uuid;
+begin
+  select structure_id into v_structure from carbu.clients where id = p_id;
+  perform carbu.exiger(v_structure, 'trajets');
+  delete from carbu.clients where id = p_id;
+end $$;
+
+create or replace function carbu.ma_location(p_id uuid) returns carbu.locations
+language plpgsql security definer set search_path = '' as $$
+declare l carbu.locations;
+begin
+  select * into l from carbu.locations where id = p_id for update;
+  if not found then raise exception 'Contrat introuvable.'; end if;
+  perform carbu.exiger(l.structure_id, 'trajets');
+  return l;
+end $$;
+
+drop function if exists public.pro_location(uuid, uuid, uuid, uuid, text, timestamptz, timestamptz, numeric, numeric, int, numeric, numeric, numeric, text);
+create or replace function public.pro_location(p_structure uuid, p_id uuid, p_vehicule uuid, p_client uuid, p_type text, p_debut timestamptz, p_fin timestamptz,
+  p_prix numeric, p_caution numeric, p_km_inclus int, p_prix_km numeric, p_prix_retard numeric, p_prix_litre numeric, p_conditions text)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.exiger(p_structure, 'trajets'); c carbu.clients; l carbu.locations; v_id uuid; gene record;
+begin
+  if p_type not in ('location', 'pret') then raise exception 'Choisissez location ou prêt.'; end if;
+  if not exists (select 1 from carbu.vehicules where id = p_vehicule and structure_id = p_structure and actif) then raise exception 'Choisissez le véhicule.'; end if;
+  select * into c from carbu.clients where id = p_client and structure_id = p_structure;
+  if not found then raise exception 'Choisissez le client.'; end if;
+  if p_debut is null or p_fin is null or p_fin <= p_debut then raise exception 'La fin doit être après le début.'; end if;
+  if p_fin > p_debut + interval '3 years' then raise exception 'Un contrat dure 3 ans au plus.'; end if;
+  if p_debut < now() - interval '2 days' and p_id is null then raise exception 'Le début ne peut pas être passé de plus de 2 jours.'; end if;
+  if least(p_prix, p_caution, p_prix_km, p_prix_retard, p_prix_litre) < 0 or p_km_inclus < 0 then raise exception 'Les montants ne peuvent pas être négatifs.'; end if;
+  if greatest(p_prix, p_caution) > 1000000 or greatest(p_prix_km, p_prix_retard, p_prix_litre) > 10000 then raise exception 'Ce montant semble trop élevé.'; end if;
+  select x.numero, x.debut, coalesce(x.rendu_le, x.fin) as fin into gene from carbu.locations x
+    where x.vehicule_id = p_vehicule and x.annule_le is null and x.id is distinct from p_id
+      and tstzrange(x.debut, case when x.rendu_le is not null then x.rendu_le when x.parti_le is not null then greatest(x.fin, now()) else x.fin end) && tstzrange(p_debut, p_fin)
+    limit 1;
+  if found then
+    raise exception 'Ce véhicule est déjà prévu sur le contrat n° % (du % au %).', gene.numero,
+      to_char(gene.debut at time zone 'Europe/Paris', 'DD/MM HH24:MI'), to_char(gene.fin at time zone 'Europe/Paris', 'DD/MM HH24:MI');
+  end if;
+  if p_id is null then
+    perform 1 from carbu.structures where id = p_structure for update; -- un numéro chacun, sans trou ni doublon
+    insert into carbu.locations (structure_id, numero, type, vehicule_id, client_id, client, debut, fin, prix, caution, km_inclus, prix_km, prix_retard, prix_litre, conditions, cree_par)
+      values (p_structure, coalesce((select max(numero) from carbu.locations where structure_id = p_structure), 0) + 1, p_type, p_vehicule, c.id,
+        jsonb_build_object('nom', c.nom, 'telephone', c.telephone, 'email', c.email, 'adresse', c.adresse, 'permis', c.permis, 'permis_le', c.permis_le), p_debut, p_fin, p_prix, p_caution, p_km_inclus,
+        p_prix_km, p_prix_retard, p_prix_litre, left(trim(coalesce(p_conditions, '')), 3000), moi.id) returning id into v_id;
+  else
+    l := carbu.ma_location(p_id);
+    if l.structure_id <> p_structure then raise exception 'Contrat introuvable.'; end if;
+    if l.parti_le is not null or l.annule_le is not null then raise exception 'Ce contrat est signé : il ne peut plus changer.'; end if;
+    update carbu.locations set type = p_type, vehicule_id = p_vehicule, client_id = c.id,
+      client = jsonb_build_object('nom', c.nom, 'telephone', c.telephone, 'email', c.email, 'adresse', c.adresse, 'permis', c.permis, 'permis_le', c.permis_le),
+      debut = p_debut, fin = p_fin, prix = p_prix, caution = p_caution, km_inclus = p_km_inclus, prix_km = p_prix_km, prix_retard = p_prix_retard,
+      prix_litre = p_prix_litre, conditions = left(trim(coalesce(p_conditions, '')), 3000) where id = p_id returning id into v_id;
+  end if;
+  update carbu.clients set vu_le = now() where id = c.id;
+  return v_id;
+end $$;
+
+-- Photos du véhicule au départ ou au retour : [{"vue": "avant", "image": "data:image/jpeg…"}].
+create or replace function carbu.garder_etat_location(l carbu.locations, p_usage text, p_photos jsonb, p_membre uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare f jsonb; d record; v_regle text;
+begin
+  select etat_photos into v_regle from carbu.vehicules where id = l.vehicule_id;
+  for f in select * from jsonb_array_elements(case when jsonb_typeof(p_photos) = 'array' then p_photos else '[]' end) limit 5 loop
+    if coalesce(f->>'vue', '') not in ('avant', 'arriere', 'gauche', 'droite', 'interieur') then raise exception 'Photo inconnue.'; end if;
+    select * into d from carbu.decoder(f->>'image', false);
+    perform carbu.verifier_place(l.structure_id, length(d.donnees));
+    insert into carbu.fichiers (structure_id, location_id, membre_id, usage, type, mime, donnees, taille)
+      values (l.structure_id, l.id, p_membre, p_usage, f->>'vue', d.mime, d.donnees, length(d.donnees))
+      on conflict (location_id, usage, type) where location_id is not null do nothing;
+  end loop;
+  if v_regle = 'obligatoires' and (select count(*) from carbu.fichiers where location_id = l.id and usage = p_usage) < 5 then
+    raise exception 'Prenez les 5 photos du véhicule.';
+  end if;
+end $$;
+
+create or replace function carbu.signature(p text) returns bytea
+language plpgsql immutable set search_path = '' as $$
+declare d record;
+begin
+  if p is null or p = '' then return null; end if;
+  select * into d from carbu.decoder(p, false);
+  if length(d.donnees) > 150000 then raise exception 'La signature est trop lourde. Recommencez.'; end if;
+  return d.donnees;
+end $$;
+
+create or replace function public.pro_location_depart(p_id uuid, p_km int, p_niveau int, p_permis boolean, p_caution_prise boolean, p_signature text,
+  p_photos jsonb default null, p_note text default '') returns void
+language plpgsql security definer set search_path = '' as $$
+declare l carbu.locations := carbu.ma_location(p_id); v carbu.vehicules; moi carbu.membres := carbu.moi(l.structure_id); qui text;
+begin
+  if l.annule_le is not null then raise exception 'Ce contrat est annulé.'; end if;
+  if l.parti_le is not null then raise exception 'Les clés sont déjà remises.'; end if;
+  if l.debut > now() + interval '1 day' then raise exception 'Ce contrat commence le %.', to_char(l.debut at time zone 'Europe/Paris', 'DD/MM à HH24:MI'); end if;
+  select * into v from carbu.vehicules where id = l.vehicule_id for update;
+  if v.statut in ('panne', 'hors_service') then raise exception 'Ce véhicule est noté en panne ou hors service.'; end if;
+  select m.nom into qui from carbu.attributions a join carbu.membres m on m.id = a.membre_id where a.vehicule_id = v.id and a.fin is null;
+  if found then raise exception 'Ce véhicule est pris par %. Il doit d''abord être déposé.', qui; end if;
+  if exists (select 1 from carbu.locations where vehicule_id = v.id and parti_le is not null and rendu_le is null and annule_le is null) then
+    raise exception 'Ce véhicule est déjà chez un client.';
+  end if;
+  perform carbu.verifier_km(v, p_km);
+  if p_niveau is null or p_niveau not between 0 and 8 then raise exception 'Indiquez le niveau de carburant ou de batterie.'; end if;
+  if not coalesce(p_permis, false) then raise exception 'Vérifiez le permis de conduire du client avant de remettre les clés.'; end if;
+  if coalesce(p_signature, '') = '' then raise exception 'Le client doit signer le contrat.'; end if;
+  update carbu.locations set parti_le = now(), km_depart = p_km, niveau_depart = p_niveau, permis_verifie = true,
+    caution_statut = case when coalesce(p_caution_prise, false) and coalesce(caution, 0) > 0 then 'prise' else 'aucune' end,
+    signature_depart = carbu.signature(p_signature), note_depart = left(trim(coalesce(p_note, '')), 1000)
+    where id = l.id returning * into l;
+  perform carbu.garder_etat_location(l, 'loc_depart', p_photos, moi.id);
+  update carbu.vehicules set km = p_km where id = v.id;
+  update carbu.clients set vu_le = now() where id = l.client_id;
+end $$;
+
+-- Frais calculés tout seuls au retour : kilomètres en trop, carburant manquant, retard (1 heure de tolérance, puis par jour commencé).
+create or replace function carbu.frais_location(l carbu.locations, p_km int, p_niveau int, p_rendu timestamptz, p_reservoir numeric) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare r jsonb := '[]'; n numeric;
+begin
+  if l.km_inclus is not null and coalesce(l.prix_km, 0) > 0 then
+    n := (p_km - l.km_depart) - l.km_inclus;
+    if n > 0 then r := r || jsonb_build_object('type', 'km', 'quantite', n, 'montant', round(n * l.prix_km, 2)); end if;
+  end if;
+  if coalesce(l.prix_litre, 0) > 0 and coalesce(p_reservoir, 0) > 0 and p_niveau < l.niveau_depart then
+    n := round((l.niveau_depart - p_niveau) * p_reservoir / 8.0, 1);
+    r := r || jsonb_build_object('type', 'carburant', 'quantite', n, 'montant', round(n * l.prix_litre, 2));
+  end if;
+  if coalesce(l.prix_retard, 0) > 0 and p_rendu > l.fin + interval '1 hour' then
+    n := ceil(extract(epoch from p_rendu - l.fin) / 86400.0);
+    r := r || jsonb_build_object('type', 'retard', 'quantite', n, 'montant', round(n * l.prix_retard, 2));
+  end if;
+  return r;
+end $$;
+
+create or replace function public.pro_location_retour(p_id uuid, p_km int, p_niveau int, p_autres jsonb, p_caution_statut text, p_retenue numeric,
+  p_signature text default null, p_photos jsonb default null, p_note text default '') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare l carbu.locations := carbu.ma_location(p_id); v carbu.vehicules; moi carbu.membres := carbu.moi(l.structure_id); auto jsonb; autres jsonb := '[]'; x jsonb; total numeric;
+begin
+  if l.parti_le is null or l.annule_le is not null then raise exception 'Les clés n''ont pas été remises sur ce contrat.'; end if;
+  if l.rendu_le is not null then raise exception 'Ce véhicule est déjà rendu.'; end if;
+  select * into v from carbu.vehicules where id = l.vehicule_id for update;
+  if p_km is null or p_km < l.km_depart then raise exception 'Le kilométrage ne peut pas être inférieur au départ (% km).', l.km_depart; end if;
+  if p_km > l.km_depart + 50000 then raise exception 'Ce kilométrage semble trop élevé. Départ : % km.', l.km_depart; end if;
+  if p_niveau is null or p_niveau not between 0 and 8 then raise exception 'Indiquez le niveau de carburant ou de batterie.'; end if;
+  for x in select * from jsonb_array_elements(case when jsonb_typeof(p_autres) = 'array' then p_autres else '[]' end) limit 10 loop
+    if coalesce(x->>'type', '') not in ('degats', 'nettoyage', 'autre') then raise exception 'Frais inconnu.'; end if;
+    if (x->>'montant')::numeric is null or (x->>'montant')::numeric <= 0 or (x->>'montant')::numeric > 100000 then raise exception 'Indiquez le montant des frais.'; end if;
+    autres := autres || jsonb_build_object('type', x->>'type', 'libelle', left(trim(coalesce(x->>'libelle', '')), 120), 'montant', round((x->>'montant')::numeric, 2));
+  end loop;
+  auto := carbu.frais_location(l, p_km, p_niveau, now(), v.reservoir);
+  select coalesce(sum((e->>'montant')::numeric), 0) into total from jsonb_array_elements(auto || autres) e;
+  if p_caution_statut not in ('aucune', 'rendue', 'retenue') then raise exception 'Dites ce que devient la caution.'; end if;
+  if l.caution_statut = 'prise' and p_caution_statut = 'aucune' then raise exception 'Dites si la caution est rendue ou gardée.'; end if;
+  if p_caution_statut = 'retenue' and (p_retenue is null or p_retenue <= 0 or p_retenue > coalesce(l.caution, 0)) then
+    raise exception 'La somme gardée doit être entre 0 et la caution (%).', coalesce(l.caution, 0);
+  end if;
+  update carbu.locations set rendu_le = now(), km_retour = p_km, niveau_retour = p_niveau, frais = auto || autres, total_frais = total,
+    caution_statut = case when l.caution_statut = 'prise' then p_caution_statut else 'aucune' end,
+    caution_retenue = case when l.caution_statut = 'prise' and p_caution_statut = 'retenue' then round(p_retenue, 2) end,
+    signature_retour = carbu.signature(p_signature), note_retour = left(trim(coalesce(p_note, '')), 1000)
+    where id = l.id returning * into l;
+  perform carbu.garder_etat_location(l, 'loc_retour', p_photos, moi.id);
+  update carbu.vehicules set km = greatest(km, p_km) where id = v.id;
+  update carbu.clients set vu_le = now() where id = l.client_id;
+  return jsonb_build_object('frais', l.frais, 'total', l.total_frais);
+end $$;
+
+create or replace function public.pro_location_annuler(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare l carbu.locations := carbu.ma_location(p_id);
+begin
+  if l.parti_le is not null then raise exception 'Les clés sont remises : faites le retour du véhicule.'; end if;
+  update carbu.locations set annule_le = now() where id = l.id;
+end $$;
+
+-- Un litige garde les photos tant qu'il n'est pas réglé.
+create or replace function public.pro_location_litige(p_id uuid, p_litige boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare l carbu.locations := carbu.ma_location(p_id);
+begin
+  update carbu.locations set litige = coalesce(p_litige, false) where id = l.id;
+end $$;
+
+-- Signatures et photos, pour imprimer le contrat.
+create or replace function public.pro_location_contrat(p_id uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare l carbu.locations;
+begin
+  select * into l from carbu.locations where id = p_id;
+  perform carbu.exiger(l.structure_id, 'trajets');
+  return jsonb_build_object(
+    'signature_depart', case when l.signature_depart is not null then 'data:image/jpeg;base64,' || replace(encode(l.signature_depart, 'base64'), E'\n', '') end,
+    'signature_retour', case when l.signature_retour is not null then 'data:image/jpeg;base64,' || replace(encode(l.signature_retour, 'base64'), E'\n', '') end,
+    'photos', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'usage', usage, 'vue', type) order by usage, type), '[]') from carbu.fichiers where location_id = l.id));
+end $$;
 
 /* ------------------------------ Droits d'appel ------------------------------ */
 
