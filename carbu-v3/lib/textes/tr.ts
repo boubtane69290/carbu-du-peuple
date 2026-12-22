@@ -542,7 +542,7 @@ const textes: Record<string, string> = {
   "Les numéros de secours du pays, votre position à envoyer et les consignes en cas de panne sur autoroute.": "Ülkenin acil numaraları, göndereceğiniz konumunuz ve otoyolda arıza durumunda yapılacaklar.",
   "Ma position": "Konumum",
   "Modifier": "Değiştir",
-  "Ma voiture": "Arabam",
+  "Mon véhicule": "Aracım",
   "Moyenne en ville et sur route. Votre carnet de pleins donne votre vrai chiffre.": "Şehir içi ve yol ortalaması. Dolum defteriniz gerçek rakamınızı verir.",
   "Noter le dernier": "Sonuncusunu yaz",
   "Noter que c'est fait aujourd'hui ?": "Bugün yapıldı olarak kaydedilsin mi?",
@@ -1016,5 +1016,7 @@ const textes: Record<string, string> = {
   "Prix de plus de 5 jours : il n'est plus affiché.": "5 günden eski fiyat: artık gösterilmiyor.",
   "{carburant} : quelques stations en manquent": "{carburant}: bazı istasyonlarda kalmadı",
   "Déclaré par les stations, à vérifier sur place.": "İstasyonların beyanıdır, yerinde kontrol edin.",
+  "Conditions d'utilisation": "Kullanım koşulları",
+  "Pour les entreprises": "İşletmeler için",
 };
 export default textes;

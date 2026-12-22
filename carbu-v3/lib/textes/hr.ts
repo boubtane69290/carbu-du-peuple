@@ -542,7 +542,7 @@ const textes: Record<string, string> = {
   "Les numéros de secours du pays, votre position à envoyer et les consignes en cas de panne sur autoroute.": "Brojevi hitnih službi u državi, vaš položaj za slanje i upute kod kvara na autocesti.",
   "Ma position": "Moj položaj",
   "Modifier": "Uredi",
-  "Ma voiture": "Moj auto",
+  "Mon véhicule": "Moje vozilo",
   "Moyenne en ville et sur route. Votre carnet de pleins donne votre vrai chiffre.": "Prosjek u gradu i na cesti. Vaš dnevnik točenja daje stvarnu brojku.",
   "Noter le dernier": "Zabilježi zadnje",
   "Noter que c'est fait aujourd'hui ?": "Zabilježiti da je obavljeno danas?",
@@ -1016,5 +1016,7 @@ const textes: Record<string, string> = {
   "Prix de plus de 5 jours : il n'est plus affiché.": "Cijena starija od 5 dana: više se ne prikazuje.",
   "{carburant} : quelques stations en manquent": "{carburant}: nema ga na nekim postajama",
   "Déclaré par les stations, à vérifier sur place.": "Prema prijavi postaja, provjerite na licu mjesta.",
+  "Conditions d'utilisation": "Uvjeti korištenja",
+  "Pour les entreprises": "Za tvrtke",
 };
 export default textes;

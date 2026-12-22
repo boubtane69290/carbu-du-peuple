@@ -178,6 +178,7 @@ export default function Reglages({ langue, setLangue }: { langue: Langue; setLan
       <div className="px-4">
         <a className={lien} href="/confidentialite">{t("Politique de confidentialité")}</a>
         <a className={lien} href="/mentions-legales">{t("Mentions légales et contact")}</a>
+        <a className={lien} href="/conditions">{t("Conditions d'utilisation")}</a>
       </div>
     </section>
   );

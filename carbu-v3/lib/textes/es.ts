@@ -542,7 +542,7 @@ const textes: Record<string, string> = {
   "Les numéros de secours du pays, votre position à envoyer et les consignes en cas de panne sur autoroute.": "Los números de emergencia del país, su posición para enviar y qué hacer en caso de avería en autopista.",
   "Ma position": "Mi posición",
   "Modifier": "Modificar",
-  "Ma voiture": "Mi coche",
+  "Mon véhicule": "Mi vehículo",
   "Moyenne en ville et sur route. Votre carnet de pleins donne votre vrai chiffre.": "Media en ciudad y carretera. Su cuaderno de repostajes da la cifra real.",
   "Noter le dernier": "Anotar el último",
   "Noter que c'est fait aujourd'hui ?": "¿Anotar que se ha hecho hoy?",
@@ -1016,5 +1016,7 @@ const textes: Record<string, string> = {
   "Prix de plus de 5 jours : il n'est plus affiché.": "Precio de más de 5 días: ya no se muestra.",
   "{carburant} : quelques stations en manquent": "{carburant}: faltan existencias en algunas gasolineras",
   "Déclaré par les stations, à vérifier sur place.": "Declarado por las gasolineras, compruébelo allí.",
+  "Conditions d'utilisation": "Condiciones de uso",
+  "Pour les entreprises": "Para empresas",
 };
 export default textes;

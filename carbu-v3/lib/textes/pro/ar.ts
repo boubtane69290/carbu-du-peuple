@@ -1214,5 +1214,9 @@ const textes: Record<string, string> = {
   "5 CV": "5 CV",
   "6 CV": "6 CV",
   "7 CV et plus": "7 CV أو أكثر",
+  "En créant un compte ou un espace, vous acceptez les conditions d'utilisation et le contrat de sous-traitance des données.": "بإنشاء حساب أو مساحة، فإنك توافق على شروط الاستخدام وعقد معالجة البيانات.",
+  "Conditions d'utilisation": "شروط الاستخدام",
+  "Contrat de sous-traitance des données": "عقد معالجة البيانات",
+  "Pour les entreprises": "للشركات",
 };
 export default textes;

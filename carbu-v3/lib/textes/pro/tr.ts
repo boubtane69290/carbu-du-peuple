@@ -1214,5 +1214,9 @@ const textes: Record<string, string> = {
   "5 CV": "5 CV",
   "6 CV": "6 CV",
   "7 CV et plus": "7 CV veya daha fazla",
+  "En créant un compte ou un espace, vous acceptez les conditions d'utilisation et le contrat de sous-traitance des données.": "Hesap veya alan oluşturarak kullanım koşullarını ve veri işleme sözleşmesini kabul edersiniz.",
+  "Conditions d'utilisation": "Kullanım koşulları",
+  "Contrat de sous-traitance des données": "Veri işleme sözleşmesi",
+  "Pour les entreprises": "İşletmeler için",
 };
 export default textes;

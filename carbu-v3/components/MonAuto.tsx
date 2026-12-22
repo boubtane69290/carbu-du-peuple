@@ -435,11 +435,11 @@ function ServicesAuto({ pays }: { pays: string }) {
   );
 }
 
-const VUES = ["Ma voiture", "Fiche", "Calculs"] as const;
+const VUES = ["Mon véhicule", "Fiche", "Calculs"] as const;
 
 export default function MonAuto() {
   const [pays] = usePays();
-  const [vue, setVue] = useState<(typeof VUES)[number]>("Ma voiture");
+  const [vue, setVue] = useState<(typeof VUES)[number]>("Mon véhicule");
   const [carnet] = useStocke<CarnetAuto>("entretien", CARNET_VIDE);
   const [pleins] = useStocke<Plein[]>("pleins", AUCUN_PLEIN);
   const compteur = pleins.reduce<number | null>((m, p) => (p.km !== null && p.km > (m ?? -1) ? p.km : m), carnet.km);
@@ -450,7 +450,7 @@ export default function MonAuto() {
           <button key={v} type="button" aria-pressed={vue === v} onClick={() => setVue(v)} className={`min-h-12 rounded-lg border-2 px-1 leading-tight font-semibold ${vue === v ? "border-route bg-route text-white" : "border-gris/50 bg-white"}`}>{t(v)}</button>
         ))}
       </div>
-      {vue === "Ma voiture" && (
+      {vue === "Mon véhicule" && (
         <>
           <BonCarburant pays={pays} />
           <Consommation />

@@ -542,7 +542,7 @@ const textes: Record<string, string> = {
   "Les numéros de secours du pays, votre position à envoyer et les consignes en cas de panne sur autoroute.": "أرقام الطوارئ في البلد، وموقعك لإرساله، وما يجب فعله عند التعطل على الطريق السريع.",
   "Ma position": "موقعي",
   "Modifier": "تعديل",
-  "Ma voiture": "سيارتي",
+  "Mon véhicule": "مركبتي",
   "Moyenne en ville et sur route. Votre carnet de pleins donne votre vrai chiffre.": "متوسط داخل المدينة وخارجها. دفتر التعبئة يعطيك رقمك الحقيقي.",
   "Noter le dernier": "سجّل آخر مرة",
   "Noter que c'est fait aujourd'hui ?": "هل تسجّل أنه تم اليوم؟",
@@ -1016,5 +1016,7 @@ const textes: Record<string, string> = {
   "Prix de plus de 5 jours : il n'est plus affiché.": "سعر أقدم من 5 أيام: لم يعد معروضًا.",
   "{carburant} : quelques stations en manquent": "{carburant}: نفد من بعض المحطات",
   "Déclaré par les stations, à vérifier sur place.": "حسب تصريح المحطات، تحقّق في المكان.",
+  "Conditions d'utilisation": "شروط الاستخدام",
+  "Pour les entreprises": "للشركات",
 };
 export default textes;

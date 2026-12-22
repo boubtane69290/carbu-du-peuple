@@ -135,7 +135,7 @@ function ToutesLesOptions({ pays }: { pays: string }) {
       trace: ICONES.carnet,
     },
     {
-      nom: t("Ma voiture"),
+      nom: t("Mon véhicule"),
       texte: t("Votre consommation estimée, l'entretien à prévoir, et les garages ou lavages proches."),
       trace: ICONES.cout,
     },
@@ -238,7 +238,7 @@ function ToutesLesOptions({ pays }: { pays: string }) {
 const BOUTONS = [
   { vers: "/particulier", nom: "Trouver du carburant", trace: ICONES.station },
   { vers: "/particulier#trajet", nom: "Trouver des stations sur votre trajet", trace: ICONES.route },
-  { vers: "/particulier#auto", nom: "Ma voiture", trace: ICONES.cout },
+  { vers: "/particulier#auto", nom: "Mon véhicule", trace: ICONES.cout },
   { vers: "/particulier#cout", nom: "Le coût de votre trajet", trace: ICONES.economie },
 ];
 const BOUTONS_PRO = [{ vers: "/pro", nom: "Ouvrir l'Espace Pro", trace: ICONES.camion }, BOUTONS[0], BOUTONS[1], BOUTONS[3]];
@@ -305,7 +305,9 @@ export default function Accueil() {
         {t("Gratuit, avec les prix officiels des États. Application indépendante.")}{" "}
         <Link href="/prix-carburant" className="underline underline-offset-4">{t("Prix par ville en France")}</Link>,{" "}
         <Link href="/confidentialite" className="underline underline-offset-4">{t("Confidentialité")}</Link>,{" "}
-        <Link href="/mentions-legales" className="underline underline-offset-4">{t("Mentions légales")}</Link>
+        <Link href="/mentions-legales" className="underline underline-offset-4">{t("Mentions légales")}</Link>,{" "}
+        <Link href="/conditions" className="underline underline-offset-4">{t("Conditions d'utilisation")}</Link>,{" "}
+        <Link href="/entreprises" className="underline underline-offset-4">{t("Pour les entreprises")}</Link>
       </p>
     </main>
   );

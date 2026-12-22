@@ -20,7 +20,7 @@ const ONGLETS = [
   { id: "stations", nom: "Stations", trace: "M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 7h5v4H7zM15 12h2a1 1 0 0 1 1 1v4a1.5 1.5 0 0 0 3 0V9l-3-3" },
   { id: "favoris", nom: "Favoris", trace: "m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" },
   { id: "carnet", nom: "Carnet", trace: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M11.5 8H16M11.5 12H16" },
-  { id: "auto", nom: "Ma voiture", trace: "M3 17h18M5 17l1.5-5.5A2 2 0 0 1 8.4 10h7.2a2 2 0 0 1 1.9 1.5L19 17v3M5 17v3M8 14h.1M16 14h.1M14.5 3.5a2.5 2.5 0 0 0-3.2 3.2" },
+  { id: "auto", nom: "Mon véhicule", trace: "M3 17h18M5 17l1.5-5.5A2 2 0 0 1 8.4 10h7.2a2 2 0 0 1 1.9 1.5L19 17v3M5 17v3M8 14h.1M16 14h.1M14.5 3.5a2.5 2.5 0 0 0-3.2 3.2" },
   { id: "infos", nom: "Infos", trace: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.8v.2" },
 ] as const;
 

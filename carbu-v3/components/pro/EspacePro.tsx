@@ -257,6 +257,14 @@ export default function EspacePro() {
           </div>
         )}
         {(ecran === "connexion" || ecran === "creation") && <p className="mt-6 border-s-4 border-s-route ps-3">{promesse()}</p>}
+        {(ecran === "connexion" || ecran === "creation") && (
+          <p className="mt-3 text-[0.95rem]">
+            {T("En créant un compte ou un espace, vous acceptez les conditions d'utilisation et le contrat de sous-traitance des données.")}{" "}
+            <a href="/conditions" className="underline underline-offset-4">{T("Conditions d'utilisation")}</a>,{" "}
+            <a href="/sous-traitance" className="underline underline-offset-4">{T("Contrat de sous-traitance des données")}</a>,{" "}
+            <a href="/entreprises" className="underline underline-offset-4">{T("Pour les entreprises")}</a>
+          </p>
+        )}
         {ecran === "connexion" && !invitation && (
           <div className="mt-10">
             <ProSavingsCalculator

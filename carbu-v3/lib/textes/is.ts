@@ -542,7 +542,7 @@ const textes: Record<string, string> = {
   "Les numéros de secours du pays, votre position à envoyer et les consignes en cas de panne sur autoroute.": "Neyðarnúmer landsins, staðsetning þín til að senda og leiðbeiningar ef bíllinn bilar á hraðbraut.",
   "Ma position": "Staðsetning mín",
   "Modifier": "Breyta",
-  "Ma voiture": "Bíllinn minn",
+  "Mon véhicule": "Ökutækið mitt",
   "Moyenne en ville et sur route. Votre carnet de pleins donne votre vrai chiffre.": "Meðaltal innanbæjar og utan. Áfyllingadagbókin gefur þér rauntöluna.",
   "Noter le dernier": "Skrá síðasta",
   "Noter que c'est fait aujourd'hui ?": "Skrá að þetta hafi verið gert í dag?",
@@ -1016,5 +1016,7 @@ const textes: Record<string, string> = {
   "Prix de plus de 5 jours : il n'est plus affiché.": "Verð eldra en 5 daga: ekki lengur sýnt.",
   "{carburant} : quelques stations en manquent": "{carburant}: uppselt á sumum stöðvum",
   "Déclaré par les stations, à vérifier sur place.": "Samkvæmt stöðvunum, athugaðu á staðnum.",
+  "Conditions d'utilisation": "Notkunarskilmálar",
+  "Pour les entreprises": "Fyrir fyrirtæki",
 };
 export default textes;

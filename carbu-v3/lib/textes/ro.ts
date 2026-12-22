@@ -542,7 +542,7 @@ const textes: Record<string, string> = {
   "Les numéros de secours du pays, votre position à envoyer et les consignes en cas de panne sur autoroute.": "Numerele de urgență ale țării, poziția dvs. de trimis și instrucțiunile în caz de pană pe autostradă.",
   "Ma position": "Poziția mea",
   "Modifier": "Modifică",
-  "Ma voiture": "Mașina mea",
+  "Mon véhicule": "Vehiculul meu",
   "Moyenne en ville et sur route. Votre carnet de pleins donne votre vrai chiffre.": "Medie în oraș și la drum. Jurnalul de alimentări vă dă cifra reală.",
   "Noter le dernier": "Notează ultima",
   "Noter que c'est fait aujourd'hui ?": "Notați că s-a făcut azi?",
@@ -1016,5 +1016,7 @@ const textes: Record<string, string> = {
   "Prix de plus de 5 jours : il n'est plus affiché.": "Preț mai vechi de 5 zile: nu mai este afișat.",
   "{carburant} : quelques stations en manquent": "{carburant}: lipsește la unele stații",
   "Déclaré par les stations, à vérifier sur place.": "Declarat de stații, de verificat la fața locului.",
+  "Conditions d'utilisation": "Condiții de utilizare",
+  "Pour les entreprises": "Pentru firme",
 };
 export default textes;
