@@ -189,7 +189,7 @@ export default function CarteStation({
           </div>
         </div>
         <DatePrix maj={station.maj} />
-        <PrixSignale id={station.id} carburant={carburant} pays={pays} devise={deviseDe(pays)} affiche={station.prix} />
+        <PrixSignale id={station.id} carburant={carburant} pays={pays} devise={deviseDe(pays)} affiche={station.prix} maj={station.maj} />
 
         <div>
           <NomStation station={station} />

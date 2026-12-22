@@ -25,7 +25,7 @@ function Alerte({ a, sur, doute }: { a: Avis | undefined; sur: string; doute: st
 }
 
 /** Ce que les conducteurs disent de cette station. */
-export function AvisStation({ id, carburant, pays, sansPrix = false }: { id: string; carburant: Carburant; pays: string; sansPrix?: boolean }) {
+export function AvisStation({ id, carburant, pays, sansPrix = false, maj }: { id: string; carburant: Carburant; pays: string; sansPrix?: boolean; maj?: string | null }) {
   const liste = useAvis(id);
   if (liste.length === 0) return null;
   const nom = nomCarburant(carburant, pays);
@@ -40,7 +40,7 @@ export function AvisStation({ id, carburant, pays, sansPrix = false }: { id: str
       {c && c.pour > 0 && c.pour >= c.contre && (
         <p className="font-semibold text-gain">{t("{carburant} disponible d'après {qui}, {quand}", { carburant: nom, qui: conducteurs(c.pour), quand: ilYA(c.quand) })}</p>
       )}
-      {!sansPrix && prix?.prix && prix.devise && (
+      {!sansPrix && prix?.prix && prix.devise && !(maj && Date.parse(prix.quand) < Date.parse(maj)) && (
         <p>
           <strong className="text-lg font-extrabold">{prixLitre(Number(prix.prix))} {symbole(prix.devise)}{auGallon(pays) && "/gal"}</strong>{" "}
           <span className="text-gris">{t("{carburant}, vu par {qui}, {quand}", { carburant: nom, qui: conducteurs(prix.pour), quand: ilYA(prix.quand) })}</span>
@@ -53,11 +53,13 @@ export function AvisStation({ id, carburant, pays, sansPrix = false }: { id: str
 }
 
 /** Le prix donné par les conducteurs, juste sous celui de l'application, et le bouton pour le corriger, bien visible. */
-export function PrixSignale({ id, carburant, pays, devise, affiche }: { id: string; carburant: Carburant; pays: string; devise: string; affiche: number }) {
+export function PrixSignale({ id, carburant, pays, devise, affiche, maj }: { id: string; carburant: Carburant; pays: string; devise: string; affiche: number; maj?: string | null }) {
   const liste = useAvis(id);
   const [ouvert, setOuvert] = useState(false);
   const p = trouver(liste, "prix", carburant);
-  const vu = p?.prix && p.devise === devise ? Number(p.prix) : null;
+  // Un prix signalé avant la dernière mise à jour officielle est remplacé par celle-ci : on ne le montre plus.
+  const perime = !!(p && maj && Date.parse(p.quand) < Date.parse(maj));
+  const vu = p?.prix && p.devise === devise && !perime ? Number(p.prix) : null;
   const ecart = vu === null ? 0 : Math.round((vu - affiche) * 1000) / 1000;
   if (!signalementsActifs) return null;
   return (

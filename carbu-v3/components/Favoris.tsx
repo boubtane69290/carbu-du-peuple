@@ -115,7 +115,7 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
                 <NomStation station={s} />
                 <OuvertureStation station={s} />
               </div>
-              <AvisStation id={s.id} carburant={carburant} pays={paysDeId(s.id)} />
+              <AvisStation id={s.id} carburant={carburant} pays={paysDeId(s.id)} maj={p?.maj} />
               <Itineraire lat={s.lat} lng={s.lng} />
               {p && (
                 <button
