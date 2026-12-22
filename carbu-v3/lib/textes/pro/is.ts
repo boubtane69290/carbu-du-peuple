@@ -1469,5 +1469,11 @@ const textes: Record<string, string> = {
   "Rendez-vous introuvable.": "Tími finnst ekki.",
   "Action inconnue.": "Óþekkt aðgerð.",
   "Ce rendez-vous est déjà traité.": "Þegar hefur verið gengið frá þessum tíma.",
+  "Après": "Eftir",
+  "Choisissez un côté : les photos d'avant et d'après sont mises dans la même image.": "Veldu hlið: myndir fyrir og eftir eru settar í eina mynd.",
+  "Avant et après : {a}": "Fyrir og eftir: {a}",
+  "Une seule photo pour ce côté.": "Aðeins ein mynd af þessari hlið.",
+  "Envoyer l'image": "Senda myndina",
+  "Avant et après": "Fyrir og eftir",
 };
 export default textes;

@@ -1469,5 +1469,11 @@ const textes: Record<string, string> = {
   "Rendez-vous introuvable.": "Randevu bulunamadı.",
   "Action inconnue.": "Bilinmeyen işlem.",
   "Ce rendez-vous est déjà traité.": "Bu randevu zaten işlendi.",
+  "Après": "Sonra",
+  "Choisissez un côté : les photos d'avant et d'après sont mises dans la même image.": "Bir taraf seçin: önceki ve sonraki fotoğraflar tek görüntüde birleştirilir.",
+  "Avant et après : {a}": "Önce ve sonra: {a}",
+  "Une seule photo pour ce côté.": "Bu taraf için tek fotoğraf var.",
+  "Envoyer l'image": "Görüntüyü gönder",
+  "Avant et après": "Önce ve sonra",
 };
 export default textes;

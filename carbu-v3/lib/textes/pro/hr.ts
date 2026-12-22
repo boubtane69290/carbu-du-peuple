@@ -1469,5 +1469,11 @@ const textes: Record<string, string> = {
   "Rendez-vous introuvable.": "Termin nije pronađen.",
   "Action inconnue.": "Nepoznata radnja.",
   "Ce rendez-vous est déjà traité.": "Ovaj termin je već obrađen.",
+  "Après": "Poslije",
+  "Choisissez un côté : les photos d'avant et d'après sont mises dans la même image.": "Odaberite stranu: fotografije prije i poslije stavljaju se u istu sliku.",
+  "Avant et après : {a}": "Prije i poslije: {a}",
+  "Une seule photo pour ce côté.": "Samo jedna fotografija za ovu stranu.",
+  "Envoyer l'image": "Pošalji sliku",
+  "Avant et après": "Prije i poslije",
 };
 export default textes;

@@ -220,30 +220,83 @@ export function Papiers({ v, faire }: { v: Vehicule; faire?: PropsPro["faire"] }
 }
 
 /** Photos d'un trajet, prise et retour côte à côte. */
+/** Les deux photos d'une même vue dans une seule image : avant à gauche, après à droite. */
+async function assembler(images: string[], titres: string[], vue: string): Promise<string> {
+  const charger = (src: string) => new Promise<HTMLImageElement>((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  const im = await Promise.all(images.map(charger));
+  const H = 900, marge = 12;
+  const larg = im.map((i) => Math.round((i.naturalWidth * H) / i.naturalHeight));
+  const largeur = larg.reduce((a, b) => a + b, 0) + marge * (im.length + 1);
+  // Écriture lisible même quand l'image est réduite sur un téléphone.
+  const taille = Math.round(Math.max(44, largeur / (im.length > 1 ? 16 : 10)));
+  const bande = Math.round(taille * 1.7);
+  const c = document.createElement("canvas");
+  c.width = largeur;
+  c.height = H + bande + marge * 2 + Math.round(taille * 1.3);
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, c.width, c.height);
+  g.textBaseline = "middle";
+  let x = marge;
+  im.forEach((i, n) => {
+    g.fillStyle = n === 0 ? "#452718" : "#0a6b40";
+    g.fillRect(x, marge, larg[n], bande);
+    g.fillStyle = "#fff";
+    g.font = `bold ${taille}px sans-serif`;
+    g.fillText(titres[n], x + taille / 2, marge + bande / 2);
+    g.drawImage(i, x, marge + bande, larg[n], H);
+    x += larg[n] + marge;
+  });
+  g.font = `${Math.round(taille * 0.7)}px sans-serif`;
+  g.fillStyle = "#141212";
+  g.fillText(vue, marge + taille / 2, c.height - Math.round(taille * 0.7));
+  return c.toDataURL("image/jpeg", 0.85);
+}
+
 export function Comparer({ photos }: { photos: { id: string; moment: "prise" | "retour"; vue: string }[] }) {
   const [vue, setVue] = useState("");
+  const [image, setImage] = useState("");
+  const [etat, setEtat] = useState<"" | "attente" | "panne">("");
   const vues = VUES.filter(([x]) => photos.some((p) => p.vue === x));
   if (vues.length === 0) return <p className="text-sm text-gris">{T("Aucune photo pour ce trajet.")}</p>;
+  const montrer = async (x: string, nom: string) => {
+    setVue(x);
+    setImage("");
+    setEtat("attente");
+    try {
+      const deux = (["prise", "retour"] as const).map((m) => photos.find((p) => p.vue === x && p.moment === m)).filter((p) => p !== undefined);
+      const donnees = await Promise.all(deux.map((p) => base<string>("fichier", { p_fichier: p.id })));
+      setImage(await assembler(donnees, deux.map((p) => (p.moment === "prise" ? T("À la prise") : T("Au retour"))), nom));
+      setEtat("");
+    } catch {
+      setEtat("panne");
+    }
+  };
+  const nomVue = vues.find(([x]) => x === vue)?.[1] ?? "";
   return (
     <div className="space-y-2">
+      <p className="text-sm text-gris">{T("Choisissez un côté : les photos d'avant et d'après sont mises dans la même image.")}</p>
       <div className="flex flex-wrap gap-2">
         {vues.map(([x, nom]) => (
-          <button key={x} type="button" aria-pressed={vue === x} onClick={() => setVue(x)} className={`min-h-11 rounded-lg border px-3 font-semibold ${vue === x ? "border-asphalte bg-asphalte text-white" : "border-gris/60 bg-white"}`}>
+          <button key={x} type="button" aria-pressed={vue === x} onClick={() => montrer(x, nom)} className={`min-h-11 rounded-lg border px-3 font-semibold ${vue === x ? "border-asphalte bg-asphalte text-white" : "border-gris/60 bg-white"}`}>
             {nom}
           </button>
         ))}
       </div>
-      {vue && (
-        <div className="grid grid-cols-2 gap-2">
-          {(["prise", "retour"] as const).map((moment) => {
-            const p = photos.find((x) => x.vue === vue && x.moment === moment);
-            return (
-              <div key={moment}>
-                <p className="font-semibold">{moment === "prise" ? T("À la prise") : T("Au retour")}</p>
-                {p ? <VoirFichier key={p.id} id={p.id} nom={T("Voir la photo")} /> : <p className="text-sm text-gris">{T("Pas de photo")}</p>}
-              </div>
-            );
-          })}
+      {etat === "attente" && <p role="status">{T("Un instant…")}</p>}
+      {etat === "panne" && <p role="alert" className="text-perte">{T("Ce fichier n'a pas pu être chargé. Réessayez.")}</p>}
+      {image && (
+        <div className="space-y-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <a href={image} target="_blank" rel="noopener"><img src={image} alt={T("Avant et après : {a}", { a: nomVue })} className="w-full rounded-lg border border-trait" /></a>
+          {photos.filter((p) => p.vue === vue).length < 2 && <p className="text-sm text-gris">{T("Une seule photo pour ce côté.")}</p>}
+          <Partager
+            nom={T("Envoyer l'image")}
+            faire={async () => {
+              const b = await (await fetch(image)).blob();
+              partagerFichiers([new File([b], `${T("Avant et après")} ${nomVue}`.replace(/[^\p{L}\p{N} _-]+/gu, " ").trim() + ".jpg", { type: "image/jpeg" })]);
+            }}
+          />
         </div>
       )}
     </div>

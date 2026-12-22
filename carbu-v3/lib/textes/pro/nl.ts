@@ -1469,5 +1469,11 @@ const textes: Record<string, string> = {
   "Rendez-vous introuvable.": "Afspraak niet gevonden.",
   "Action inconnue.": "Onbekende actie.",
   "Ce rendez-vous est déjà traité.": "Deze afspraak is al afgehandeld.",
+  "Après": "Na",
+  "Choisissez un côté : les photos d'avant et d'après sont mises dans la même image.": "Kies een kant: de foto's van voor en na komen in één afbeelding.",
+  "Avant et après : {a}": "Voor en na: {a}",
+  "Une seule photo pour ce côté.": "Maar één foto voor deze kant.",
+  "Envoyer l'image": "Afbeelding versturen",
+  "Avant et après": "Voor en na",
 };
 export default textes;

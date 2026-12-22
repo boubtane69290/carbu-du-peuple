@@ -1469,5 +1469,11 @@ const textes: Record<string, string> = {
   "Rendez-vous introuvable.": "Termin nicht gefunden.",
   "Action inconnue.": "Unbekannte Aktion.",
   "Ce rendez-vous est déjà traité.": "Dieser Termin ist bereits erledigt.",
+  "Après": "Nachher",
+  "Choisissez un côté : les photos d'avant et d'après sont mises dans la même image.": "Wählen Sie eine Seite: Die Vorher- und Nachher-Fotos kommen in ein Bild.",
+  "Avant et après : {a}": "Vorher und nachher: {a}",
+  "Une seule photo pour ce côté.": "Nur ein Foto für diese Seite.",
+  "Envoyer l'image": "Bild senden",
+  "Avant et après": "Vorher und nachher",
 };
 export default textes;

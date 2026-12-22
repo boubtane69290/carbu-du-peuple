@@ -1469,5 +1469,11 @@ const textes: Record<string, string> = {
   "Rendez-vous introuvable.": "Programarea nu a fost găsită.",
   "Action inconnue.": "Acțiune necunoscută.",
   "Ce rendez-vous est déjà traité.": "Această programare a fost deja tratată.",
+  "Après": "După",
+  "Choisissez un côté : les photos d'avant et d'après sont mises dans la même image.": "Alegeți o parte: fotografiile de dinainte și de după sunt puse în aceeași imagine.",
+  "Avant et après : {a}": "Înainte și după: {a}",
+  "Une seule photo pour ce côté.": "O singură fotografie pentru această parte.",
+  "Envoyer l'image": "Trimite imaginea",
+  "Avant et après": "Înainte și după",
 };
 export default textes;

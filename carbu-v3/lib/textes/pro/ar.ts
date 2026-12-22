@@ -1469,5 +1469,11 @@ const textes: Record<string, string> = {
   "Rendez-vous introuvable.": "الموعد غير موجود.",
   "Action inconnue.": "إجراء غير معروف.",
   "Ce rendez-vous est déjà traité.": "تمت معالجة هذا الموعد مسبقًا.",
+  "Après": "بعد",
+  "Choisissez un côté : les photos d'avant et d'après sont mises dans la même image.": "اختر جهة: توضع صور قبل وبعد في صورة واحدة.",
+  "Avant et après : {a}": "قبل وبعد: {a}",
+  "Une seule photo pour ce côté.": "صورة واحدة فقط لهذه الجهة.",
+  "Envoyer l'image": "إرسال الصورة",
+  "Avant et après": "قبل وبعد",
 };
 export default textes;
