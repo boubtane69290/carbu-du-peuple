@@ -2427,5 +2427,7 @@ const textes: Record<string, string> = {
   "Ajouter ou modifier un véhicule": "Araç ekle veya düzenle",
   "Relevé de carte carburant": "Yakıt kartı ekstresi",
   "Indemnités kilométriques et recharge": "Kilometre ödeneği ve şarj",
+  "Modifier la ligne {a}": "{a}. satırı düzenle",
+  "Ligne terminée": "Satır tamam",
 };
 export default textes;

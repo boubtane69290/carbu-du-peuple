@@ -2427,5 +2427,7 @@ const textes: Record<string, string> = {
   "Ajouter ou modifier un véhicule": "Bæta við eða breyta ökutæki",
   "Relevé de carte carburant": "Yfirlit eldsneytiskorts",
   "Indemnités kilométriques et recharge": "Akstursgjald og hleðsla",
+  "Modifier la ligne {a}": "Breyta línu {a}",
+  "Ligne terminée": "Lína tilbúin",
 };
 export default textes;

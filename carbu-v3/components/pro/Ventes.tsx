@@ -1,7 +1,7 @@
 "use client";
 // Devis, factures et avoirs pour tous les métiers. Une facture émise ne change plus : on la corrige par un avoir.
 // Aucun paiement n'est enregistré ici : l'application n'est pas un logiciel de caisse.
-import { useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Partager from "@/components/Partager";
 import { Coche } from "@/components/pro/Accueil";
@@ -167,6 +167,8 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
     (init?.lignes?.length ? init.lignes : [{ designation: T(m.lignes[0][0]), quantite: 1, unite: m.lignes[0][1], prix_ht: 0, tva: m.lignes[0][2] }]).map(versSaisie),
   );
   const [plus, setPlus] = useState<number | null>(null);
+  // Une seule ligne ouverte à la fois : les autres se résument en une ligne courte (plus facile sur téléphone).
+  const [ouverte, setOuverte] = useState<number>(0);
   const [toutDicter, setToutDicter] = useState(false);
   const [remiseTout, setRemiseTout] = useState("");
   const [ttc, setTtc] = useState(t.structure.secteur === "VTC ou taxi" && !init?.lignes?.length);
@@ -190,7 +192,7 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
   const reduite = !fr && propre.some((l) => l.tva === 10 || l.tva === 5.5);
   const ret = type === "facture" && Number(cond.retenue) > 0 ? retenue(tot.ttc, Number(cond.retenue)) : 0;
   const changer = (i: number, x: Partial<Saisie>) => setLignes(lignes.map((l, j) => (j === i ? { ...l, ...x } : l)));
-  const ajouter = (l: Partial<Saisie>) => setLignes([...lignes, { designation: "", quantite: 1, unite: "u", prix_ht: 0, tva: m.lignes[0][2], saisie: "", saisieAchat: "", saisieRemise: "", ...l }]);
+  const ajouter = (l: Partial<Saisie>) => (setOuverte(lignes.length), setLignes([...lignes, { designation: "", quantite: 1, unite: "u", prix_ht: 0, tva: m.lignes[0][2], saisie: "", saisieAchat: "", saisieRemise: "", ...l }]));
   const btp = m.btp || Object.keys(cond).some((k) => k !== "acompte");
   return (
     <div className={carte}>
@@ -260,7 +262,17 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
               <button type="button" onClick={() => setLignes(lignes.filter((_, j) => j !== i))} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>
             </div>
           ) : (
-            <div key={i} className="space-y-2 rounded-lg border border-trait p-3">
+            <div key={i} className="rounded-lg border border-trait">
+              {i !== ouverte && l.designation.trim() && !aPerte(propre[i]) && (
+                <button type="button" onClick={() => setOuverte(i)} aria-label={T("Modifier la ligne {a}", { a: i + 1 })} className="flex min-h-14 w-full items-center justify-between gap-3 p-3 text-start">
+                  <span className="min-w-0">
+                    <span className="block font-semibold wrap-anywhere">{l.designation}</span>
+                    <span className="block text-sm text-gris">{[`${l.quantite.toLocaleString(locale())} ${nomUnite(l.unite)}`, l.saisie && `${l.saisie}${l.saisieRemise ? ` −${l.saisieRemise} %` : ""}`].filter(Boolean).join(" × ")}</span>
+                  </span>
+                  <span className="shrink-0 font-semibold">{Number.isFinite(propre[i].prix_ht) ? argent(totalLigne(propre[i])) : ""} <span aria-hidden="true" className="text-route">✎</span></span>
+                </button>
+              )}
+            <div hidden={i !== ouverte && !!l.designation.trim() && !aPerte(propre[i])} onFocusCapture={() => setOuverte(i)} className="space-y-2 p-3">
               <Texte nom={T("Désignation")} maxLength={300} valeur={l.designation} changer={(x) => changer(i, { designation: x })} />
               <Dicter ajouter={(x) => changer(i, { designation: suite(l.designation, x) })} />
               <div className="grid grid-cols-2 gap-2">
@@ -281,8 +293,10 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
                 {l.designation.trim().length > 1 && Number.isFinite(propre[i].prix_ht) && (
                   <button type="button" onClick={() => faire("prix", { p_structure: t.structure.id, p_id: null, p_designation: l.designation, p_unite: l.unite, p_prix: Math.abs(propre[i].prix_ht), p_tva: l.tva }, T("Prix gardé."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Garder dans mes prix")}</button>
                 )}
-                {lignes.length > 1 && <button type="button" onClick={() => setLignes(lignes.filter((_, j) => j !== i))} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>}
+                {lignes.length > 1 && <button type="button" onClick={() => (setOuverte(-1), setLignes(lignes.filter((_, j) => j !== i)))} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>}
+                {i === ouverte && lignes.length > 1 && l.designation.trim() && <button type="button" onClick={() => setOuverte(-1)} className="min-h-11 font-semibold text-route underline underline-offset-4">{T("Ligne terminée")}</button>}
               </div>
+            </div>
             </div>
           ))}
           {(t.prix ?? []).length > 0 && (
@@ -750,65 +764,72 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
           {situations.length > 0 && <p className="text-sm">{T("Déjà facturé : {a} % des travaux, en {b} situation(s).", { a: dejaPct.toLocaleString(locale()), b: situations.length })}</p>}
         </Formulaire>
       )}
-      {action === "accepter" ? <Accepter v={v} faire={faire} fermer={() => setAction("")} /> : action === "acompte" || action === "situation" ? null : (
-        <div className="flex flex-wrap gap-2">
-          <Bouton style="clair" onClick={() => setAction("voir")}>{brouillon ? T("Aperçu") : T("Voir, PDF, image, partager")}</Bouton>
-          {brouillon && <Bouton style="clair" onClick={() => setAction("modifier")}>{T("Modifier")}</Bouton>}
-          {brouillon && (
-            <Bouton onClick={async () => {
-              if (!confirm(T("Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié."))) return;
-              if (await faire("emettre", { p_id: v.id }, T("Numéro donné. Appuyez sur « Partager au client ».") )) setAction("voir");
-            }}>{T("Partager")}</Bouton>
-          )}
-          {v.type === "devis" && v.statut === "emis" && <Bouton onClick={async () => {
-            setInfo(T("Un instant…"));
-            try {
-              const lien = await base<string>("lien_devis", { p_id: v.id });
-              const url = `${location.origin}/signer#${lien}`;
-              await partager([T("Voici votre devis {a} de {b}, d'un montant de {c}.", { a: v.numero ?? "", b: t.facturation?.raison || t.structure.nom, c: argent(v.ttc) }), T("Lisez-le, puis acceptez-le en signant sur votre téléphone, ou refusez-le :"), url].join("\n"));
-              setInfo(T("Lien prêt. Dès que le client répond, le devis passe en « Accepté » ou « Refusé »."));
-            } catch (e) {
-              setInfo(e instanceof Error ? T(e.message) : T("L'action n'a pas abouti. Vérifiez les champs, puis réessayez."));
-            }
-          }}>{T("Faire signer à distance")}</Bouton>}
-          {v.type === "devis" && v.statut === "emis" && <Bouton style="clair" onClick={() => setAction("accepter")}>{T("Le client accepte")}</Bouton>}
-          {v.type === "devis" && v.statut === "emis" && <Bouton style="clair" onClick={() => confirm(T("Noter que le client refuse ce devis ?")) && faire("devis_reponse", { p_id: v.id, p_accepte: false }, T("Devis noté comme refusé."))}>{T("Le client refuse")}</Bouton>}
-          {v.type === "devis" && (v.statut === "accepte" || v.statut === "emis") && (
-            <>
-              {situations.length === 0 && <Bouton style="clair" onClick={() => ouvrir("facture", { ...reprise, source: v.id, lignes: [...v.lignes, ...deductions(acomptes, (n) => T("Acompte déjà facturé, facture n° {a}", { a: n }))] })}>{acomptes.length ? T("Faire la facture finale") : T("Faire la facture")}</Bouton>}
-              {situations.length === 0 && <Bouton style="clair" onClick={() => setAction("acompte")}>{T("Facture d'acompte")}</Bouton>}
-              {acomptes.length === 0 && dejaPct < 100 && <Bouton style="clair" onClick={() => { setAvance(""); setAction("situation"); }}>{situations.length ? T("Situation suivante") : T("Facture de situation")}</Bouton>}
-            </>
-          )}
-          {v.type === "facture" && v.statut === "emis" && (
-            <Bouton style="clair" onClick={() => ouvrir("avoir", { client_id: v.client_id, client: v.client, categorie: v.categorie, lignes: v.lignes.map((l) => ({ ...l, prix_ht: Math.abs(l.prix_ht) })), details: v.details, objet: v.objet, source: v.id })}>{T("Faire un avoir")}</Bouton>
-          )}
-        </div>
-      )}
-      {info && <p role="status" className="font-semibold">{info}</p>}
-      {v.type === "devis" && v.statut === "emis" && v.emis && Date.now() - Date.parse(v.emis) > 5 * 86_400_000 && (
-        <Bouton style="clair" onClick={() => partager([
-          T("Bonjour, je reviens vers vous au sujet du devis {a} du {b}, d'un montant de {c}.", { a: v.numero ?? "", b: jour(v.emis), c: argent(v.ttc) }),
-          T("Avez-vous des questions ? Je peux l'adapter si besoin."),
-          ...(v.lien ? [T("Pour l'accepter, signez ici :"), `${location.origin}/signer#${v.lien}`] : []),
-          t.facturation?.raison || t.structure.nom,
-        ].join("\n"))}>{T("Relancer le client")}</Bouton>
-      )}
-      {v.type === "facture" && v.statut === "emis" && t.facturation?.avis && (
-        <Bouton style="clair" onClick={() => partager([T("Merci pour votre confiance."), T("Si vous êtes satisfait, un avis nous aide beaucoup :"), t.facturation!.avis!, t.facturation?.raison || t.structure.nom].join("\n"))}>{T("Demander un avis au client")}</Bouton>
-      )}
-      {v.reponse_nom && v.statut !== "emis" && <p className="text-sm">{v.statut === "accepte" ? T("Accepté et signé à distance par {a} le {b}", { a: v.reponse_nom, b: jour(v.accepte) }) : T("Devis refusé par {a}, depuis le lien envoyé.", { a: v.reponse_nom })}</p>}
-      <Plus>
-        <div className="flex flex-wrap items-center gap-x-5">
-        {!brouillon && <Partager nom={T("Envoyer au client")} texte={texte} />}
-        {v.client.email && !brouillon && <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href={`mailto:${v.client.email}?subject=${encodeURIComponent(nomCourt(v))}&body=${encodeURIComponent(texte().filter(Boolean).join("\n"))}`}>{T("Écrire un email")}</a>}
-        {v.type !== "avoir" && v.conditions?.acompte !== "oui" && (
-          <button type="button" onClick={() => ouvrir(v.type, { ...reprise, lignes: v.lignes.filter((l) => !l.designation.startsWith(T("Acompte déjà facturé, facture n° {a}", { a: "" }))), conditions: { ...(v.conditions ?? {}), acompte: undefined } })} className="min-h-11 font-semibold underline underline-offset-4">{T("Dupliquer")}</button>
-        )}
-        {brouillon && <button type="button" onClick={() => confirm(T("Supprimer ce brouillon ?")) && faire("supprimer_brouillon", { p_id: v.id }, T("Brouillon supprimé."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Supprimer le brouillon")}</button>}
-        </div>
-        {!brouillon && v.type !== "devis" && <p className="text-sm text-gris">{T("Un document émis ne se modifie pas et ne se supprime pas. Pour corriger une facture, faites un avoir.")}</p>}
-      </Plus>
+      {action === "accepter" ? <Accepter v={v} faire={faire} fermer={() => setAction("")} /> : action === "acompte" || action === "situation" ? null : (() => {
+        // Les boutons dans l'ordre de l'action logique suivante : les 3 premiers restent visibles, le reste va dans « Plus d'options ».
+        const lien = "min-h-11 font-semibold underline underline-offset-4";
+        const devisOuvert = v.type === "devis" && (v.statut === "accepte" || v.statut === "emis");
+        const vieux = v.type === "devis" && v.statut === "emis" && v.emis && Date.now() - Date.parse(v.emis) > 5 * 86_400_000;
+        const liste: [string, ReactNode][] = [];
+        const ajouter = (c: unknown, cle: string, el: ReactNode) => { if (c) liste.push([cle, el]); };
+        ajouter(brouillon, "partager", (
+          <Bouton onClick={async () => {
+            if (!confirm(T("Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié."))) return;
+            if (await faire("emettre", { p_id: v.id }, T("Numéro donné. Appuyez sur « Partager au client ».") )) setAction("voir");
+          }}>{T("Partager")}</Bouton>
+        ));
+        ajouter(brouillon, "modifier", <Bouton style="clair" onClick={() => setAction("modifier")}>{T("Modifier")}</Bouton>);
+        ajouter(v.type === "devis" && v.statut === "accepte" && situations.length === 0 && "1", "facture", <Bouton onClick={() => ouvrir("facture", { ...reprise, source: v.id, lignes: [...v.lignes, ...deductions(acomptes, (n) => T("Acompte déjà facturé, facture n° {a}", { a: n }))] })}>{acomptes.length ? T("Faire la facture finale") : T("Faire la facture")}</Bouton>);
+        ajouter(vieux, "relancer", (
+          <Bouton style="clair" onClick={() => partager([
+            T("Bonjour, je reviens vers vous au sujet du devis {a} du {b}, d'un montant de {c}.", { a: v.numero ?? "", b: jour(v.emis!), c: argent(v.ttc) }),
+            T("Avez-vous des questions ? Je peux l'adapter si besoin."),
+            ...(v.lien ? [T("Pour l'accepter, signez ici :"), `${location.origin}/signer#${v.lien}`] : []),
+            t.facturation?.raison || t.structure.nom,
+          ].join("\n"))}>{T("Relancer le client")}</Bouton>
+        ));
+        ajouter(v.type === "devis" && v.statut === "emis", "signer", <Bouton onClick={async () => {
+          setInfo(T("Un instant…"));
+          try {
+            const lien = await base<string>("lien_devis", { p_id: v.id });
+            const url = `${location.origin}/signer#${lien}`;
+            await partager([T("Voici votre devis {a} de {b}, d'un montant de {c}.", { a: v.numero ?? "", b: t.facturation?.raison || t.structure.nom, c: argent(v.ttc) }), T("Lisez-le, puis acceptez-le en signant sur votre téléphone, ou refusez-le :"), url].join("\n"));
+            setInfo(T("Lien prêt. Dès que le client répond, le devis passe en « Accepté » ou « Refusé »."));
+          } catch (e) {
+            setInfo(e instanceof Error ? T(e.message) : T("L'action n'a pas abouti. Vérifiez les champs, puis réessayez."));
+          }
+        }}>{T("Faire signer à distance")}</Bouton>);
+        ajouter(v.type === "devis" && v.statut === "emis", "accepte", <Bouton style="clair" onClick={() => setAction("accepter")}>{T("Le client accepte")}</Bouton>);
+        ajouter("1", "voir", <Bouton style="clair" onClick={() => setAction("voir")}>{brouillon ? T("Aperçu") : T("Voir, PDF, image, partager")}</Bouton>);
+        ajouter(v.type === "facture" && v.statut === "emis" && !brouillon && "1", "envoyer", <Partager nom={T("Envoyer au client")} texte={texte} />);
+        ajouter(v.type === "devis" && v.statut === "emis", "refuse", <Bouton style="clair" onClick={() => confirm(T("Noter que le client refuse ce devis ?")) && faire("devis_reponse", { p_id: v.id, p_accepte: false }, T("Devis noté comme refusé."))}>{T("Le client refuse")}</Bouton>);
+        ajouter(devisOuvert && v.statut === "emis" && situations.length === 0 && "1", "facture2", <Bouton style="clair" onClick={() => ouvrir("facture", { ...reprise, source: v.id, lignes: [...v.lignes, ...deductions(acomptes, (n) => T("Acompte déjà facturé, facture n° {a}", { a: n }))] })}>{acomptes.length ? T("Faire la facture finale") : T("Faire la facture")}</Bouton>);
+        ajouter(devisOuvert && situations.length === 0 && "1", "acompte", <Bouton style="clair" onClick={() => setAction("acompte")}>{T("Facture d'acompte")}</Bouton>);
+        ajouter(devisOuvert && acomptes.length === 0 && dejaPct < 100 && "1", "situation", <Bouton style="clair" onClick={() => { setAvance(""); setAction("situation"); }}>{situations.length ? T("Situation suivante") : T("Facture de situation")}</Bouton>);
+        ajouter(v.type === "facture" && v.statut === "emis", "avoir", <Bouton style="clair" onClick={() => ouvrir("avoir", { client_id: v.client_id, client: v.client, categorie: v.categorie, lignes: v.lignes.map((l) => ({ ...l, prix_ht: Math.abs(l.prix_ht) })), details: v.details, objet: v.objet, source: v.id })}>{T("Faire un avoir")}</Bouton>);
+        ajouter(v.type === "facture" && v.statut === "emis" && t.facturation?.avis, "avis", (
+          <Bouton style="clair" onClick={() => partager([T("Merci pour votre confiance."), T("Si vous êtes satisfait, un avis nous aide beaucoup :"), t.facturation!.avis!, t.facturation?.raison || t.structure.nom].join("\n"))}>{T("Demander un avis au client")}</Bouton>
+        ));
+        ajouter(!brouillon && v.type !== "facture" && "1", "envoyer2", <Partager nom={T("Envoyer au client")} texte={texte} />);
+        ajouter(v.client.email && !brouillon && "1", "email", <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href={`mailto:${v.client.email}?subject=${encodeURIComponent(nomCourt(v))}&body=${encodeURIComponent(texte().filter(Boolean).join("\n"))}`}>{T("Écrire un email")}</a>);
+        ajouter(v.type !== "avoir" && v.conditions?.acompte !== "oui" && "1", "dupliquer", (
+          <button type="button" onClick={() => ouvrir(v.type, { ...reprise, lignes: v.lignes.filter((l) => !l.designation.startsWith(T("Acompte déjà facturé, facture n° {a}", { a: "" }))), conditions: { ...(v.conditions ?? {}), acompte: undefined } })} className={lien}>{T("Dupliquer")}</button>
+        ));
+        ajouter(brouillon, "supprimer", <button type="button" onClick={() => confirm(T("Supprimer ce brouillon ?")) && faire("supprimer_brouillon", { p_id: v.id }, T("Brouillon supprimé."))} className={lien}>{T("Supprimer le brouillon")}</button>);
+        const vus = liste.slice(0, 3), reste = liste.slice(3);
+        return (
+          <>
+            <div className="flex flex-wrap gap-2">{vus.map(([c, el]) => <Fragment key={c}>{el}</Fragment>)}</div>
+            {info && <p role="status" className="font-semibold">{info}</p>}
+            {v.reponse_nom && v.statut !== "emis" && <p className="text-sm">{v.statut === "accepte" ? T("Accepté et signé à distance par {a} le {b}", { a: v.reponse_nom, b: jour(v.accepte) }) : T("Devis refusé par {a}, depuis le lien envoyé.", { a: v.reponse_nom })}</p>}
+            {(reste.length > 0 || (!brouillon && v.type !== "devis")) && (
+              <Plus>
+                <div className="flex flex-wrap items-center gap-2">{reste.map(([c, el]) => <Fragment key={c}>{el}</Fragment>)}</div>
+                {!brouillon && v.type !== "devis" && <p className="text-sm text-gris">{T("Un document émis ne se modifie pas et ne se supprime pas. Pour corriger une facture, faites un avoir.")}</p>}
+              </Plus>
+            )}
+          </>
+        );
+      })()}
       {action === "voir" && <Feuille v={v} t={t} fermer={() => setAction("")} />}
     </li>
   );

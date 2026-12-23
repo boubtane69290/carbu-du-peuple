@@ -2427,5 +2427,7 @@ const textes: Record<string, string> = {
   "Ajouter ou modifier un véhicule": "Fahrzeug hinzufügen oder ändern",
   "Relevé de carte carburant": "Tankkartenabrechnung",
   "Indemnités kilométriques et recharge": "Kilometerpauschale und Laden",
+  "Modifier la ligne {a}": "Zeile {a} bearbeiten",
+  "Ligne terminée": "Zeile fertig",
 };
 export default textes;

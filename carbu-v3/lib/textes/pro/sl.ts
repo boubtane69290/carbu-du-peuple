@@ -2427,5 +2427,7 @@ const textes: Record<string, string> = {
   "Ajouter ou modifier un véhicule": "Dodaj ali uredi vozilo",
   "Relevé de carte carburant": "Izpisek kartice za gorivo",
   "Indemnités kilométriques et recharge": "Kilometrina in polnjenje",
+  "Modifier la ligne {a}": "Uredi vrstico {a}",
+  "Ligne terminée": "Vrstica končana",
 };
 export default textes;
