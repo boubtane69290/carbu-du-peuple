@@ -228,7 +228,7 @@ function ToutesLesOptions({ pays }: { pays: string }) {
         </ul>
         {(!france || langueCourante() !== "fr") && <p className="mt-4">{t("L'Espace Pro est dans votre langue et dans votre monnaie. Les règles sur les amendes et la comptabilité sont celles de la France.")}</p>}
         <Link href="/pro" className="mt-5 flex h-14 items-center justify-center rounded-lg bg-white text-lg font-extrabold text-asphalte">
-          {t("Découvrir l'Espace Pro")}
+          {t("Gérer mon entreprise")}
         </Link>
       </section>
     </>
@@ -241,7 +241,15 @@ const BOUTONS = [
   { vers: "/particulier#auto", nom: "Mon véhicule", trace: ICONES.cout },
   { vers: "/particulier#cout", nom: "Le coût de votre trajet", trace: ICONES.economie },
 ];
-const BOUTONS_PRO = [{ vers: "/pro", nom: "Ouvrir l'Espace Pro", trace: ICONES.camion }, BOUTONS[0], BOUTONS[1], BOUTONS[3]];
+// Pour les pros : ce que l'application fait pour l'entreprise, de haut en bas.
+const POUR_PRO = [
+  "Devis et factures en quelques minutes, même dictés à la voix",
+  "Chantiers, interventions, photos avant et après, bons signés",
+  "Planning de l'équipe, heures, congés",
+  "Véhicules, pleins, frais et notes de restaurant",
+  "Clients, relances et export pour le comptable",
+  "Fonctionne même sans réseau",
+];
 const PROFILS = [["particulier", "Particulier"], ["pro", "Professionnel"]] as const;
 
 export default function Accueil() {
@@ -277,8 +285,31 @@ export default function Accueil() {
 
         <MoinsCher key={pays} pays={pays} />
 
+        {profil === "pro" ? (
+          <nav aria-label={t("Choisir un mode")} className="mt-4 space-y-3">
+            <Link href="/pro" className="flex min-h-20 items-center gap-4 rounded-xl bg-signal p-4 text-asphalte active:brightness-95">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-10 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={ICONES.camion} /></svg>
+              <span>
+                <span className="block text-2xl leading-tight font-extrabold">{t("Gérer mon entreprise")}</span>
+                <span className="block font-semibold">{t("Gratuit, sur le téléphone, pour toute l'équipe")}</span>
+              </span>
+            </Link>
+            <ul className="space-y-2 rounded-xl bg-white p-4">
+              {POUR_PRO.map((x) => (
+                <li key={x} className="flex gap-3">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-gain" fill="none" stroke="currentColor" strokeWidth="3.5"><path d="m4 12.5 5.5 5.5L20 6.5" /></svg>
+                  <span className="font-semibold">{t(x)}</span>
+                </li>
+              ))}
+            </ul>
+            <Link href="/particulier" className="flex min-h-16 items-center gap-4 rounded-xl bg-white p-4 text-asphalte active:brightness-95">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-8 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={ICONES.station} /></svg>
+              <span className="text-lg leading-tight font-extrabold">{t("Carburant le moins cher, près de vous et sur votre trajet")}</span>
+            </Link>
+          </nav>
+        ) : (
         <nav aria-label={t("Choisir un mode")} className="mt-4 grid grid-cols-2 gap-3">
-          {(profil === "pro" ? BOUTONS_PRO : BOUTONS).map((b, i) => (
+          {BOUTONS.map((b, i) => (
             <Link key={b.vers} href={b.vers} className={`flex min-h-32 flex-col justify-between gap-2 rounded-xl p-4 text-asphalte active:brightness-95 ${i === 0 ? "bg-signal" : "bg-white"}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true" className="size-9 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d={b.trace} />
@@ -287,6 +318,7 @@ export default function Accueil() {
             </Link>
           ))}
         </nav>
+        )}
         {profil !== "pro" && proConfigure && <Link href="/particulier#compte" className="mt-3 flex min-h-11 items-center font-semibold underline underline-offset-4">{t("Mon compte : garder mes données")}</Link>}
       </div>
 

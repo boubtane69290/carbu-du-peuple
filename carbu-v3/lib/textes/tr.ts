@@ -1041,5 +1041,14 @@ const textes: Record<string, string> = {
   "Aujourd'hui, le moins cher de vos favoris : {prix}. Me prévenir à :": "Bugün favorilerinizin en ucuzu: {prix}. Şu fiyatta haber ver:",
   "Autre prix": "Başka fiyat",
   "Chargement…": "Yükleniyor…",
+  "Devis et factures en quelques minutes, même dictés à la voix": "Teklif ve faturalar dakikalar içinde, sesle bile",
+  "Chantiers, interventions, photos avant et après, bons signés": "Şantiyeler, müdahaleler, önce-sonra fotoğrafları, imzalı formlar",
+  "Planning de l'équipe, heures, congés": "Ekip planı, saatler, izinler",
+  "Véhicules, pleins, frais et notes de restaurant": "Araçlar, yakıt, masraflar ve restoran fişleri",
+  "Clients, relances et export pour le comptable": "Müşteriler, hatırlatmalar ve muhasebeci için dışa aktarma",
+  "Fonctionne même sans réseau": "Ağ olmadan bile çalışır",
+  "Gérer mon entreprise": "İşletmemi yönet",
+  "Gratuit, sur le téléphone, pour toute l'équipe": "Ücretsiz, telefonda, tüm ekip için",
+  "Carburant le moins cher, près de vous et sur votre trajet": "En ucuz yakıt, yakınınızda ve güzergâhınızda",
 };
 export default textes;

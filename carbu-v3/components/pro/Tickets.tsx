@@ -1,5 +1,6 @@
 "use client";
 
+import { BilanDepenses } from "@/components/pro/BilanDepenses";
 import { lireFichier, pourEnvoi } from "@/lib/stockage-fichiers";
 import Partager from "@/components/Partager";
 import { fichierTexte, partagerFichiers } from "@/lib/partage";
@@ -290,6 +291,7 @@ function TicketsEtFrais(p: PropsPro) {
       <Avances {...p} />
       <FraisPerso {...p} />
       {compta && actuel && <Comparaison {...p} mois={actuel} />}
+      {compta && <BilanDepenses {...p} />}
       {compta && <BilanAnnee {...p} />}
       {compta && projets.some((x) => x.nom !== T("Sans chantier ni client")) && (
         <Bloc titre={T("Coût par chantier ou client")} range nombre={projets.length}>

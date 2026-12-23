@@ -1041,5 +1041,14 @@ const textes: Record<string, string> = {
   "Aujourd'hui, le moins cher de vos favoris : {prix}. Me prévenir à :": "اليوم، الأرخص في مفضلاتك: {prix}. نبّهني عند:",
   "Autre prix": "سعر آخر",
   "Chargement…": "جارٍ التحميل…",
+  "Devis et factures en quelques minutes, même dictés à la voix": "عروض أسعار وفواتير في دقائق، حتى بالإملاء الصوتي",
+  "Chantiers, interventions, photos avant et après, bons signés": "الورشات، التدخلات، صور قبل وبعد، تقارير موقعة",
+  "Planning de l'équipe, heures, congés": "تخطيط الفريق، الساعات، الإجازات",
+  "Véhicules, pleins, frais et notes de restaurant": "المركبات، التعبئة، المصاريف وفواتير المطاعم",
+  "Clients, relances et export pour le comptable": "العملاء، التذكيرات والتصدير للمحاسب",
+  "Fonctionne même sans réseau": "يعمل حتى بدون شبكة",
+  "Gérer mon entreprise": "إدارة شركتي",
+  "Gratuit, sur le téléphone, pour toute l'équipe": "مجاني، على الهاتف، لكل الفريق",
+  "Carburant le moins cher, près de vous et sur votre trajet": "أرخص وقود، قربك وعلى طريقك",
 };
 export default textes;

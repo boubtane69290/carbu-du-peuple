@@ -1041,5 +1041,14 @@ const textes: Record<string, string> = {
   "Aujourd'hui, le moins cher de vos favoris : {prix}. Me prévenir à :": "Hoy, el más barato de sus favoritos: {prix}. Avisarme a:",
   "Autre prix": "Otro precio",
   "Chargement…": "Cargando…",
+  "Devis et factures en quelques minutes, même dictés à la voix": "Presupuestos y facturas en minutos, incluso dictados por voz",
+  "Chantiers, interventions, photos avant et après, bons signés": "Obras, intervenciones, fotos de antes y después, partes firmados",
+  "Planning de l'équipe, heures, congés": "Planificación del equipo, horas, vacaciones",
+  "Véhicules, pleins, frais et notes de restaurant": "Vehículos, repostajes, gastos y tickets de restaurante",
+  "Clients, relances et export pour le comptable": "Clientes, recordatorios y exportación para el contable",
+  "Fonctionne même sans réseau": "Funciona incluso sin cobertura",
+  "Gérer mon entreprise": "Gestionar mi empresa",
+  "Gratuit, sur le téléphone, pour toute l'équipe": "Gratis, en el móvil, para todo el equipo",
+  "Carburant le moins cher, près de vous et sur votre trajet": "Combustible más barato, cerca de usted y en su ruta",
 };
 export default textes;

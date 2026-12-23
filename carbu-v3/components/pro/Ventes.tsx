@@ -239,8 +239,10 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
           )}
           {!fr && <Coche coche={ttc} changer={setTtc}>{T("J'écris les prix TTC")}</Coche>}
           {type !== "avoir" && (toutDicter ? (
-            <DicterTout fermer={() => setToutDicter(false)} ajouter={(o, ls) => {
+            <DicterTout fermer={() => setToutDicter(false)} ajouter={(o, ls, c) => {
               if (o && !objet.trim()) setObjet(o);
+              // Le client dicté remplit la fiche à la main, sauf si un client est déjà choisi ou écrit.
+              if (c && !client) setLibre((x) => ({ ...x, nom: x.nom?.trim() ? x.nom : c.nom, adresse: x.adresse?.trim() ? x.adresse : c.adresse }));
               const nouvelles = ls.map((l): Saisie => ({ designation: l.designation, quantite: l.quantite, unite: l.unite, prix_ht: 0, tva: m.lignes[0][2], saisie: String(l.prix).replace(".", ","), saisieAchat: "", saisieRemise: "" }));
               // La ligne vide du départ est remplacée, les lignes déjà écrites sont gardées.
               const gardees = lignes.filter((l) => l.titre || l.saisie.trim());
@@ -434,7 +436,7 @@ function ChampLibre({ ajouter, pris }: { ajouter: (nom: string, valeur: string) 
 }
 
 /** Tout le devis d'une traite : la phrase dictée (ou écrite) devient l'objet et les lignes, vérifiés avant d'être ajoutés. */
-function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: LigneDictee[]) => void; fermer: () => void }) {
+function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: LigneDictee[], client?: { nom: string; adresse: string }) => void; fermer: () => void }) {
   const [phrase, setPhrase] = useState("");
   const [compris, setCompris] = useState<Dictee | null>(null);
   const [msg, setMsg] = useState("");
@@ -460,6 +462,8 @@ function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: Lign
         <div className="space-y-2">
           <h4 className="text-lg font-extrabold">{T("Voici ce que j'ai compris")}</h4>
           <Texte nom={T("Objet")} maxLength={200} valeur={compris.objet} changer={(x) => setCompris({ ...compris, objet: x })} />
+          <Texte nom={T("Nom du client")} placeholder={T("Facultatif : dites « pour Madame Dupont »")} maxLength={160} valeur={compris.client?.nom ?? ""} changer={(x) => setCompris({ ...compris, client: { nom: x, adresse: compris.client?.adresse ?? "" } })} />
+          <Texte nom={T("Adresse du client")} placeholder={T("Facultatif : dites « 12 rue de la Paix, Lyon »")} maxLength={300} valeur={compris.client?.adresse ?? ""} changer={(x) => setCompris({ ...compris, client: { nom: compris.client?.nom ?? "", adresse: x } })} />
           {compris.lignes.map((l, i) => (
             <div key={i} className="space-y-2 rounded-lg bg-brume p-3">
               <Texte nom={T("Désignation")} maxLength={300} valeur={l.designation} changer={(x) => changer(i, { designation: x })} />
@@ -472,7 +476,7 @@ function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: Lign
             </div>
           ))}
           <div className="grid grid-cols-2 gap-2">
-            <Bouton onClick={() => { ajouter(compris.objet, compris.lignes.filter((l) => l.designation.trim() && l.quantite > 0 && Number.isFinite(l.prix))); fermer(); }}>{T("Ajouter au devis")}</Bouton>
+            <Bouton onClick={() => { ajouter(compris.objet, compris.lignes.filter((l) => l.designation.trim() && l.quantite > 0 && Number.isFinite(l.prix)), compris.client); fermer(); }}>{T("Ajouter au devis")}</Bouton>
             <Bouton style="clair" onClick={fermer}>{T("Annuler")}</Bouton>
           </div>
         </div>

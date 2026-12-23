@@ -1041,5 +1041,14 @@ const textes: Record<string, string> = {
   "Aujourd'hui, le moins cher de vos favoris : {prix}. Me prévenir à :": "Í dag er ódýrust af eftirlætum þínum: {prix}. Láttu mig vita við:",
   "Autre prix": "Annað verð",
   "Chargement…": "Hleður…",
+  "Devis et factures en quelques minutes, même dictés à la voix": "Tilboð og reikningar á nokkrum mínútum, jafnvel lesin inn",
+  "Chantiers, interventions, photos avant et après, bons signés": "Verkstaðir, útköll, myndir fyrir og eftir, undirritaðar skýrslur",
+  "Planning de l'équipe, heures, congés": "Skipulag teymis, tímar, leyfi",
+  "Véhicules, pleins, frais et notes de restaurant": "Ökutæki, eldsneyti, útgjöld og veitingareikningar",
+  "Clients, relances et export pour le comptable": "Viðskiptavinir, áminningar og útflutningur fyrir bókara",
+  "Fonctionne même sans réseau": "Virkar jafnvel án sambands",
+  "Gérer mon entreprise": "Stjórna fyrirtækinu mínu",
+  "Gratuit, sur le téléphone, pour toute l'équipe": "Ókeypis, í símanum, fyrir allt teymið",
+  "Carburant le moins cher, près de vous et sur votre trajet": "Ódýrasta eldsneytið, nálægt þér og á leiðinni",
 };
 export default textes;

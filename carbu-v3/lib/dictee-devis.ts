@@ -4,7 +4,7 @@
 // « Remplacement robinet salle de bain, main d'œuvre 80 euros, déplacement 30 euros, 3 joints à 5 euros, mitigeur 120 euros »
 
 export interface LigneDictee { designation: string; quantite: number; unite: string; prix: number }
-export interface Dictee { objet: string; lignes: LigneDictee[] }
+export interface Dictee { objet: string; lignes: LigneDictee[]; client?: { nom: string; adresse: string } }
 
 const MONNAIE = "euros?|eur|€|dollars?|\\$|livres?|£|francs?|chf|zlotys?|złotych|zł|lei|leu|kr|krónur|krónu|lira|tl|kuna|dirhams?|dh|mad|dinars?|da"
 const PRIX = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:${MONNAIE})(?:\\s+(\\d{1,2})(?!\\s*(?:${MONNAIE}|[a-zà-ÿ])))?`, "giu");
@@ -106,8 +106,21 @@ function ligne(morceau: string): LigneDictee | null {
   return { designation, quantite, unite, prix: total && quantite > 1 ? Math.round((prix! / quantite) * 100) / 100 : prix! };
 }
 
+const CIVILITE = "monsieur|madame|mademoiselle|mme|mlle|m\\.|mr|mrs|ms|herr|frau|señor|señora|signor|signora|senhor|senhora|meneer|mevrouw|bay|bayan|pan|pani|domnul|doamna|gospodin|gospođa|gospa";
+const VOIE = "rue|avenue|av\\.|boulevard|bd|chemin|allée|allee|place|impasse|route|quai|cours|square|lotissement|résidence|street|road|avenue|lane|straße|strasse|calle|via|rua|straat|caddesi|sokak|ulica|strada|cesta";
+/** « pour Madame Dupont, 12 rue de la Paix 69002 Lyon » : le client et son adresse, retirés de la phrase. */
+function client(texte: string): { reste: string; nom: string; adresse: string } {
+  let reste = texte, nom = "", adresse = "";
+  const a = new RegExp(`\\b(\\d{1,4}(?:\\s*(?:bis|ter))?\\s*,?\\s+(?:${VOIE})\\s+[^\\d,;]{2,60}?(?:\\s+\\d{4,5}\\s+[A-Za-zÀ-ÿ'’-]+(?:[ -][A-Za-zÀ-ÿ'’-]+)?)?)(?=\\s*(?:[,;]|$|\\s(?:main|déplacement|deplacement|pose|fournitures?|labou?r|travel|\\d)))`, "iu").exec(reste);
+  if (a) { adresse = nettoyer(a[1]); reste = reste.slice(0, a.index) + " , " + reste.slice(a.index + a[0].length); }
+  const n = new RegExp(`\\b(?:pour|client|cliente|chez|for|customer|für|kunde|para|cliente|per|voor|klant|için|dla|pentru|za|fyrir)\\s+((?:(?:${CIVILITE})\\s+)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’-]+(?:\\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+)?)`, "iu").exec(reste);
+  if (n && !/\\d/.test(n[1]) && !DEBUTS.test(n[1])) { nom = majuscule(nettoyer(n[1])); reste = reste.slice(0, n.index) + " , " + reste.slice(n.index + n[0].length); }
+  return { reste, nom, adresse };
+}
+
 export function comprendre(phrase: string): Dictee {
-  const texte = enChiffres(phrase.replace(/(\d)\s*€/g, "$1 euros").replace(/\s+/g, " ").trim());
+  const c = client(enChiffres(phrase.replace(/(\d)\s*€/g, "$1 euros").replace(/\s+/g, " ").trim()));
+  const texte = c.reste.replace(/\s*,\s*(,\s*)+/g, ", ").replace(/^\s*,\s*/, "").trim();
   const parts = morceaux(texte);
   let objet = "";
   const lignes: LigneDictee[] = [];
@@ -132,5 +145,5 @@ export function comprendre(phrase: string): Dictee {
     if (l) lignes.push(l);
     else if (!objet && lignes.length === 0) objet = majuscule(morceau);
   });
-  return { objet, lignes };
+  return { objet, lignes, ...(c.nom || c.adresse ? { client: { nom: c.nom, adresse: c.adresse } } : {}) };
 }

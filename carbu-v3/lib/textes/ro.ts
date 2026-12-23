@@ -1041,5 +1041,14 @@ const textes: Record<string, string> = {
   "Aujourd'hui, le moins cher de vos favoris : {prix}. Me prévenir à :": "Azi, cea mai ieftină dintre favorite: {prix}. Anunță-mă la:",
   "Autre prix": "Alt preț",
   "Chargement…": "Se încarcă…",
+  "Devis et factures en quelques minutes, même dictés à la voix": "Devize și facturi în câteva minute, chiar dictate vocal",
+  "Chantiers, interventions, photos avant et après, bons signés": "Șantiere, intervenții, poze înainte și după, rapoarte semnate",
+  "Planning de l'équipe, heures, congés": "Planificarea echipei, ore, concedii",
+  "Véhicules, pleins, frais et notes de restaurant": "Vehicule, alimentări, cheltuieli și note de restaurant",
+  "Clients, relances et export pour le comptable": "Clienți, mementouri și export pentru contabil",
+  "Fonctionne même sans réseau": "Funcționează chiar și fără rețea",
+  "Gérer mon entreprise": "Gestionează-mi firma",
+  "Gratuit, sur le téléphone, pour toute l'équipe": "Gratuit, pe telefon, pentru toată echipa",
+  "Carburant le moins cher, près de vous et sur votre trajet": "Cel mai ieftin carburant, aproape și pe traseul dvs.",
 };
 export default textes;

@@ -22,6 +22,8 @@ export function NouveauFrais({ t, faire }: PropsPro) {
   const [quand, setQuand] = useState(maintenantLocal);
   const [photo, setPhoto] = useState<string | null>(null);
   const [convives, setConvives] = useState("");
+  const [plaque, setPlaque] = useState("");
+  const autreVehicule = vehicule === "__autre__";
   const avecVehicule = FRAIS_VEHICULE.has(type);
   const noms = t.membres.map((m) => m.nom);
   const choisis = convives.split(",").map((x) => x.trim()).filter(Boolean);
@@ -33,13 +35,14 @@ export function NouveauFrais({ t, faire }: PropsPro) {
       envoyer={async () => {
         if (!type) return T("Choisissez le type de frais.");
         if (avecVehicule && !vehicule) return T("Choisissez le véhicule.");
+        if (autreVehicule && plaque.replace(/[^a-z0-9]/gi, "").length < 4) return T("Écrivez la plaque du véhicule.");
         if (type === "autre" && detail.trim().length < 2) return T("Écrivez ce que c'est.");
         const m = lireArgent(montant);
         const x = tva.trim() ? lireArgent(tva) : null;
         if (!(m > 0)) return T("Indiquez le montant payé.");
         if (x !== null && !(x >= 0 && x < m)) return T("La TVA doit être plus petite que le montant.");
         if (!quand) return T("Indiquez la date et l'heure.");
-        const args = { p_structure: t.structure.id, p_convives: !avecVehicule ? convives : "", p_vehicule: vehicule || null, p_type: type, p_quand: new Date(quand).toISOString(), p_montant: m, p_tva: x, p_detail: detail, p_projet: projet, p_photo: photo ? await pourEnvoi(photo) : photo, p_numero: numero };
+        const args = { p_structure: t.structure.id, p_convives: !avecVehicule ? convives : "", p_vehicule: vehicule && !autreVehicule ? vehicule : null, p_plaque: autreVehicule ? plaque : "", p_type: type, p_quand: new Date(quand).toISOString(), p_montant: m, p_tva: x, p_detail: detail, p_projet: projet, p_photo: photo ? await pourEnvoi(photo) : photo, p_numero: numero };
         if (!pasEnDouble(numero, [...t.frais, ...t.tickets].map((f) => f.numero))) return;
         if (await faire("frais", args, T("Frais enregistré."))) {
           retenir();
@@ -98,8 +101,9 @@ export function NouveauFrais({ t, faire }: PropsPro) {
         </fieldset>
       )}
       {champProjet}
-      {(avecVehicule || !type) && <Choix nom={T("Véhicule")} valeur={vehicule} changer={setVehicule} vide={T("Choisir")} options={t.vehicules.map((v) => [v.id, nomVehicule(v)])} />}
-      {!avecVehicule && type && t.vehicules.length > 0 && <Choix nom={T("Véhicule (facultatif)")} valeur={vehicule} changer={setVehicule} vide={T("Aucun véhicule")} options={t.vehicules.map((v) => [v.id, nomVehicule(v)])} />}
+      {(avecVehicule || !type) && <Choix nom={T("Véhicule")} valeur={vehicule} changer={setVehicule} vide={T("Choisir")} options={[...t.vehicules.map((v): [string, string] => [v.id, nomVehicule(v)]), ["__autre__", T("Autre véhicule (j'écris la plaque)")]]} />}
+      {!avecVehicule && type && <Choix nom={T("Véhicule (facultatif)")} valeur={vehicule} changer={setVehicule} vide={T("Aucun véhicule")} options={[...t.vehicules.map((v): [string, string] => [v.id, nomVehicule(v)]), ["__autre__", T("Autre véhicule (j'écris la plaque)")]]} />}
+      {autreVehicule && <Texte nom={T("Plaque du véhicule")} placeholder="AB-123-CD" maxLength={20} valeur={plaque} changer={(x) => setPlaque(x.toUpperCase())} />}
       <Texte nom={type && !avecVehicule ? T("C'est une facture de quoi ?") : T("Précision")} placeholder={type === "repas" ? T("Par exemple : repas de midi de l'équipe") : type === "autre" ? T("Par exemple : vêtements de travail, formation…") : T("Facultatif")} maxLength={120} valeur={detail} changer={setDetail} />
       <p className="text-[0.95rem] text-gris">{T("Gardez le justificatif papier.")}</p>
     </Formulaire>

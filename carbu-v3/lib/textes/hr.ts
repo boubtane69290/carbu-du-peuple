@@ -1041,5 +1041,14 @@ const textes: Record<string, string> = {
   "Aujourd'hui, le moins cher de vos favoris : {prix}. Me prévenir à :": "Danas najjeftinija od vaših omiljenih: {prix}. Obavijesti me na:",
   "Autre prix": "Druga cijena",
   "Chargement…": "Učitavanje…",
+  "Devis et factures en quelques minutes, même dictés à la voix": "Ponude i računi za nekoliko minuta, čak i diktirani glasom",
+  "Chantiers, interventions, photos avant et après, bons signés": "Gradilišta, intervencije, fotografije prije i poslije, potpisani izvještaji",
+  "Planning de l'équipe, heures, congés": "Planiranje tima, sati, godišnji",
+  "Véhicules, pleins, frais et notes de restaurant": "Vozila, točenja goriva, troškovi i računi iz restorana",
+  "Clients, relances et export pour le comptable": "Klijenti, podsjetnici i izvoz za knjigovođu",
+  "Fonctionne même sans réseau": "Radi i bez mreže",
+  "Gérer mon entreprise": "Upravljaj svojom tvrtkom",
+  "Gratuit, sur le téléphone, pour toute l'équipe": "Besplatno, na mobitelu, za cijeli tim",
+  "Carburant le moins cher, près de vous et sur votre trajet": "Najjeftinije gorivo, u blizini i na vašoj ruti",
 };
 export default textes;

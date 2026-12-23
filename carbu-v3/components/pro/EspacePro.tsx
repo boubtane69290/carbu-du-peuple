@@ -31,7 +31,7 @@ import { useStocke } from "@/lib/stockage";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 
 type Ecran = "chargement" | "connexion" | "motdepasse" | "creation" | "choix" | "tableau";
-type Onglet = "journee" | "flotte" | "suivi" | "tickets" | "devis" | "gestion";
+import { Menu, type Onglet } from "@/components/pro/Menu";
 interface Espace {
   id: string;
   nom: string;
@@ -264,7 +264,10 @@ export default function EspacePro() {
     <div className="mx-auto min-h-dvh max-w-xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <header className="bg-brume px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-4">
         <div className="flex items-center justify-between gap-3">
-          <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">{T("Changer de mode")}</Link>
+          <span className="flex items-center gap-3">
+            {t && ecran === "tableau" && <Menu t={t} visibles={onglets.filter(([, , v]) => v).map(([o]) => o)} aller={setOnglet} />}
+            <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">{T("Changer de mode")}</Link>
+          </span>
           <ChoixLangue valeur={langue} changer={setLangue} style="max-w-[50%] border border-gris/40 bg-white" />
         </div>
         <h1 className="mt-2 text-3xl leading-tight font-extrabold">{t && ecran === "tableau" ? t.structure.nom : T("Espace Pro, Flottes & Locations")}</h1>
