@@ -2018,5 +2018,18 @@ const textes: Record<string, string> = {
   "Aucune tâche pour le moment.": "Şimdilik görev yok.",
   "Ce lien donne accès à ce chantier seulement. L'entreprise peut le couper à tout moment.": "Bu bağlantı yalnızca bu şantiyeye erişim verir. Firma istediği zaman kesebilir.",
   "Ce lien n'est plus valable. Demandez-en un nouveau à l'entreprise.": "Bu bağlantı artık geçerli değil. Firmadan yenisini isteyin.",
+  "Ce que vous voyez dans l'application": "Uygulamada gördükleriniz",
+  "Gardez seulement ce qui sert à votre métier : l'écran est plus simple pour toute l'équipe. Une partie cachée garde ses données, et revient d'un toucher.": "Yalnızca mesleğinize yarayanı tutun: ekran tüm ekip için daha basit olur. Gizlenen bölüm verilerini korur ve bir dokunuşla geri gelir.",
+  "C'est enregistré pour toute l'équipe.": "Tüm ekip için kaydedildi.",
+  "Chantiers, tâches et courses": "Şantiyeler, görevler ve alışveriş",
+  "Heures de travail": "Çalışma saatleri",
+  "Atelier et entretien": "Atölye ve bakım",
+  "Missions et planning": "Görevler ve planlama",
+  "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV.": "Şantiye kartı, görevler, malzemeler, alışveriş listesi, fotoğraflar, fişler ve tutanaklar.",
+  "Début et fin de journée, feuille d'heures du mois.": "Gün başı ve sonu, aylık saat çizelgesi.",
+  "Ce qu'il y a au dépôt, et qui a quel outil.": "Depoda ne var ve hangi alet kimde.",
+  "Devis signés, factures, avoirs.": "İmzalı teklifler, faturalar, iade faturaları.",
+  "Réparations et entretien des véhicules.": "Araç onarımı ve bakımı.",
+  "Les missions de chaque jour et la semaine de l'équipe.": "Her günün görevleri ve ekibin haftası.",
 };
 export default textes;

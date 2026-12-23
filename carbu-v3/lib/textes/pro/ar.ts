@@ -2018,5 +2018,18 @@ const textes: Record<string, string> = {
   "Aucune tâche pour le moment.": "لا مهام حاليًا.",
   "Ce lien donne accès à ce chantier seulement. L'entreprise peut le couper à tout moment.": "يمنح هذا الرابط الوصول إلى هذه الورشة فقط. يمكن للشركة قطعه في أي وقت.",
   "Ce lien n'est plus valable. Demandez-en un nouveau à l'entreprise.": "هذا الرابط لم يعد صالحًا. اطلب رابطًا جديدًا من الشركة.",
+  "Ce que vous voyez dans l'application": "ما تراه في التطبيق",
+  "Gardez seulement ce qui sert à votre métier : l'écran est plus simple pour toute l'équipe. Une partie cachée garde ses données, et revient d'un toucher.": "احتفظ فقط بما يفيد مهنتك: تصبح الشاشة أبسط للفريق كله. الجزء المخفي يحتفظ ببياناته ويعود بلمسة.",
+  "C'est enregistré pour toute l'équipe.": "تم الحفظ للفريق كله.",
+  "Chantiers, tâches et courses": "الورشات والمهام والمشتريات",
+  "Heures de travail": "ساعات العمل",
+  "Atelier et entretien": "الورشة والصيانة",
+  "Missions et planning": "المهام والتخطيط",
+  "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV.": "بطاقة الورشة، المهام، المواد، قائمة المشتريات، الصور، التقارير والمحاضر.",
+  "Début et fin de journée, feuille d'heures du mois.": "بداية اليوم ونهايته، كشف ساعات الشهر.",
+  "Ce qu'il y a au dépôt, et qui a quel outil.": "ما يوجد في المستودع ومن يملك كل أداة.",
+  "Devis signés, factures, avoirs.": "عروض أسعار موقّعة، فواتير، إشعارات دائنة.",
+  "Réparations et entretien des véhicules.": "إصلاح المركبات وصيانتها.",
+  "Les missions de chaque jour et la semaine de l'équipe.": "مهام كل يوم وأسبوع الفريق.",
 };
 export default textes;

@@ -1,5 +1,6 @@
 "use client";
 
+import { affiche } from "@/lib/pro";
 import { MaJourneeTravail } from "@/components/pro/Heures";
 import Chantiers, { VerifBord } from "@/components/pro/Chantiers";
 import MesReservations from "@/components/pro/Reservations";
@@ -343,11 +344,11 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"], v
   return (
     <div className="space-y-2.5">
       {p.droit("trajets") && t.vehicules.length > 0 && <Resume t={t} />}
-      <MaJourneeTravail {...p} />
+      {affiche(t, "heures") && <MaJourneeTravail {...p} />}
       <Recus {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
       <MesMissions {...p} />
-      <Chantiers {...p} aller={() => p.aller("devis")} />
+      {affiche(t, "chantiers") && <Chantiers {...p} aller={() => p.aller("devis")} />}
       <MesReservations {...p} />
       {miens.length > 0 && (
         <Bloc titre={miens.length === 1 ? T("Votre véhicule") : T("Vos véhicules")}>

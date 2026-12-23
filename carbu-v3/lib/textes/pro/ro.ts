@@ -2018,5 +2018,18 @@ const textes: Record<string, string> = {
   "Aucune tâche pour le moment.": "Nicio sarcină deocamdată.",
   "Ce lien donne accès à ce chantier seulement. L'entreprise peut le couper à tout moment.": "Acest link dă acces doar la acest șantier. Firma îl poate tăia oricând.",
   "Ce lien n'est plus valable. Demandez-en un nouveau à l'entreprise.": "Acest link nu mai este valabil. Cereți unul nou firmei.",
+  "Ce que vous voyez dans l'application": "Ce vedeți în aplicație",
+  "Gardez seulement ce qui sert à votre métier : l'écran est plus simple pour toute l'équipe. Une partie cachée garde ses données, et revient d'un toucher.": "Păstrați doar ce folosește meseriei dvs.: ecranul e mai simplu pentru toată echipa. O parte ascunsă își păstrează datele și revine dintr-o atingere.",
+  "C'est enregistré pour toute l'équipe.": "Salvat pentru toată echipa.",
+  "Chantiers, tâches et courses": "Șantiere, sarcini și cumpărături",
+  "Heures de travail": "Ore de lucru",
+  "Atelier et entretien": "Atelier și întreținere",
+  "Missions et planning": "Misiuni și planificare",
+  "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV.": "Fișa șantierului, sarcini, materiale, lista de cumpărături, fotografii, bonuri și PV-uri.",
+  "Début et fin de journée, feuille d'heures du mois.": "Început și sfârșit de zi, pontajul lunii.",
+  "Ce qu'il y a au dépôt, et qui a quel outil.": "Ce e în depozit și cine are ce sculă.",
+  "Devis signés, factures, avoirs.": "Devize semnate, facturi, facturi de stornare.",
+  "Réparations et entretien des véhicules.": "Reparații și întreținerea vehiculelor.",
+  "Les missions de chaque jour et la semaine de l'équipe.": "Misiunile fiecărei zile și săptămâna echipei.",
 };
 export default textes;

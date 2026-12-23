@@ -2018,5 +2018,18 @@ const textes: Record<string, string> = {
   "Aucune tâche pour le moment.": "Ekkert verkefni í bili.",
   "Ce lien donne accès à ce chantier seulement. L'entreprise peut le couper à tout moment.": "Þessi tengill veitir aðeins aðgang að þessum verkstað. Fyrirtækið getur lokað honum hvenær sem er.",
   "Ce lien n'est plus valable. Demandez-en un nouveau à l'entreprise.": "Þessi tengill er ekki lengur gildur. Biddu fyrirtækið um nýjan.",
+  "Ce que vous voyez dans l'application": "Það sem þú sérð í appinu",
+  "Gardez seulement ce qui sert à votre métier : l'écran est plus simple pour toute l'équipe. Une partie cachée garde ses données, et revient d'un toucher.": "Haltu aðeins því sem starfið þitt þarf: skjárinn verður einfaldari fyrir allt teymið. Falinn hluti geymir gögnin sín og kemur aftur með einni snertingu.",
+  "C'est enregistré pour toute l'équipe.": "Vistað fyrir allt teymið.",
+  "Chantiers, tâches et courses": "Verkstaðir, verkefni og innkaup",
+  "Heures de travail": "Vinnutímar",
+  "Atelier et entretien": "Verkstæði og viðhald",
+  "Missions et planning": "Verk og skipulag",
+  "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV.": "Verkstaðaspjald, verkefni, efni, innkaupalisti, myndir, skýrslur og úttektir.",
+  "Début et fin de journée, feuille d'heures du mois.": "Upphaf og lok dags, tímaskýrsla mánaðarins.",
+  "Ce qu'il y a au dépôt, et qui a quel outil.": "Hvað er á lagernum og hver er með hvaða verkfæri.",
+  "Devis signés, factures, avoirs.": "Undirrituð tilboð, reikningar, kreditreikningar.",
+  "Réparations et entretien des véhicules.": "Viðgerðir og viðhald ökutækja.",
+  "Les missions de chaque jour et la semaine de l'équipe.": "Verk hvers dags og vika teymisins.",
 };
 export default textes;

@@ -616,7 +616,7 @@ export interface PrixPro {
   tva: number;
 }
 export interface Tableau {
-  structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean; controle?: string[] };
+  structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean; controle?: string[]; modules?: Partial<Record<Module, boolean>> };
   missions?: Mission[];
   locations?: LocationPro[]; // absent tant que la base n'est pas à jour
   clients?: ClientPro[];
@@ -741,4 +741,44 @@ export interface PropsPro {
   t: Tableau;
   droit: (d: Droit) => boolean;
   faire: (fonction: string, args: Record<string, unknown>, succes?: string) => Promise<boolean>;
+}
+
+/* ------------------------------ Parties de l'application selon le métier ------------------------------ */
+
+export type Module = "chantiers" | "heures" | "stock" | "devis" | "atelier" | "missions";
+export const MODULES: [Module, string, string][] = [
+  ["chantiers", "Chantiers, tâches et courses", "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV."],
+  ["heures", "Heures de travail", "Début et fin de journée, feuille d'heures du mois."],
+  ["stock", "Stock et outils", "Ce qu'il y a au dépôt, et qui a quel outil."],
+  ["devis", "Devis et factures", "Devis signés, factures, avoirs."],
+  ["atelier", "Atelier et entretien", "Réparations et entretien des véhicules."],
+  ["missions", "Missions et planning", "Les missions de chaque jour et la semaine de l'équipe."],
+];
+// Ce que chaque métier voit d'office. Le responsable peut tout changer dans Gestion.
+const PAR_METIER: Record<string, Module[]> = {
+  "Famille": [],
+  "Garage ou mécanicien": ["heures", "stock", "devis", "atelier", "missions"],
+  "Entreprise ou livraison en utilitaire": ["heures", "devis", "atelier", "missions"],
+  "Transport poids lourd": ["heures", "devis", "atelier", "missions"],
+  "Livraison en scooter ou 2-roues": ["heures", "atelier", "missions"],
+  "Agence de location": ["devis", "atelier", "missions"],
+  "Artisan ou BTP": ["chantiers", "heures", "stock", "devis", "atelier", "missions"],
+  "Auto-école": ["heures", "devis", "atelier", "missions"],
+  "VTC ou taxi": ["devis", "atelier", "missions"],
+  "Ambulance ou VSL": ["heures", "devis", "atelier", "missions"],
+  "Association ou sécurité": ["heures", "atelier", "missions"],
+};
+export const parDefaut = (secteur: string, m: Module) => (PAR_METIER[secteur] ?? MODULES.map(([x]) => x)).includes(m);
+/** Une partie est affichée si le responsable l'a choisie, sinon selon le métier. Une partie déjà remplie reste visible. */
+export function affiche(t: Tableau, m: Module): boolean {
+  const choix = t.structure.modules?.[m];
+  if (choix !== undefined) return choix;
+  if (parDefaut(t.structure.secteur, m)) return true;
+  if (m === "chantiers") return (t.elements ?? []).some((e) => e.projet) || (t.rapports ?? []).length > 0 || (t.photos_chantier ?? []).length > 0;
+  if (m === "heures") return (t.pointages ?? []).length > 0;
+  if (m === "stock") return (t.elements ?? []).some((e) => e.sorte === "stock" || e.sorte === "outil");
+  if (m === "devis") return (t.ventes ?? []).length > 0;
+  if (m === "missions") return (t.missions ?? []).length > 0;
+  if (m === "atelier") return (t.atelier ?? []).length > 0;
+  return false;
 }

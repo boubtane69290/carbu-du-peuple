@@ -2018,5 +2018,18 @@ const textes: Record<string, string> = {
   "Aucune tâche pour le moment.": "Im Moment keine Aufgabe.",
   "Ce lien donne accès à ce chantier seulement. L'entreprise peut le couper à tout moment.": "Dieser Link gibt nur Zugang zu dieser Baustelle. Das Unternehmen kann ihn jederzeit sperren.",
   "Ce lien n'est plus valable. Demandez-en un nouveau à l'entreprise.": "Dieser Link ist nicht mehr gültig. Bitten Sie das Unternehmen um einen neuen.",
+  "Ce que vous voyez dans l'application": "Was Sie in der App sehen",
+  "Gardez seulement ce qui sert à votre métier : l'écran est plus simple pour toute l'équipe. Une partie cachée garde ses données, et revient d'un toucher.": "Behalten Sie nur, was Ihr Beruf braucht: Der Bildschirm wird für das ganze Team einfacher. Ein ausgeblendeter Teil behält seine Daten und kommt mit einem Tippen zurück.",
+  "C'est enregistré pour toute l'équipe.": "Für das ganze Team gespeichert.",
+  "Chantiers, tâches et courses": "Baustellen, Aufgaben und Einkäufe",
+  "Heures de travail": "Arbeitsstunden",
+  "Atelier et entretien": "Werkstatt und Wartung",
+  "Missions et planning": "Aufträge und Planung",
+  "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV.": "Baustellenkarte, Aufgaben, Material, Einkaufsliste, Fotos, Berichte und Abnahmen.",
+  "Début et fin de journée, feuille d'heures du mois.": "Beginn und Ende des Arbeitstags, Stundenzettel des Monats.",
+  "Ce qu'il y a au dépôt, et qui a quel outil.": "Was im Depot ist und wer welches Werkzeug hat.",
+  "Devis signés, factures, avoirs.": "Unterschriebene Angebote, Rechnungen, Gutschriften.",
+  "Réparations et entretien des véhicules.": "Reparaturen und Wartung der Fahrzeuge.",
+  "Les missions de chaque jour et la semaine de l'équipe.": "Die Aufträge jedes Tages und die Woche des Teams.",
 };
 export default textes;

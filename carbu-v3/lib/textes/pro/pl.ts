@@ -2018,5 +2018,18 @@ const textes: Record<string, string> = {
   "Aucune tâche pour le moment.": "Na razie brak zadań.",
   "Ce lien donne accès à ce chantier seulement. L'entreprise peut le couper à tout moment.": "Ten link daje dostęp tylko do tej budowy. Firma może go odciąć w każdej chwili.",
   "Ce lien n'est plus valable. Demandez-en un nouveau à l'entreprise.": "Ten link jest już nieważny. Poproś firmę o nowy.",
+  "Ce que vous voyez dans l'application": "Co widzisz w aplikacji",
+  "Gardez seulement ce qui sert à votre métier : l'écran est plus simple pour toute l'équipe. Une partie cachée garde ses données, et revient d'un toucher.": "Zostaw tylko to, co służy Twojej branży: ekran jest prostszy dla całego zespołu. Ukryta część zachowuje dane i wraca jednym dotknięciem.",
+  "C'est enregistré pour toute l'équipe.": "Zapisano dla całego zespołu.",
+  "Chantiers, tâches et courses": "Budowy, zadania i zakupy",
+  "Heures de travail": "Godziny pracy",
+  "Atelier et entretien": "Warsztat i serwis",
+  "Missions et planning": "Zlecenia i planowanie",
+  "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV.": "Karta budowy, zadania, materiały, lista zakupów, zdjęcia, raporty i protokoły.",
+  "Début et fin de journée, feuille d'heures du mois.": "Początek i koniec dnia, miesięczna karta godzin.",
+  "Ce qu'il y a au dépôt, et qui a quel outil.": "Co jest w bazie i kto ma jakie narzędzie.",
+  "Devis signés, factures, avoirs.": "Podpisane oferty, faktury, korekty.",
+  "Réparations et entretien des véhicules.": "Naprawy i serwis pojazdów.",
+  "Les missions de chaque jour et la semaine de l'équipe.": "Zlecenia na każdy dzień i tydzień zespołu.",
 };
 export default textes;

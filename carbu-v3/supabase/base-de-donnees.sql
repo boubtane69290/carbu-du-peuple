@@ -192,6 +192,8 @@ alter table carbu.attributions add column if not exists litige_motif text not nu
 
 -- Réglages de l'entreprise, véhicules et entretien : colonnes ajoutées ensuite.
 alter table carbu.structures add column if not exists regles text not null default '';
+-- Les parties de l'application que l'entreprise affiche (chantiers, heures, stock…). Vide : le choix par défaut du métier.
+alter table carbu.structures add column if not exists modules jsonb not null default '{}' check (jsonb_typeof(modules) = 'object');
 alter table carbu.structures add column if not exists budget numeric(10, 2) check (budget > 0);
 alter table carbu.structures add column if not exists pays text[] not null default '{}'; -- vide : aucun contrôle
 alter table carbu.vehicules add column if not exists depot_id uuid references carbu.depots on delete set null;
@@ -1739,7 +1741,7 @@ declare
 begin
   return jsonb_build_object(
     'structure', (select jsonb_build_object('id', id, 'nom', nom, 'secteur', secteur, 'regles', regles, 'budget', case when compta or equipe then budget end, 'pays', pays,
-      'devise', devise, 'tva', tva, 'devise_fixe', carbu.devise_fixe(id), 'controle', controle) from carbu.structures where id = p_structure),
+      'devise', devise, 'tva', tva, 'devise_fixe', carbu.devise_fixe(id), 'controle', controle, 'modules', modules) from carbu.structures where id = p_structure),
     'moi', jsonb_build_object('id', moi.id, 'nom', moi.nom, 'role', moi.role, 'domicile', moi.retour_domicile,
       'permissions', case when moi.role = 'patron' then array['equipe','trajets','entretien','comptabilite'] else moi.permissions end),
     'vehicules', (select coalesce(jsonb_agg(jsonb_build_object(
@@ -3360,6 +3362,17 @@ begin
     fait_nom = case when p_fait then left(p.lien_nom || ' (sous-traitant)', 160) else '' end, fait_le = case when p_fait then now() end
     where id = p_id and projet_id = p.id and sorte = 'tache';
   if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+end $$;
+
+-- Afficher ou cacher une partie de l'application pour toute l'entreprise. Les données restent.
+create or replace function public.pro_modules(p_structure uuid, p_modules jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v jsonb;
+begin
+  perform carbu.exiger(p_structure, 'equipe');
+  select coalesce(jsonb_object_agg(key, value), '{}') into v from jsonb_each(case when jsonb_typeof(p_modules) = 'object' then p_modules else '{}' end)
+    where key in ('chantiers', 'heures', 'stock', 'devis', 'atelier', 'missions') and jsonb_typeof(value) = 'boolean';
+  update carbu.structures set modules = v where id = p_structure;
 end $$;
 
 create or replace function public.pro_vente_signature(p_id uuid) returns text

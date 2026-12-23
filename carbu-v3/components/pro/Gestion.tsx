@@ -1,5 +1,7 @@
 "use client";
 
+import { affiche } from "@/lib/pro";
+import { CeQueJeVois } from "@/components/pro/Modules";
 import { FeuilleHeures } from "@/components/pro/Heures";
 import { ContenuBord, StockEtOutils } from "@/components/pro/Chantiers";
 import { CRITAIR, PNEUS } from "@/components/pro/InfosVehicule";
@@ -407,8 +409,9 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
         </>
       )}
       {(droit("equipe") || droit("trajets") || droit("comptabilite")) && <Projets {...p} />}
-      {(droit("equipe") || droit("trajets") || droit("entretien")) && <StockEtOutils {...p} />}
-      {droit("equipe") && <FeuilleHeures {...p} />}
+      {(droit("equipe") || droit("trajets") || droit("entretien")) && affiche(t, "stock") && <StockEtOutils {...p} />}
+      {droit("equipe") && affiche(t, "heures") && <FeuilleHeures {...p} />}
+      {droit("equipe") && <CeQueJeVois {...p} />}
       {droit("equipe") && <ReglagesEntreprise {...p} />}
       {miens.validites.length + miens.materiel.length > 0 && (
         <Bloc titre={T("Vos documents et votre matériel")} range nombre={miens.validites.length + miens.materiel.length}>

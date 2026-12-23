@@ -2018,5 +2018,18 @@ const textes: Record<string, string> = {
   "Aucune tâche pour le moment.": "Zasad nema zadataka.",
   "Ce lien donne accès à ce chantier seulement. L'entreprise peut le couper à tout moment.": "Ova poveznica daje pristup samo ovom gradilištu. Tvrtka ga može ukinuti u bilo kojem trenutku.",
   "Ce lien n'est plus valable. Demandez-en un nouveau à l'entreprise.": "Ova poveznica više ne vrijedi. Zatražite novu od tvrtke.",
+  "Ce que vous voyez dans l'application": "Što vidite u aplikaciji",
+  "Gardez seulement ce qui sert à votre métier : l'écran est plus simple pour toute l'équipe. Une partie cachée garde ses données, et revient d'un toucher.": "Zadržite samo ono što treba vašem zanimanju: zaslon je jednostavniji za cijeli tim. Skriveni dio čuva podatke i vraća se jednim dodirom.",
+  "C'est enregistré pour toute l'équipe.": "Spremljeno za cijeli tim.",
+  "Chantiers, tâches et courses": "Gradilišta, zadaci i kupovina",
+  "Heures de travail": "Radni sati",
+  "Atelier et entretien": "Radionica i održavanje",
+  "Missions et planning": "Zadaci i planiranje",
+  "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV.": "Kartica gradilišta, zadaci, materijali, popis za kupovinu, fotografije, nalozi i zapisnici.",
+  "Début et fin de journée, feuille d'heures du mois.": "Početak i kraj dana, mjesečna evidencija sati.",
+  "Ce qu'il y a au dépôt, et qui a quel outil.": "Što je u skladištu i tko ima koji alat.",
+  "Devis signés, factures, avoirs.": "Potpisane ponude, računi, odobrenja.",
+  "Réparations et entretien des véhicules.": "Popravci i održavanje vozila.",
+  "Les missions de chaque jour et la semaine de l'équipe.": "Zadaci svakog dana i tjedan tima.",
 };
 export default textes;

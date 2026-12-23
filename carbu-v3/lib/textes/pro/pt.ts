@@ -2018,5 +2018,18 @@ const textes: Record<string, string> = {
   "Aucune tâche pour le moment.": "Nenhuma tarefa por agora.",
   "Ce lien donne accès à ce chantier seulement. L'entreprise peut le couper à tout moment.": "Este link dá acesso apenas a esta obra. A empresa pode cortá-lo a qualquer momento.",
   "Ce lien n'est plus valable. Demandez-en un nouveau à l'entreprise.": "Este link já não é válido. Peça um novo à empresa.",
+  "Ce que vous voyez dans l'application": "O que vê na aplicação",
+  "Gardez seulement ce qui sert à votre métier : l'écran est plus simple pour toute l'équipe. Une partie cachée garde ses données, et revient d'un toucher.": "Guarde só o que serve à sua profissão: o ecrã fica mais simples para toda a equipa. Uma parte escondida guarda os dados e volta com um toque.",
+  "C'est enregistré pour toute l'équipe.": "Guardado para toda a equipa.",
+  "Chantiers, tâches et courses": "Obras, tarefas e compras",
+  "Heures de travail": "Horas de trabalho",
+  "Atelier et entretien": "Oficina e manutenção",
+  "Missions et planning": "Missões e planeamento",
+  "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV.": "Ficha da obra, tarefas, materiais, lista de compras, fotos, folhas e autos.",
+  "Début et fin de journée, feuille d'heures du mois.": "Início e fim do dia, folha de horas do mês.",
+  "Ce qu'il y a au dépôt, et qui a quel outil.": "O que há no armazém e quem tem cada ferramenta.",
+  "Devis signés, factures, avoirs.": "Orçamentos assinados, faturas, notas de crédito.",
+  "Réparations et entretien des véhicules.": "Reparações e manutenção dos veículos.",
+  "Les missions de chaque jour et la semaine de l'équipe.": "As missões de cada dia e a semana da equipa.",
 };
 export default textes;

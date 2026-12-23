@@ -2018,5 +2018,18 @@ const textes: Record<string, string> = {
   "Aucune tâche pour le moment.": "No task for now.",
   "Ce lien donne accès à ce chantier seulement. L'entreprise peut le couper à tout moment.": "This link gives access to this site only. The company can cut it off at any time.",
   "Ce lien n'est plus valable. Demandez-en un nouveau à l'entreprise.": "This link is no longer valid. Ask the company for a new one.",
+  "Ce que vous voyez dans l'application": "What you see in the app",
+  "Gardez seulement ce qui sert à votre métier : l'écran est plus simple pour toute l'équipe. Une partie cachée garde ses données, et revient d'un toucher.": "Keep only what your trade needs: the screen is simpler for the whole team. A hidden part keeps its data and comes back with one tap.",
+  "C'est enregistré pour toute l'équipe.": "Saved for the whole team.",
+  "Chantiers, tâches et courses": "Sites, tasks and shopping",
+  "Heures de travail": "Working hours",
+  "Atelier et entretien": "Workshop and maintenance",
+  "Missions et planning": "Jobs and planning",
+  "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV.": "Site card, tasks to tick, materials, shopping list, photos, reports and handovers.",
+  "Début et fin de journée, feuille d'heures du mois.": "Start and end of day, monthly timesheet.",
+  "Ce qu'il y a au dépôt, et qui a quel outil.": "What is at the depot, and who has which tool.",
+  "Devis signés, factures, avoirs.": "Signed quotes, invoices, credit notes.",
+  "Réparations et entretien des véhicules.": "Vehicle repairs and maintenance.",
+  "Les missions de chaque jour et la semaine de l'équipe.": "Each day's jobs and the team's week.",
 };
 export default textes;

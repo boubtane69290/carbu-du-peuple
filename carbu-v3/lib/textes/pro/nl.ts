@@ -2018,5 +2018,18 @@ const textes: Record<string, string> = {
   "Aucune tâche pour le moment.": "Voorlopig geen taak.",
   "Ce lien donne accès à ce chantier seulement. L'entreprise peut le couper à tout moment.": "Deze link geeft alleen toegang tot deze werf. Het bedrijf kan hem altijd intrekken.",
   "Ce lien n'est plus valable. Demandez-en un nouveau à l'entreprise.": "Deze link is niet meer geldig. Vraag een nieuwe aan het bedrijf.",
+  "Ce que vous voyez dans l'application": "Wat u in de app ziet",
+  "Gardez seulement ce qui sert à votre métier : l'écran est plus simple pour toute l'équipe. Une partie cachée garde ses données, et revient d'un toucher.": "Houd alleen wat uw vak nodig heeft: het scherm is eenvoudiger voor het hele team. Een verborgen deel bewaart zijn gegevens en komt met één tik terug.",
+  "C'est enregistré pour toute l'équipe.": "Opgeslagen voor het hele team.",
+  "Chantiers, tâches et courses": "Werven, taken en boodschappen",
+  "Heures de travail": "Werkuren",
+  "Atelier et entretien": "Werkplaats en onderhoud",
+  "Missions et planning": "Opdrachten en planning",
+  "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV.": "Werffiche, taken, materiaal, boodschappenlijst, foto's, bonnen en pv's.",
+  "Début et fin de journée, feuille d'heures du mois.": "Begin en einde van de dag, urenstaat van de maand.",
+  "Ce qu'il y a au dépôt, et qui a quel outil.": "Wat er in het depot is en wie welk gereedschap heeft.",
+  "Devis signés, factures, avoirs.": "Ondertekende offertes, facturen, creditnota's.",
+  "Réparations et entretien des véhicules.": "Herstellingen en onderhoud van de voertuigen.",
+  "Les missions de chaque jour et la semaine de l'équipe.": "De opdrachten van elke dag en de week van het team.",
 };
 export default textes;

@@ -1,5 +1,6 @@
 "use client";
 
+import { affiche } from "@/lib/pro";
 import Garage from "@/components/pro/Garage";
 import { enAttente, envoyerAttente, mettreEnAttente, PEUT_ATTENDRE, sansReseau } from "@/lib/attente";
 import Link from "next/link";
@@ -219,7 +220,7 @@ export default function EspacePro() {
     ["flotte", T("Flotte"), droit("trajets")],
     ["suivi", T("Suivi"), droit("trajets") || droit("entretien")],
     ["tickets", T("Tickets"), true],
-    ["devis", T("Devis et factures"), droit("comptabilite")],
+    ["devis", T("Devis et factures"), droit("comptabilite") && (!t || affiche(t, "devis"))],
     ["gestion", droit("equipe") ? T("Gestion") : T("Compte"), true],
   ];
   const visibles = onglets.filter(([, , v]) => v).length;
@@ -315,7 +316,7 @@ export default function EspacePro() {
         {ecran === "tableau" && t && (
           <>
             {onglet === "journee" && <Notifications />}
-            {onglet === "journee" && (droit("entretien") || droit("equipe")) && <Atelier t={t} droit={droit} faire={faire} />}
+            {onglet === "journee" && (droit("entretien") || droit("equipe")) && affiche(t, "atelier") && <Atelier t={t} droit={droit} faire={faire} />}
             {onglet === "journee" && (droit("entretien") || droit("trajets")) && t.structure.secteur === GARAGE && <Garage t={t} droit={droit} faire={faire} />}
             {onglet === "journee" && (
               <MaJournee
