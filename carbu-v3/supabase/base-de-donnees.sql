@@ -438,6 +438,8 @@ create table if not exists carbu.pointages (
   corrige_par uuid references carbu.membres on delete set null
 );
 create index if not exists pointages_structure on carbu.pointages (structure_id, debut desc);
+-- Le chantier sur lequel la personne travaille (facultatif) : temps passé par chantier et par personne.
+alter table carbu.pointages add column if not exists projet_id uuid references carbu.projets on delete set null;
 alter table carbu.pointages enable row level security;
 
 -- Papiers du véhicule, photos d'état des lieux et justificatifs de frais. Le contenu n'est lu que sur demande.
@@ -1941,7 +1943,7 @@ begin
       from carbu.photos_chantier x join carbu.projets p on p.id = x.projet_id and p.actif left join carbu.membres m on m.id = x.membre_id
       where x.structure_id = p_structure),
     'pointages', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'nom', m.nom, 'debut', o.debut, 'fin', o.fin, 'pause', o.pause_min,
-        'corrige', o.corrige_par is not null) order by o.debut desc), '[]')
+        'corrige', o.corrige_par is not null, 'projet', o.projet_id) order by o.debut desc), '[]')
       from carbu.pointages o join carbu.membres m on m.id = o.membre_id
       where o.structure_id = p_structure and o.debut > now() - interval '62 days' and (equipe or compta or o.membre_id = moi.id)),
     'absences', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'du', o.du, 'au', o.au, 'statut', o.statut) order by o.du), '[]')
@@ -3401,19 +3403,44 @@ end $$;
 -- Début ou fin de journée : un seul bouton. Une journée oubliée se ferme toute seule après 16 heures.
 -- p_quand : l'heure du clic, quand le pointage a attendu le retour du réseau (12 heures au plus).
 drop function if exists public.pro_pointer(uuid, int);
-create or replace function public.pro_pointer(p_structure uuid, p_pause int default 0, p_quand timestamptz default null) returns text
+drop function if exists public.pro_pointer(uuid, int, timestamptz);
+create or replace function public.pro_pointer(p_structure uuid, p_pause int default 0, p_quand timestamptz default null, p_projet uuid default null) returns text
 language plpgsql security definer set search_path = '' as $$
 declare moi carbu.membres := carbu.moi(p_structure); o carbu.pointages;
   q timestamptz := case when p_quand between now() - interval '12 hours' and now() + interval '5 minutes' then least(p_quand, now()) else now() end;
+  v_projet uuid;
 begin
+  select id into v_projet from carbu.projets where id = p_projet and structure_id = p_structure and actif;
   select * into o from carbu.pointages where membre_id = moi.id and fin is null order by debut desc limit 1 for update;
   if found and o.debut > q - interval '16 hours' and q > o.debut then
     update carbu.pointages set fin = q, pause_min = greatest(0, least(coalesce(p_pause, 0), 600)) where id = o.id;
     return 'fin';
   end if;
   if found then update carbu.pointages set fin = least(o.debut + interval '16 hours', greatest(q, o.debut)) where id = o.id; end if;
-  insert into carbu.pointages (structure_id, membre_id, debut) values (p_structure, moi.id, q);
+  insert into carbu.pointages (structure_id, membre_id, debut, projet_id) values (p_structure, moi.id, q, v_projet);
   return 'debut';
+end $$;
+
+-- En cours de journée : passer sur un autre chantier. La partie déjà faite reste comptée sur l'ancien.
+create or replace function public.pro_changer_chantier(p_structure uuid, p_projet uuid, p_quand timestamptz default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); o carbu.pointages; v_projet uuid;
+  q timestamptz := case when p_quand between now() - interval '12 hours' and now() + interval '5 minutes' then least(p_quand, now()) else now() end;
+begin
+  if p_projet is not null then
+    select id into v_projet from carbu.projets where id = p_projet and structure_id = p_structure and actif;
+    if not found then raise exception 'Ce chantier n''existe plus.'; end if;
+  end if;
+  select * into o from carbu.pointages where membre_id = moi.id and fin is null and debut > q - interval '16 hours' order by debut desc limit 1 for update;
+  if not found then raise exception 'Commencez d''abord votre journée.'; end if;
+  if o.projet_id is not distinct from v_projet then return; end if;
+  -- Changé dans les 2 premières minutes : on corrige simplement le chantier.
+  if q < o.debut + interval '2 minutes' then
+    update carbu.pointages set projet_id = v_projet where id = o.id;
+    return;
+  end if;
+  update carbu.pointages set fin = q where id = o.id;
+  insert into carbu.pointages (structure_id, membre_id, debut, projet_id) values (p_structure, moi.id, q, v_projet);
 end $$;
 
 -- Le responsable corrige une journée (heure oubliée, pause). Le salarié voit que c'est corrigé.

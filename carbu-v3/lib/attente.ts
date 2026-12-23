@@ -4,7 +4,7 @@ import { base } from "@/lib/pro";
 
 /** Ce qui peut attendre sans risque : une seule ligne ajoutée, rien n'est modifié ni supprimé. */
 // Le pointage garde l'heure du clic ; une photo de chantier attend aussi, tant qu'il reste de la place.
-export const PEUT_ATTENDRE = new Set(["ticket", "frais", "ik", "recharge", "element", "element_etat", "pointer", "photo_chantier"]);
+export const PEUT_ATTENDRE = new Set(["ticket", "frais", "ik", "recharge", "element", "element_etat", "pointer", "changer_chantier", "photo_chantier"]);
 const CLE = "fullx-attente";
 const HORS_LIGNE = "Pas de connexion internet. Vérifiez votre réseau, puis réessayez.";
 

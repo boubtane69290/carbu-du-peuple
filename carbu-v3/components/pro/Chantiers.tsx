@@ -9,6 +9,7 @@ import { Bloc, Bouton, carte, Choix, Formulaire, SousOnglets, Texte } from "@/co
 import { locale, t as T } from "@/lib/langue";
 import { partager } from "@/lib/partage";
 import { argent } from "@/lib/monnaie-pro";
+import { enHeures } from "@/components/pro/Heures";
 import { MODELES_CHANTIER } from "@/lib/modeles-chantier";
 import { AccesChantier, ClesChantier } from "@/components/pro/Acces";
 import { base, type Element, type LigneVente, type Projet, type PropsPro, type Sorte, type Tableau } from "@/lib/pro";
@@ -232,6 +233,10 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         </p>
       )}
       {p.note && <p className="whitespace-pre-line rounded-lg bg-brume p-3">{p.note}</p>}
+      {(droit("equipe") || droit("comptabilite")) && (() => {
+        const m = (t.pointages ?? []).filter((x) => x.projet === p.id).reduce((s, x) => s + Math.max(0, Math.round(((x.fin ? Date.parse(x.fin) : Date.now()) - Date.parse(x.debut)) / 60000) - x.pause), 0);
+        return m > 0 ? <p className="font-semibold">{T("Temps pointé sur ce chantier (2 derniers mois) : {a}", { a: enHeures(m) })}</p> : null;
+      })()}
       {droit("comptabilite") && <DocsDuChantier t={t} p={p} ouvrir={() => aller?.()} />}
       <AccesChantier p={p} faire={faire} chef={chef(droit)} />
       <ClesChantier t={t} faire={faire} p={p} chef={droit("trajets") || droit("equipe")} />

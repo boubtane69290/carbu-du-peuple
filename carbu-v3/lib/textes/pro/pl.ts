@@ -2435,5 +2435,15 @@ const textes: Record<string, string> = {
   "Bilans et autres outils": "Podsumowania i inne narzędzia",
   "Le point du jour": "Dzień w skrócie",
   "Bilans et contrôles": "Podsumowania i kontrole",
+  "Chantier supprimé": "Usunięta budowa",
+  "Sans chantier": "Bez budowy",
+  "Sur quel chantier ?": "Na której budowie?",
+  "Pas de chantier précis": "Bez konkretnej budowy",
+  "Changer de chantier": "Zmień budowę",
+  "Passer sur ce chantier": "Przejdź na tę budowę",
+  "C'est noté. Le temps d'avant reste compté sur l'ancien chantier.": "Zapisano. Wcześniejszy czas zostaje na poprzedniej budowie.",
+  "Temps par chantier": "Czas na budowę",
+  "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Czas zarejestrowany na tej budowie (ostatnie 2 miesiące): {a}",
+  "Commencez d'abord votre journée.": "Najpierw rozpocznij dzień.",
 };
 export default textes;

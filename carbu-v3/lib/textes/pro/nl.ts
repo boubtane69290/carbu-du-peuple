@@ -2435,5 +2435,15 @@ const textes: Record<string, string> = {
   "Bilans et autres outils": "Overzichten en andere hulpmiddelen",
   "Le point du jour": "De dag in één oogopslag",
   "Bilans et contrôles": "Overzichten en controles",
+  "Chantier supprimé": "Verwijderde werf",
+  "Sans chantier": "Zonder werf",
+  "Sur quel chantier ?": "Op welke werf?",
+  "Pas de chantier précis": "Geen specifieke werf",
+  "Changer de chantier": "Andere werf",
+  "Passer sur ce chantier": "Naar deze werf",
+  "C'est noté. Le temps d'avant reste compté sur l'ancien chantier.": "Genoteerd. De tijd ervoor blijft op de vorige werf staan.",
+  "Temps par chantier": "Tijd per werf",
+  "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Geprikte tijd op deze werf (laatste 2 maanden): {a}",
+  "Commencez d'abord votre journée.": "Begin eerst uw dag.",
 };
 export default textes;

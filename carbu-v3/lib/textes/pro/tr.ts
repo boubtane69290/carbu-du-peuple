@@ -2435,5 +2435,15 @@ const textes: Record<string, string> = {
   "Bilans et autres outils": "Özetler ve diğer araçlar",
   "Le point du jour": "Günün özeti",
   "Bilans et contrôles": "Özetler ve kontroller",
+  "Chantier supprimé": "Silinmiş şantiye",
+  "Sans chantier": "Şantiyesiz",
+  "Sur quel chantier ?": "Hangi şantiyede?",
+  "Pas de chantier précis": "Belirli bir şantiye yok",
+  "Changer de chantier": "Şantiye değiştir",
+  "Passer sur ce chantier": "Bu şantiyeye geç",
+  "C'est noté. Le temps d'avant reste compté sur l'ancien chantier.": "Not edildi. Önceki süre eski şantiyede sayılmaya devam eder.",
+  "Temps par chantier": "Şantiye başına süre",
+  "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Bu şantiyede kaydedilen süre (son 2 ay): {a}",
+  "Commencez d'abord votre journée.": "Önce gününüzü başlatın.",
 };
 export default textes;

@@ -2435,5 +2435,15 @@ const textes: Record<string, string> = {
   "Bilans et autres outils": "Yfirlit og önnur verkfæri",
   "Le point du jour": "Dagurinn í hnotskurn",
   "Bilans et contrôles": "Yfirlit og eftirlit",
+  "Chantier supprimé": "Eytt verk",
+  "Sans chantier": "Ekkert verk",
+  "Sur quel chantier ?": "Á hvaða verki?",
+  "Pas de chantier précis": "Ekkert sérstakt verk",
+  "Changer de chantier": "Skipta um verk",
+  "Passer sur ce chantier": "Fara á þetta verk",
+  "C'est noté. Le temps d'avant reste compté sur l'ancien chantier.": "Skráð. Tíminn áður telst áfram á fyrra verki.",
+  "Temps par chantier": "Tími á hvert verk",
+  "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Skráður tími á þessu verki (síðustu 2 mánuðir): {a}",
+  "Commencez d'abord votre journée.": "Byrjaðu fyrst daginn.",
 };
 export default textes;

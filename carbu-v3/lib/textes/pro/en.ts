@@ -2435,5 +2435,15 @@ const textes: Record<string, string> = {
   "Bilans et autres outils": "Summaries and other tools",
   "Le point du jour": "Today at a glance",
   "Bilans et contrôles": "Summaries and checks",
+  "Chantier supprimé": "Deleted site",
+  "Sans chantier": "No site",
+  "Sur quel chantier ?": "On which site?",
+  "Pas de chantier précis": "No specific site",
+  "Changer de chantier": "Change site",
+  "Passer sur ce chantier": "Switch to this site",
+  "C'est noté. Le temps d'avant reste compté sur l'ancien chantier.": "Noted. The time before stays counted on the previous site.",
+  "Temps par chantier": "Time per site",
+  "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Time clocked on this site (last 2 months): {a}",
+  "Commencez d'abord votre journée.": "Start your day first.",
 };
 export default textes;

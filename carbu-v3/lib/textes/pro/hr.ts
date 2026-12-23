@@ -2435,5 +2435,15 @@ const textes: Record<string, string> = {
   "Bilans et autres outils": "Sažeci i ostali alati",
   "Le point du jour": "Dan ukratko",
   "Bilans et contrôles": "Sažeci i provjere",
+  "Chantier supprimé": "Obrisano gradilište",
+  "Sans chantier": "Bez gradilišta",
+  "Sur quel chantier ?": "Na kojem gradilištu?",
+  "Pas de chantier précis": "Bez određenog gradilišta",
+  "Changer de chantier": "Promijeni gradilište",
+  "Passer sur ce chantier": "Prijeđi na ovo gradilište",
+  "C'est noté. Le temps d'avant reste compté sur l'ancien chantier.": "Zabilježeno. Prethodno vrijeme ostaje na prethodnom gradilištu.",
+  "Temps par chantier": "Vrijeme po gradilištu",
+  "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Evidentirano vrijeme na ovom gradilištu (zadnja 2 mjeseca): {a}",
+  "Commencez d'abord votre journée.": "Prvo započnite dan.",
 };
 export default textes;

@@ -2435,5 +2435,15 @@ const textes: Record<string, string> = {
   "Bilans et autres outils": "الملخصات وأدوات أخرى",
   "Le point du jour": "ملخص اليوم",
   "Bilans et contrôles": "الملخصات والمراقبة",
+  "Chantier supprimé": "ورشة محذوفة",
+  "Sans chantier": "بدون ورشة",
+  "Sur quel chantier ?": "في أي ورشة؟",
+  "Pas de chantier précis": "لا توجد ورشة محددة",
+  "Changer de chantier": "تغيير الورشة",
+  "Passer sur ce chantier": "الانتقال إلى هذه الورشة",
+  "C'est noté. Le temps d'avant reste compté sur l'ancien chantier.": "تم التسجيل. يبقى الوقت السابق محسوبًا على الورشة السابقة.",
+  "Temps par chantier": "الوقت لكل ورشة",
+  "Temps pointé sur ce chantier (2 derniers mois) : {a}": "الوقت المسجل في هذه الورشة (آخر شهرين): {a}",
+  "Commencez d'abord votre journée.": "ابدأ يومك أولاً.",
 };
 export default textes;

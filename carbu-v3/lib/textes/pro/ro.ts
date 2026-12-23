@@ -2435,5 +2435,15 @@ const textes: Record<string, string> = {
   "Bilans et autres outils": "Rezumate și alte instrumente",
   "Le point du jour": "Ziua pe scurt",
   "Bilans et contrôles": "Rezumate și verificări",
+  "Chantier supprimé": "Șantier șters",
+  "Sans chantier": "Fără șantier",
+  "Sur quel chantier ?": "Pe ce șantier?",
+  "Pas de chantier précis": "Niciun șantier anume",
+  "Changer de chantier": "Schimbă șantierul",
+  "Passer sur ce chantier": "Treci pe acest șantier",
+  "C'est noté. Le temps d'avant reste compté sur l'ancien chantier.": "Notat. Timpul de dinainte rămâne pe șantierul anterior.",
+  "Temps par chantier": "Timp pe șantier",
+  "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Timp pontat pe acest șantier (ultimele 2 luni): {a}",
+  "Commencez d'abord votre journée.": "Începeți mai întâi ziua.",
 };
 export default textes;

@@ -2435,5 +2435,15 @@ const textes: Record<string, string> = {
   "Bilans et autres outils": "Riepiloghi e altri strumenti",
   "Le point du jour": "Il punto del giorno",
   "Bilans et contrôles": "Riepiloghi e controlli",
+  "Chantier supprimé": "Cantiere eliminato",
+  "Sans chantier": "Senza cantiere",
+  "Sur quel chantier ?": "Su quale cantiere?",
+  "Pas de chantier précis": "Nessun cantiere preciso",
+  "Changer de chantier": "Cambia cantiere",
+  "Passer sur ce chantier": "Passa a questo cantiere",
+  "C'est noté. Le temps d'avant reste compté sur l'ancien chantier.": "Fatto. Il tempo precedente resta sul cantiere precedente.",
+  "Temps par chantier": "Tempo per cantiere",
+  "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Tempo timbrato su questo cantiere (ultimi 2 mesi): {a}",
+  "Commencez d'abord votre journée.": "Inizia prima la tua giornata.",
 };
 export default textes;

@@ -282,6 +282,7 @@ export interface Pointage {
   fin: string | null;
   pause: number;
   corrige: boolean;
+  projet?: string | null;
 }
 export interface Rapport {
   id: string;
