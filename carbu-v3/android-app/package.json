@@ -1,0 +1,16 @@
+{
+  "name": "fullx-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "L'application Android de FULLX : une coquille Capacitor qui ouvre le site en ligne.",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}
