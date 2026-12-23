@@ -117,7 +117,7 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
           annuler={fermer}
           envoyer={async () => {
             if (Object.keys(photos).length === 0 || manquePhotos(v, photos)) return T("Prenez les photos du véhicule.");
-            if (await faire("photos_prise", { p_attribution: trajet.id, p_photos: enListe(photos) }, T("Photos enregistrées."))) {
+            if (await faire("photos_prise", { p_attribution: trajet.id, p_photos: await enListe(photos) }, T("Photos enregistrées."))) {
               setPhotos({});
               fermer();
             }
@@ -156,7 +156,7 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
             const ici = action === "deposer" ? await position() : SANS_POSITION;
             const perso = kmPerso.trim() ? entier(kmPerso) : null;
             if (kmPerso.trim() && (perso === null || perso > n - trajet.km!)) return T("Les kilomètres personnels dépassent ceux du trajet.");
-            if (await faire("deposer", { p_attribution: trajet.id, p_km: n, ...ici, p_domicile: action === "domicile", p_photos: enListe(photos), p_propre: propre, p_niveaux: niveaux, p_km_perso: perso, p_cles: cles }, T("Véhicule déposé.")) && manque.length)
+            if (await faire("deposer", { p_attribution: trajet.id, p_km: n, ...ici, p_domicile: action === "domicile", p_photos: await enListe(photos), p_propre: propre, p_niveaux: niveaux, p_km_perso: perso, p_cles: cles }, T("Véhicule déposé.")) && manque.length)
               await faire("manque_bord", { p_vehicule: v.id, p_manque: manque, p_retour: true }, T("Véhicule déposé. Ce qui manque est signalé à votre responsable."));
           }}
         >
@@ -283,7 +283,7 @@ function Libre({ v, t, faire }: { v: Vehicule; t: Tableau; faire: PropsPro["fair
             if (points.some((x) => !(x in controle.etat))) return T("Cochez chaque point du contrôle avant le départ.");
             const p_controle = points.length ? { ok: points.filter((x) => controle.etat[x]), ko: points.filter((x) => !controle.etat[x]), note: controle.note } : null;
             const signale = points.some((x) => !controle.etat[x]) || manque.length > 0;
-            if (await faire("prendre", { p_vehicule: v.id, p_km: n, p_lat, p_lng, p_projet: projet, p_photos: enListe(photos), p_controle }, signale ? T("Véhicule pris. Le problème est signalé à votre responsable.") : T("Véhicule pris. Bonne route."))) {
+            if (await faire("prendre", { p_vehicule: v.id, p_km: n, p_lat, p_lng, p_projet: projet, p_photos: await enListe(photos), p_controle }, signale ? T("Véhicule pris. Le problème est signalé à votre responsable.") : T("Véhicule pris. Bonne route."))) {
               retenir();
               if (manque.length) await faire("manque_bord", { p_vehicule: v.id, p_manque: manque, p_retour: false }, T("Véhicule pris. Le problème est signalé à votre responsable."));
             }

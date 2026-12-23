@@ -115,8 +115,8 @@ export function PhotoJointe({ photo, changer, nom }: { photo: string | null; cha
 }
 
 export type PhotosEtat = Record<string, string>;
-// Les photos d'état des lieux partent aussi par lib/stockage-fichiers (pourEnvoi) le jour où R2 sera activé.
-export const enListe = (p: PhotosEtat) => Object.entries(p).map(([vue, image]) => ({ vue, image }));
+/** Les photos d'état des lieux, prêtes à envoyer : elles passent par lib/stockage-fichiers comme tous les fichiers. */
+export const enListe = (p: PhotosEtat) => Promise.all(Object.entries(p).map(async ([vue, image]) => ({ vue, image: await pourEnvoi(image) })));
 export const manquePhotos = (v: Vehicule, p: PhotosEtat, vues = VUES) => v.etat === "obligatoires" && vues.some(([x]) => !p[x]);
 
 /** Les 12 photos d'état des lieux, une touche par vue, et jusqu'à 4 gros plans. */

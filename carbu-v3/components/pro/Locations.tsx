@@ -159,7 +159,7 @@ function Depart({ l, v, t, faire, fermer }: { l: LocationPro; v: Vehicule; ferme
         if (!permis) return T("Vérifiez le permis de conduire du client avant de remettre les clés.");
         if (manquePhotos(vp, photos, VUES_LOCATION)) return T("Prenez les 12 photos du véhicule.");
         if (!signature) return T("Le client doit signer le contrat.");
-        const ok = await faire("location_depart", { p_id: l.id, p_km: n, p_niveau: Number(niveau), p_permis: permis, p_caution_prise: caution, p_signature: signature, p_photos: enListe(photos), p_note: note }, T("Clés remises. Bonne route au client."));
+        const ok = await faire("location_depart", { p_id: l.id, p_km: n, p_niveau: Number(niveau), p_permis: permis, p_caution_prise: caution, p_signature: signature, p_photos: await enListe(photos), p_note: note }, T("Clés remises. Bonne route au client."));
         if (ok) fermer();
       }}
     >
@@ -206,7 +206,7 @@ function Retour({ l, v, faire, fermer }: { l: LocationPro; v: Vehicule; fermer: 
         if (prise && decision === "retenue" && !(retenue! > 0 && retenue! <= (l.caution ?? 0))) return T("La somme gardée doit être entre 0 et la caution ({a}).", { a: argent(l.caution ?? 0) });
         const ok = await faire(
           "location_retour",
-          { p_id: l.id, p_km: n, p_niveau: Number(niveau), p_autres: mains, p_caution_statut: prise ? decision : "aucune", p_retenue: retenue, p_signature: signature || null, p_photos: enListe(photos), p_note: note },
+          { p_id: l.id, p_km: n, p_niveau: Number(niveau), p_autres: mains, p_caution_statut: prise ? decision : "aucune", p_retenue: retenue, p_signature: signature || null, p_photos: await enListe(photos), p_note: note },
           T("Retour enregistré."),
         );
         if (ok) fermer();
