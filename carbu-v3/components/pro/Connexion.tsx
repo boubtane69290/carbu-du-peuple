@@ -6,7 +6,7 @@ import { attendreLien } from "@/lib/compte";
 import { listeMonnaies } from "@/lib/monnaie-pro";
 import { deviner } from "@/lib/ou";
 import { deviseDe } from "@/lib/pays";
-import { base, changerMotDePasse, connecter, inscrire, motDePasseOublie, SECTEURS } from "@/lib/pro";
+import { AUTRE_METIER, base, changerMotDePasse, connecter, inscrire, motDePasseOublie, SECTEURS } from "@/lib/pro";
 import { serveur as S, t as T } from "@/lib/langue";
 
 const verifier = (email: string, mdp: string | null) =>
@@ -97,6 +97,8 @@ export function NouveauMotDePasse({ suite }: { suite: () => void }) {
 export function CreerStructure({ suite, annuler }: { suite: (id: string) => void; annuler?: () => void }) {
   const [nom, setNom] = useState("");
   const [secteur, setSecteur] = useState(SECTEURS[0]);
+  const [metier, setMetier] = useState("");
+  const autre = secteur === AUTRE_METIER;
   const [responsable, setResponsable] = useState("");
   const [tel, setTel] = useState("");
   const [devise, setDevise] = useState(() => deviseDe(deviner()));
@@ -107,12 +109,14 @@ export function CreerStructure({ suite, annuler }: { suite: (id: string) => void
       <Formulaire
         bouton={T("Créer mon espace")}
         annuler={annuler}
-        envoyer={async () =>
-          suite(await base<string>("creer_structure", { p_nom: nom, p_secteur: secteur, p_responsable: responsable, p_telephone: tel, p_devise: devise }))
-        }
+        envoyer={async () => {
+          if (autre && metier.trim().length < 2) return T("Indiquez votre métier.");
+          suite(await base<string>("creer_structure", { p_nom: nom, p_secteur: autre ? metier.trim() : secteur, p_responsable: responsable, p_telephone: tel, p_devise: devise }));
+        }}
       >
         <Texte nom={T("Nom de la structure")} autoComplete="organization" valeur={nom} changer={setNom} />
-        <Choix nom={T("Votre activité")} valeur={secteur} changer={setSecteur} options={SECTEURS.map((s) => [s, T(s)])} />
+        <Choix nom={T("Votre activité")} valeur={secteur} changer={setSecteur} options={[...SECTEURS.map((s): [string, string] => [s, T(s)]), [AUTRE_METIER, T("Autre métier (je l'écris)")]]} />
+        {autre && <Texte nom={T("Votre métier")} placeholder={T("Par exemple : paysagiste, plaquiste, coiffeur à domicile…")} maxLength={60} valeur={metier} changer={setMetier} />}
         <Texte nom={T("Nom et prénom du responsable")} autoComplete="name" valeur={responsable} changer={setResponsable} />
         <Texte nom={T("Téléphone")} type="tel" autoComplete="tel" valeur={tel} changer={setTel} />
         <Choix nom={T("Monnaie de l'entreprise")} valeur={devise} changer={setDevise} options={listeMonnaies()} />

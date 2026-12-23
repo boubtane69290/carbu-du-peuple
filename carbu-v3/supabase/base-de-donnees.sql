@@ -360,7 +360,10 @@ create index if not exists recharges_recherche on carbu.recharges (structure_id,
 alter table carbu.ik enable row level security;
 alter table carbu.recharges enable row level security;
 alter table carbu.frais drop constraint if exists frais_type_check;
-alter table carbu.frais add constraint frais_type_check check (type in ('peage', 'parking', 'lavage', 'adblue', 'garage', 'autre'));
+alter table carbu.frais add constraint frais_type_check check (type in ('peage', 'parking', 'lavage', 'adblue', 'garage', 'repas', 'hotel', 'fournitures', 'autre'));
+-- Repas d'équipe, hôtel, achats, autre : pas forcément de véhicule. « convives » : pour qui (les noms écrits librement).
+alter table carbu.frais alter column vehicule_id drop not null;
+alter table carbu.frais add column if not exists convives text not null default '';
 
 create table if not exists carbu.fournisseurs (
   id uuid primary key default gen_random_uuid(),
@@ -972,12 +975,14 @@ begin
     raise exception 'Indiquez un numéro de téléphone valide.';
   end if;
   if coalesce(p_devise, '') !~ '^[A-Z]{3}$' then raise exception 'Choisissez la monnaie.'; end if;
+  -- Le métier : un de la liste, ou celui que la personne écrit elle-même (« Paysagiste »…).
+  if length(trim(coalesce(p_secteur, ''))) < 2 or length(p_secteur) > 60 then raise exception 'Indiquez votre métier.'; end if;
   if (select count(*) from carbu.membres where user_id = auth.uid() and role = 'patron') >= 5 then
     raise exception 'Un compte peut gérer 5 structures au maximum.';
   end if;
   select email into v_email from auth.users where id = auth.uid();
   insert into carbu.structures (nom, secteur, responsable, email, telephone, devise, tva)
-    values (trim(p_nom), p_secteur, trim(p_responsable), coalesce(v_email, ''), trim(p_telephone), p_devise, case when p_devise = 'EUR' then 20 else 0 end) returning id into v_id;
+    values (trim(p_nom), trim(p_secteur), trim(p_responsable), coalesce(v_email, ''), trim(p_telephone), p_devise, case when p_devise = 'EUR' then 20 else 0 end) returning id into v_id;
   insert into carbu.membres (structure_id, user_id, nom, role) values (v_id, auth.uid(), trim(p_responsable), 'patron');
   return v_id;
 end $$;
@@ -1675,20 +1680,29 @@ end $$;
 /* ------------------------------ Autres frais -------------------------------- */
 
 drop function if exists public.pro_frais(uuid, text, timestamptz, numeric, numeric, text, uuid, text);
+drop function if exists public.pro_frais(uuid, text, timestamptz, numeric, numeric, text, uuid, text, text);
 create or replace function public.pro_frais(p_vehicule uuid, p_type text, p_quand timestamptz, p_montant numeric, p_tva numeric, p_detail text,
-  p_projet uuid default null, p_photo text default null, p_numero text default '')
+  p_projet uuid default null, p_photo text default null, p_numero text default '', p_structure uuid default null, p_convives text default '')
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_structure uuid; moi carbu.membres; v_id uuid; d record;
 begin
-  select structure_id into v_structure from carbu.vehicules where id = p_vehicule;
+  if p_vehicule is not null then
+    select structure_id into v_structure from carbu.vehicules where id = p_vehicule;
+    if p_structure is not null and v_structure is distinct from p_structure then raise exception 'Ce véhicule n''est pas dans cette équipe.'; end if;
+  else
+    v_structure := p_structure;
+  end if;
   moi := carbu.moi(v_structure);
-  if p_type not in ('peage', 'parking', 'lavage', 'adblue', 'garage', 'autre') then raise exception 'Choisissez le type de frais.'; end if;
+  if p_type not in ('peage', 'parking', 'lavage', 'adblue', 'garage', 'repas', 'hotel', 'fournitures', 'autre') then raise exception 'Choisissez le type de frais.'; end if;
+  if p_vehicule is null and p_type in ('peage', 'parking', 'lavage', 'adblue', 'garage') then raise exception 'Choisissez le véhicule.'; end if;
+  if p_type = 'autre' and length(trim(coalesce(p_detail, ''))) < 2 then raise exception 'Écrivez ce que c''est.'; end if;
   if p_quand is null or p_quand > now() + interval '5 minutes' then raise exception 'La date du justificatif n''est pas valable.'; end if;
   if p_montant is null or p_montant <= 0 or p_montant > carbu.plafond(v_structure) then raise exception 'Indiquez le montant payé.'; end if;
   if p_tva < 0 or p_tva >= p_montant then raise exception 'La TVA doit être plus petite que le montant.'; end if;
   perform carbu.verifier_projet(v_structure, p_projet);
-  insert into carbu.frais (structure_id, vehicule_id, membre_id, projet_id, type, quand, montant, tva, detail, numero)
-    values (v_structure, p_vehicule, moi.id, p_projet, p_type, p_quand, p_montant, p_tva, left(trim(coalesce(p_detail, '')), 120), left(trim(coalesce(p_numero, '')), 40)) returning id into v_id;
+  insert into carbu.frais (structure_id, vehicule_id, membre_id, projet_id, type, quand, montant, tva, detail, numero, convives)
+    values (v_structure, p_vehicule, moi.id, p_projet, p_type, p_quand, p_montant, p_tva, left(trim(coalesce(p_detail, '')), 120), left(trim(coalesce(p_numero, '')), 40),
+      case when p_type in ('repas', 'hotel', 'fournitures', 'autre') then left(trim(coalesce(p_convives, '')), 300) else '' end) returning id into v_id;
   if p_photo is not null then
     select * into d from carbu.decoder(p_photo, false);
     perform carbu.verifier_place(v_structure, length(d.donnees));
@@ -1929,8 +1943,8 @@ begin
     'consos', case when trajets or entretien or compta then carbu.consommations(p_structure) else '[]' end,
     'frais', (select coalesce(jsonb_agg(x.j order by x.quand desc), '[]') from (
       select r.quand, jsonb_build_object('id', r.id, 'quand', r.quand, 'plaque', v.plaque, 'nom', m.nom, 'type', r.type, 'montant', r.montant,
-        'tva', r.tva, 'numero', r.numero, 'detail', r.detail, 'projet', p.nom, 'photo', f.id) as j
-      from carbu.frais r join carbu.vehicules v on v.id = r.vehicule_id join carbu.membres m on m.id = r.membre_id
+        'tva', r.tva, 'numero', r.numero, 'detail', r.detail, 'projet', p.nom, 'photo', f.id, 'convives', r.convives) as j
+      from carbu.frais r left join carbu.vehicules v on v.id = r.vehicule_id join carbu.membres m on m.id = r.membre_id
       left join carbu.projets p on p.id = r.projet_id left join carbu.fichiers f on f.frais_id = r.id
       where r.structure_id = p_structure and r.annule_le is null and (compta or r.membre_id = moi.id) and r.quand > now() - interval '13 months'
       order by r.quand desc limit case when compta then 2000 else 30 end) x),

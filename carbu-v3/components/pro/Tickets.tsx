@@ -40,7 +40,7 @@ export function versCsv(tickets: Ticket[], frais: Frais[] = []): string {
       const x = tva(t);
       return { quand: t.quand, l: [T("Carburant"), t.numero ?? "", t.plaque, t.nom, t.station, S(t.carburant), t.litres, t.montant, x.totale, t.tva_pct, x.recuperable, t.km, t.projet, t.a_verifier.map(S).join(" ; ")] };
     }),
-    ...frais.map((f) => ({ quand: f.quand, l: [FRAIS[f.type], f.numero ?? "", f.plaque, f.nom, f.detail, null, null, f.montant, f.tva, null, null, null, f.projet, null] })),
+    ...frais.map((f) => ({ quand: f.quand, l: [FRAIS[f.type], f.numero ?? "", f.plaque ?? "", f.nom, [f.detail, f.convives && T("Pour : {a}", { a: f.convives })].filter(Boolean).join(" · "), null, null, f.montant, f.tva, null, null, null, f.projet, null] })),
   ].sort((a, b) => b.quand.localeCompare(a.quand));
   return versTableur(entete, lignes.map((x) => [new Date(x.quand).toLocaleString(locale()), ...x.l, ...fin]));
 }

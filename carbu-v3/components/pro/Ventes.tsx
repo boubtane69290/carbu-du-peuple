@@ -449,7 +449,7 @@ function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: Lign
     <div className="space-y-3 rounded-lg border-2 border-route bg-white p-3">
       <p className="font-semibold">{T("Dites tout le devis d'une traite")}</p>
       <p className="text-sm text-gris">{T("Par exemple : « Remplacement robinet, main d'œuvre 80 euros, déplacement 30 euros, 3 joints à 5 euros, mitigeur 120 euros ».")}</p>
-      <Dicter continu libelle={T("Dicter tout le devis")} ajouter={(x) => { const t = suite(phrase, x); setPhrase(t); lire(t); }} />
+      <Dicter continu libelle={T("Dicter tout le devis")} ajouter={(x) => { const t = suite(phrase, x); setPhrase(t); lire(t); }} enDirect={(x) => setCompris(comprendre(suite(phrase, x)).lignes.length ? comprendre(suite(phrase, x)) : null)} />
       <label className="block">
         <span className="font-semibold">{T("Ou écrivez la phrase")}</span>
         <textarea className="mt-1 min-h-20 w-full rounded-lg border border-gris/60 bg-white p-3" maxLength={3000} value={phrase} onChange={(e) => setPhrase(e.currentTarget.value)} />

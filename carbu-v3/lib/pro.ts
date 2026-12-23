@@ -398,6 +398,8 @@ export interface Frais {
   detail: string;
   projet: string | null;
   photo: string | null;
+  /** Repas : pour qui (« Toute l'équipe », « Paul, Léa »). */
+  convives?: string;
 }
 export interface Depot {
   id: string;
@@ -679,6 +681,8 @@ export const DROITS_PAR_ROLE: Record<Role, Droit[]> = {
   comptable: ["comptabilite"],
   conducteur: [],
 };
+/** Valeur du choix « Autre métier » : la personne écrit alors son métier, qui est gardé tel quel. */
+export const AUTRE_METIER = "__autre__";
 export const SECTEURS = [
   "Famille",
   "Garage ou mécanicien",
@@ -717,7 +721,9 @@ export const PAPIERS: Record<string, string> = traduits({
   controle_technique: "Contrôle technique",
   autre: "Autre papier",
 });
-export const FRAIS: Record<string, string> = traduits({ peage: "Péage", parking: "Parking", lavage: "Lavage", adblue: "AdBlue", garage: "Garage ou réparation", autre: "Autre" });
+export const FRAIS: Record<string, string> = traduits({ peage: "Péage", parking: "Parking", lavage: "Lavage", adblue: "AdBlue", garage: "Garage ou réparation", repas: "Repas, restaurant", hotel: "Hôtel", fournitures: "Achat de matériel", autre: "Autre" });
+/** Ces frais vont avec un véhicule ; les autres (repas, hôtel, achats…) non. */
+export const FRAIS_VEHICULE = new Set(["peage", "parking", "lavage", "adblue", "garage"]);
 export const VALIDITES: Record<string, string> = traduits({
   permis: "Permis de conduire",
   fimo: "FIMO ou FCO",
