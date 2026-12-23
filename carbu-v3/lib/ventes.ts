@@ -3,14 +3,30 @@ import type { LigneVente } from "@/lib/pro";
 
 const cent = (n: number) => Math.round(Number((n * 100).toFixed(6))) / 100;
 
+/** Total HT d'une ligne, remise comprise (comme carbu.lignes_vente). */
+export const totalLigne = (l: LigneVente) => (l.titre ? 0 : cent(l.quantite * l.prix_ht * (1 - (l.remise ?? 0) / 100)));
+
+/** Marge : ventes HT moins les prix d'achat notés. null si aucun prix d'achat n'est noté. */
+export function marge(lignes: LigneVente[]) {
+  const avecAchat = lignes.filter((l) => !l.titre && l.designation.trim() && l.achat != null && Number.isFinite(l.achat));
+  if (avecAchat.length === 0) return null;
+  const ht = lignes.reduce((s, l) => s + (l.designation.trim() ? totalLigne(l) : 0), 0);
+  const achats = cent(avecAchat.reduce((s, l) => s + l.quantite * (l.achat ?? 0), 0));
+  const m = cent(ht - achats);
+  return { achats, marge: m, pct: ht ? Math.round((m / ht) * 1000) / 10 : 0 };
+}
+
+/** Prix unitaire net (après remise) plus bas que le prix d'achat : la ligne fait perdre de l'argent. */
+export const aPerte = (l: LigneVente) => !l.titre && l.achat != null && l.prix_ht > 0 && l.prix_ht * (1 - (l.remise ?? 0) / 100) < l.achat;
+
 export function totaux(lignes: LigneVente[], franchise: boolean) {
   let ht = 0;
   let tva = 0;
   const parTaux = new Map<number, { base: number; tva: number }>();
   for (const l of lignes) {
-    if (!l.designation.trim()) continue;
+    if (!l.designation.trim() || l.titre) continue;
     const t = franchise ? 0 : l.tva;
-    const total = cent(l.quantite * l.prix_ht);
+    const total = totalLigne(l);
     const taxe = cent((total * t) / 100);
     ht += total;
     tva += taxe;
@@ -67,7 +83,7 @@ export function lignesAcompte(devis: LigneVente[], pct: number, numero: string, 
 
 /** La facture finale retire les acomptes déjà facturés, ligne par ligne. */
 export function deductions(acomptes: { numero: string | null; lignes: LigneVente[] }[], nom: (numero: string) => string): LigneVente[] {
-  return acomptes.flatMap((a) => a.lignes.map((l) => ({ designation: nom(a.numero ?? ""), quantite: 1, unite: "forfait", prix_ht: -cent(l.quantite * l.prix_ht), tva: l.tva })));
+  return acomptes.flatMap((a) => a.lignes.filter((l) => !l.titre).map((l) => ({ designation: nom(a.numero ?? ""), quantite: 1, unite: "forfait", prix_ht: -totalLigne(l), tva: l.tva })));
 }
 
 /** Retenue de garantie : calculée sur le TTC, payée plus tard. */

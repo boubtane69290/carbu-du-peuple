@@ -15,7 +15,7 @@ import { Dicter, suite } from "@/components/pro/Dicter";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
 import { base, type LigneVente, type PropsPro, type Tableau, type Vente } from "@/lib/pro";
-import { deductions, lignesAcompte, modele, NOMS_DETAILS, retenue, TAUX, totaux, UNITES, versHt } from "@/lib/ventes";
+import { aPerte, deductions, lignesAcompte, marge, modele, NOMS_DETAILS, retenue, TAUX, totalLigne, totaux, UNITES, versHt } from "@/lib/ventes";
 
 const NOMS_TYPE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
 // Au singulier, avec le numéro : « Devis D-2026-0001 », « Facture n° F-2026-0001 ».
@@ -161,9 +161,11 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
   const [objet, setObjet] = useState(init?.objet ?? "");
   const [categorie, setCategorie] = useState<Vente["categorie"]>(init?.categorie ?? "PS");
   const [details, setDetails] = useState<Record<string, string>>({ ...(init?.details ?? {}) });
-  const [lignes, setLignes] = useState<(LigneVente & { saisie: string })[]>(
-    (init?.lignes?.length ? init.lignes : [{ designation: T(m.lignes[0][0]), quantite: 1, unite: m.lignes[0][1], prix_ht: 0, tva: m.lignes[0][2] }]).map((l) => ({ ...l, saisie: l.prix_ht ? String(l.prix_ht) : "" })),
+  const [lignes, setLignes] = useState<Saisie[]>(
+    (init?.lignes?.length ? init.lignes : [{ designation: T(m.lignes[0][0]), quantite: 1, unite: m.lignes[0][1], prix_ht: 0, tva: m.lignes[0][2] }]).map(versSaisie),
   );
+  const [plus, setPlus] = useState<number | null>(null);
+  const [remiseTout, setRemiseTout] = useState("");
   const [ttc, setTtc] = useState(t.structure.secteur === "VTC ou taxi" && !init?.lignes?.length);
   const [datePrestation, setDatePrestation] = useState(init?.date_prestation ?? dansJours(0));
   const [echeance, setEcheance] = useState(init?.echeance ?? "");
@@ -172,16 +174,20 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
   const [cond, setCond] = useState<Record<string, string>>(Object.fromEntries(Object.entries(init?.conditions ?? {}).filter(([, x]) => x != null && x !== "").map(([k, x]) => [k, String(x)])));
   const autoliq = pro && cond.autoliquidation === "oui";
   const fr = franchise(t) || autoliq;
-  const propre = lignes.map((l) => {
+  const propre = lignes.map((l): LigneVente => {
     const n = nombre(l.saisie || "0");
     const pu = Number.isFinite(n) ? (ttc && !fr ? versHt(n, l.tva) : n) : NaN;
-    return { designation: l.designation, quantite: l.quantite, unite: l.unite, prix_ht: type === "avoir" ? -Math.abs(pu) : pu, tva: l.tva };
+    const achat = l.saisieAchat.trim() ? nombre(l.saisieAchat) : null;
+    const remise = l.saisieRemise.trim() ? nombre(l.saisieRemise) : 0;
+    if (l.titre) return { designation: l.designation, quantite: 0, unite: "", prix_ht: 0, tva: 0, titre: true };
+    return { designation: l.designation, quantite: l.quantite, unite: l.unite, prix_ht: type === "avoir" ? -Math.abs(pu) : pu, tva: l.tva, ...(remise ? { remise } : {}), ...(achat != null ? { achat } : {}) };
   });
+  const gain = type === "avoir" ? null : marge(propre.filter((l) => Number.isFinite(l.prix_ht)));
   const tot = totaux(propre.filter((l) => Number.isFinite(l.prix_ht)), fr);
   const reduite = !fr && propre.some((l) => l.tva === 10 || l.tva === 5.5);
   const ret = type === "facture" && Number(cond.retenue) > 0 ? retenue(tot.ttc, Number(cond.retenue)) : 0;
-  const changer = (i: number, x: Partial<LigneVente & { saisie: string }>) => setLignes(lignes.map((l, j) => (j === i ? { ...l, ...x } : l)));
-  const ajouter = (l: Partial<LigneVente & { saisie: string }>) => setLignes([...lignes, { designation: "", quantite: 1, unite: "u", prix_ht: 0, tva: m.lignes[0][2], saisie: "", ...l }]);
+  const changer = (i: number, x: Partial<Saisie>) => setLignes(lignes.map((l, j) => (j === i ? { ...l, ...x } : l)));
+  const ajouter = (l: Partial<Saisie>) => setLignes([...lignes, { designation: "", quantite: 1, unite: "u", prix_ht: 0, tva: m.lignes[0][2], saisie: "", saisieAchat: "", saisieRemise: "", ...l }]);
   const btp = m.btp || Object.keys(cond).some((k) => k !== "acompte");
   return (
     <div className={carte}>
@@ -192,6 +198,8 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
         annuler={fermer}
         envoyer={async () => {
           if (propre.some((l) => !Number.isFinite(l.prix_ht) || !Number.isFinite(l.quantite))) return T("Écrivez les quantités et les prix avec des chiffres.");
+          if (propre.some((l) => l.remise != null && !(l.remise >= 0 && l.remise <= 100))) return T("La remise doit être entre 0 et 100 %.");
+          if (propre.some((l) => l.achat != null && !(l.achat >= 0))) return T("Le prix d'achat n'est pas valable.");
           const c: Record<string, string> = { ...cond };
           if (!pro) delete c.autoliquidation;
           if (!reduite) delete c.tva_reduite;
@@ -222,12 +230,17 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
               const x = (t.modeles ?? []).find((y) => y.id === id);
               if (!x) return;
               setTtc(false);
-              setLignes(x.lignes.map((l) => ({ ...l, saisie: l.prix_ht ? String(l.prix_ht) : "" })));
+              setLignes(x.lignes.map(versSaisie));
               if (!objet) setObjet(x.nom);
             }} />
           )}
           {!fr && <Coche coche={ttc} changer={setTtc}>{T("J'écris les prix TTC")}</Coche>}
-          {lignes.map((l, i) => (
+          {lignes.map((l, i) => l.titre ? (
+            <div key={i} className="space-y-2 rounded-lg border-2 border-asphalte p-3">
+              <Texte nom={T("Titre de la partie")} placeholder={T("Salle de bain, cuisine, toiture…")} maxLength={300} valeur={l.designation} changer={(x) => changer(i, { designation: x })} />
+              <button type="button" onClick={() => setLignes(lignes.filter((_, j) => j !== i))} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>
+            </div>
+          ) : (
             <div key={i} className="space-y-2 rounded-lg border border-trait p-3">
               <Texte nom={T("Désignation")} maxLength={300} valeur={l.designation} changer={(x) => changer(i, { designation: x })} />
               <Dicter ajouter={(x) => changer(i, { designation: suite(l.designation, x) })} />
@@ -236,8 +249,16 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
                 <ListeLibre nom={T("Unité")} valeur={l.unite} changer={(x) => changer(i, { unite: x })} options={UNITES.map((u) => [u, T(NOMS_UNITE[u])])} autre={T("Autre unité")} placeholder={T("ex. sac, palette, passage")} />
                 <Texte nom={ttc && !fr ? T("Prix unitaire TTC") : T("Prix unitaire HT")} inputMode="decimal" valeur={l.saisie} changer={(x) => changer(i, { saisie: x })} />
                 {!fr && <ListeLibre nom={T("TVA")} valeur={String(l.tva)} changer={(x) => changer(i, { tva: nombre(x || "0") })} options={TAUX.map((x) => [String(x), `${x.toLocaleString(locale())} %`])} autre={T("Autre taux")} placeholder="8,5" nombre />}
+                {(plus === i || l.saisieRemise || l.saisieAchat) && type !== "avoir" && (
+                  <>
+                    <Texte nom={T("Remise (%)")} inputMode="decimal" placeholder="10" valeur={l.saisieRemise} changer={(x) => changer(i, { saisieRemise: x })} />
+                    <Texte nom={T("Prix d'achat HT")} aide={T("Pour votre marge. Jamais imprimé.")} inputMode="decimal" valeur={l.saisieAchat} changer={(x) => changer(i, { saisieAchat: x })} />
+                  </>
+                )}
               </div>
+              {aPerte(propre[i]) && <p role="alert" className="font-semibold text-perte">{T("Attention : cette ligne est vendue moins cher que son prix d'achat.")}</p>}
               <div className="flex flex-wrap gap-x-5">
+                {plus !== i && !l.saisieRemise && !l.saisieAchat && type !== "avoir" && <button type="button" onClick={() => setPlus(i)} className="min-h-11 font-semibold underline underline-offset-4">{T("Remise ou prix d'achat")}</button>}
                 {l.designation.trim().length > 1 && Number.isFinite(propre[i].prix_ht) && (
                   <button type="button" onClick={() => faire("prix", { p_structure: t.structure.id, p_id: null, p_designation: l.designation, p_unite: l.unite, p_prix: Math.abs(propre[i].prix_ht), p_tva: l.tva }, T("Prix gardé."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Garder dans mes prix")}</button>
                 )}
@@ -257,7 +278,24 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
             ))}
             {type !== "avoir" && <button type="button" onClick={() => ajouter({ designation: T("Remise"), unite: "forfait", saisie: "-" })} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T("Remise")}</button>}
             <button type="button" onClick={() => ajouter({})} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T("Autre ligne")}</button>
+            <button type="button" onClick={() => ajouter({ titre: true, quantite: 0, unite: "" })} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T("Titre de partie")}</button>
           </div>
+          {type !== "avoir" && lignes.filter((l) => !l.titre).length > 1 && (
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="w-32"><Texte nom={T("Remise sur tout (%)")} inputMode="decimal" placeholder="10" valeur={remiseTout} changer={setRemiseTout} /></div>
+              <Bouton style="clair" onClick={() => {
+                const r = nombre(remiseTout || "0");
+                if (!(r >= 0 && r <= 100)) return;
+                setLignes(lignes.map((l) => (l.titre ? l : { ...l, saisieRemise: r ? String(r) : "" })));
+              }}>{T("Appliquer à toutes les lignes")}</Bouton>
+            </div>
+          )}
+          {gain && (
+            <p className={`rounded-lg p-3 font-semibold ${gain.marge < 0 ? "bg-perte text-white" : "bg-brume"}`}>
+              {T("Marge : {a} HT ({b} %)", { a: argent(gain.marge), b: gain.pct.toLocaleString(locale()) })}
+              <span className="block text-sm font-normal">{T("Prix d'achat notés : {a} HT. Visible par vous seul.", { a: argent(gain.achats) })}</span>
+            </p>
+          )}
           {type !== "avoir" && <p className="text-sm text-gris">{T("Pour une remise, écrivez le prix avec un moins : -50.")}</p>}
           {type === "devis" && <GarderModele t={t} faire={faire} lignes={propre} nom={objet} />}
         </fieldset>
@@ -349,6 +387,25 @@ function MesPrix({ t, faire }: PropsPro) {
 }
 
 /** Tout ce qui est écrit sur le document, avec les mentions obligatoires : la même liste sert à l'écran, à l'image et au PDF. */
+type Saisie = LigneVente & { saisie: string; saisieAchat: string; saisieRemise: string };
+const versSaisie = (l: LigneVente): Saisie => ({ ...l, saisie: l.prix_ht ? String(l.prix_ht) : "", saisieAchat: l.achat != null ? String(l.achat) : "", saisieRemise: l.remise ? String(l.remise) : "" });
+
+/** Lignes imprimées : titres de partie, sous-totaux et remises écrits en clair. */
+function rangees(lignes: LigneVente[], fr: boolean): string[][] {
+  const vide = fr ? ["", "", ""] : ["", "", "", ""];
+  const out: string[][] = [];
+  let partie: { nom: string; total: number } | null = null;
+  const fermer = () => { if (partie) out.push([T("Sous-total {a}", { a: partie.nom }), ...vide.slice(1), argent(partie.total)]); };
+  for (const l of lignes) {
+    if (l.titre) { fermer(); partie = { nom: l.designation, total: 0 }; out.push([l.designation.toUpperCase(), ...vide]); continue; }
+    const total = l.total_ht ?? totalLigne(l);
+    if (partie) partie.total = Math.round((partie.total + total) * 100) / 100;
+    out.push([l.remise ? `${l.designation} (${T("remise {a} %", { a: l.remise.toLocaleString(locale()) })})` : l.designation, `${l.quantite.toLocaleString(locale())} ${l.unite ? nomUnite(l.unite) : ""}`.trim(), argent(l.prix_ht), ...(fr ? [] : [`${l.tva.toLocaleString(locale())} %`]), argent(total)]);
+  }
+  fermer();
+  return out;
+}
+
 export function lignesDocument(v: Vente, t: Tableau, signature: string | null): DocumentDessin {
   const f = v.vendeur ?? { nom: t.structure.nom, ...(t.facturation ?? {}) };
   const k = v.conditions ?? {};
@@ -383,7 +440,7 @@ export function lignesDocument(v: Vente, t: Tableau, signature: string | null): 
       ...oui(v.type === "devis" && k.duree, { texte: T("Durée des travaux : {a}", { a: k.duree ?? "" }) }),
     ],
     entetes: [T("Désignation"), T("Qté"), T("PU HT"), ...(fr ? [] : [T("TVA")]), T("Total HT")],
-    lignes: v.lignes.map((l) => [l.designation, `${l.quantite.toLocaleString(locale())} ${l.unite ? nomUnite(l.unite) : ""}`.trim(), argent(l.prix_ht), ...(fr ? [] : [`${l.tva.toLocaleString(locale())} %`]), argent(l.total_ht ?? l.quantite * l.prix_ht)]),
+    lignes: rangees(v.lignes, fr),
     totaux: [
       { libelle: T("Total HT"), valeur: argent(v.ht) },
       ...(fr ? [] : tot.parTaux.map(([taux, x]) => ({ libelle: T("TVA {a} %", { a: taux.toLocaleString(locale()) }), valeur: argent(x.tva) }))),

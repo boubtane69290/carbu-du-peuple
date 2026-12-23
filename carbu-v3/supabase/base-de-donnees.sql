@@ -605,7 +605,7 @@ create table if not exists carbu.ventes (
   client_id uuid references carbu.clients on delete set null,
   client jsonb not null default '{}',
   categorie text not null default 'PS' check (categorie in ('PS', 'LB', 'LBPS')),
-  lignes jsonb not null default '[]' check (jsonb_typeof(lignes) = 'array' and jsonb_array_length(lignes) <= 60),
+  lignes jsonb not null default '[]' check (jsonb_typeof(lignes) = 'array' and jsonb_array_length(lignes) <= 500),
   total_ht numeric(12, 2) not null default 0,
   total_tva numeric(12, 2) not null default 0,
   total_ttc numeric(12, 2) not null default 0,
@@ -648,7 +648,7 @@ create table if not exists carbu.modeles (
   id uuid primary key default gen_random_uuid(),
   structure_id uuid not null references carbu.structures on delete cascade,
   nom text not null check (length(trim(nom)) between 2 and 120),
-  lignes jsonb not null default '[]' check (jsonb_typeof(lignes) = 'array' and jsonb_array_length(lignes) <= 60),
+  lignes jsonb not null default '[]' check (jsonb_typeof(lignes) = 'array' and jsonb_array_length(lignes) <= 300),
   cree_le timestamptz not null default now()
 );
 create index if not exists modeles_structure on carbu.modeles (structure_id, nom);
@@ -2936,22 +2936,37 @@ begin
   update carbu.structures set facturation = v where id = p_structure;
 end $$;
 
--- Lignes : [{"designation", "quantite", "unite", "prix_ht", "tva"}]. Les totaux sont toujours calculés ici.
+-- Autant de lignes qu'il faut : 500 par document, 300 par modèle.
+alter table carbu.ventes drop constraint if exists ventes_lignes_check;
+alter table carbu.ventes add constraint ventes_lignes_check check (jsonb_typeof(lignes) = 'array' and jsonb_array_length(lignes) <= 500);
+alter table carbu.modeles drop constraint if exists modeles_lignes_check;
+alter table carbu.modeles add constraint modeles_lignes_check check (jsonb_typeof(lignes) = 'array' and jsonb_array_length(lignes) <= 300);
+
+-- Lignes : [{"designation", "quantite", "unite", "prix_ht", "tva", "remise", "achat", "titre"}]. Les totaux sont toujours calculés ici.
+-- « remise » : pourcentage sur la ligne. « achat » : prix d'achat HT, jamais imprimé ni montré au client. « titre » : titre de partie, sans montant.
 create or replace function carbu.lignes_vente(p jsonb, p_franchise boolean, out lignes jsonb, out ht numeric, out tva numeric)
 language plpgsql immutable set search_path = '' as $$
-declare x jsonb; q numeric; pu numeric; t numeric; l numeric;
+declare x jsonb; q numeric; pu numeric; t numeric; l numeric; r numeric; a numeric;
 begin
   lignes := '[]'; ht := 0; tva := 0;
-  for x in select * from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) limit 60 loop
+  for x in select * from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) limit 500 loop
     if length(trim(coalesce(x->>'designation', ''))) = 0 then continue; end if;
+    if x->>'titre' = 'true' then
+      lignes := lignes || jsonb_build_object('designation', left(trim(x->>'designation'), 300), 'titre', true, 'quantite', 0, 'unite', '', 'prix_ht', 0, 'tva', 0, 'total_ht', 0);
+      continue;
+    end if;
     begin
       q := coalesce((x->>'quantite')::numeric, 1); pu := coalesce((x->>'prix_ht')::numeric, 0); t := case when p_franchise then 0 else coalesce((x->>'tva')::numeric, 0) end;
+      r := coalesce(nullif(x->>'remise', '')::numeric, 0); a := nullif(x->>'achat', '')::numeric;
     exception when others then raise exception 'Écrivez les quantités et les prix avec des chiffres.'; end;
     if q = 0 or abs(q) > 100000 or abs(pu) > 1000000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
     if t not in (0, 2.1, 5.5, 8.5, 10, 13, 20) and t not between 0 and 30 then raise exception 'Le taux de TVA n''est pas valable.'; end if;
-    l := round(q * pu, 2);
-    lignes := lignes || jsonb_build_object('designation', left(trim(x->>'designation'), 300), 'quantite', q, 'unite', left(trim(coalesce(x->>'unite', '')), 20),
-      'prix_ht', pu, 'tva', t, 'total_ht', l);
+    if r < 0 or r > 100 then raise exception 'La remise doit être entre 0 et 100 %%.'; end if;
+    if a is not null and (a < 0 or a > 1000000) then raise exception 'Le prix d''achat n''est pas valable.'; end if;
+    l := round(q * pu * (1 - r / 100), 2);
+    lignes := lignes || (jsonb_build_object('designation', left(trim(x->>'designation'), 300), 'quantite', q, 'unite', left(trim(coalesce(x->>'unite', '')), 20),
+      'prix_ht', pu, 'tva', t, 'total_ht', l)
+      || case when r > 0 then jsonb_build_object('remise', r) else '{}' end || case when a is not null then jsonb_build_object('achat', a) else '{}' end);
     ht := ht + l; tva := tva + round(l * t / 100, 2);
   end loop;
 end $$;
@@ -3137,7 +3152,9 @@ begin
   if v.id is null then raise exception 'Ce lien n''est pas valable, ou le devis a été retiré.'; end if;
   select nom into n from carbu.structures where id = v.structure_id;
   return jsonb_build_object('id', v.id, 'type', v.type, 'numero', v.numero, 'statut', v.statut, 'emis', v.emis_le, 'date_prestation', v.date_prestation,
-    'echeance', v.echeance, 'valable', v.valable_jusqu, 'client_id', null, 'client', v.client, 'categorie', v.categorie, 'lignes', v.lignes,
+    'echeance', v.echeance, 'valable', v.valable_jusqu, 'client_id', null, 'client', v.client, 'categorie', v.categorie,
+    -- Le prix d'achat reste à l'entreprise.
+    'lignes', (select coalesce(jsonb_agg(x - 'achat'), '[]') from jsonb_array_elements(v.lignes) x),
     'ht', v.total_ht, 'tva', v.total_tva, 'ttc', v.total_ttc, 'details', v.details, 'objet', v.objet, 'notes', v.notes, 'vendeur', v.vendeur,
     'source', null, 'location', null, 'accepte', v.accepte_le, 'signe', v.signature is not null, 'cree', v.cree_le, 'conditions', v.conditions,
     'reponse_nom', v.reponse_nom, 'structure', n);
@@ -3382,8 +3399,8 @@ declare v_id uuid;
 begin
   perform carbu.exiger(p_structure, 'comptabilite');
   if length(trim(coalesce(p_nom, ''))) < 2 then raise exception 'Donnez un nom au modèle.'; end if;
-  if jsonb_typeof(p_lignes) <> 'array' or jsonb_array_length(p_lignes) = 0 or jsonb_array_length(p_lignes) > 60 or length(p_lignes::text) > 30000 then
-    raise exception 'Le modèle doit avoir entre 1 et 60 lignes.';
+  if jsonb_typeof(p_lignes) <> 'array' or jsonb_array_length(p_lignes) = 0 or jsonb_array_length(p_lignes) > 300 or length(p_lignes::text) > 150000 then
+    raise exception 'Le modèle doit avoir entre 1 et 300 lignes.';
   end if;
   select id into v_id from carbu.modeles where structure_id = p_structure and lower(nom) = lower(trim(p_nom));
   if v_id is null then

@@ -581,6 +581,12 @@ export interface LigneVente {
   prix_ht: number;
   tva: number;
   total_ht?: number;
+  /** Remise en % sur cette ligne. */
+  remise?: number;
+  /** Prix d'achat HT : pour la marge, jamais imprimé ni montré au client. */
+  achat?: number | null;
+  /** Titre de partie (« Salle de bain ») : aucun montant. */
+  titre?: boolean;
 }
 export interface Vente {
   id: string;
