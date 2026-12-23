@@ -3004,6 +3004,15 @@ begin
       end if;
       k := k || '{"acompte": "oui"}';
     end if;
+    -- Facture de situation : l'avancement total des travaux du devis, en %.
+    if coalesce(p_conditions->>'situation', '') <> '' then
+      if p_type <> 'facture' or not exists (select 1 from carbu.ventes where id = p_source and structure_id = p_structure and type = 'devis' and statut in ('emis', 'accepte')) then
+        raise exception 'Une facture de situation se fait depuis un devis envoyé.';
+      end if;
+      begin x := (p_conditions->>'situation')::numeric; exception when others then raise exception 'L''avancement va de 1 à 100 %%.'; end;
+      if x <= 0 or x > 100 then raise exception 'L''avancement va de 1 à 100 %%.'; end if;
+      k := k || jsonb_build_object('situation', x);
+    end if;
     if coalesce(p_conditions->>'retenue', '') <> '' then
       begin x := (p_conditions->>'retenue')::numeric; exception when others then raise exception 'La retenue de garantie va de 0 à 5 %%.'; end;
       if x <= 0 or x > 5 then raise exception 'La retenue de garantie va de 0 à 5 %%.'; end if;

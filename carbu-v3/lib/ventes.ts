@@ -88,3 +88,15 @@ export function deductions(acomptes: { numero: string | null; lignes: LigneVente
 
 /** Retenue de garantie : calculée sur le TTC, payée plus tard. */
 export const retenue = (ttc: number, pct: number) => cent((ttc * pct) / 100);
+
+/** Facture de situation : l'avancement total du devis, moins ce que les situations précédentes ont déjà facturé, taux par taux. */
+export function lignesSituation(devis: LigneVente[], pct: number, precedentes: LigneVente[][], nom: (taux: number) => string, deja: (taux: number) => string): LigneVente[] {
+  const avant = new Map<number, number>();
+  for (const p of precedentes) for (const [taux, x] of totaux(p, false).parTaux) avant.set(taux, cent((avant.get(taux) ?? 0) + x.base));
+  return totaux(devis, false).parTaux.filter(([, x]) => x.base).flatMap(([taux, x]) => {
+    const l: LigneVente[] = [{ designation: nom(taux), quantite: 1, unite: "forfait", prix_ht: cent((x.base * pct) / 100), tva: taux }];
+    const a = avant.get(taux) ?? 0;
+    if (a) l.push({ designation: deja(taux), quantite: 1, unite: "forfait", prix_ht: -a, tva: taux });
+    return l;
+  });
+}

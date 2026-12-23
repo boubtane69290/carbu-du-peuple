@@ -613,7 +613,7 @@ export interface Vente {
   accepte: string | null;
   signe: boolean;
   cree: string;
-  conditions?: { acompte?: string; retenue?: number; autoliquidation?: string; tva_reduite?: string; debut?: string; duree?: string };
+  conditions?: { acompte?: string; situation?: number; retenue?: number; autoliquidation?: string; tva_reduite?: string; debut?: string; duree?: string };
   lien?: string | null; // signature à distance
   reponse_nom?: string | null;
 }
