@@ -328,6 +328,19 @@ export interface Projet {
   lien?: string | null; // accès du sous-traitant
   lien_nom?: string | null;
   note?: string;
+  /** Accès : entrée (digicode, portail), clés, stationnement, étage, animal, disponibilités, consignes. */
+  acces?: Partial<Record<"entree" | "cles" | "stationnement" | "etage" | "animal" | "dispo" | "consignes", string>>;
+}
+/** Clés confiées par un client : qui les a, depuis quand. */
+export interface Cle {
+  id: string;
+  projet: string | null;
+  libelle: string;
+  membre: string | null;
+  nom: string | null;
+  depuis: string;
+  rendue: string | null;
+  historique: { quand: string; par: string; vers: string }[];
 }
 export type Sorte = "tache" | "materiau" | "course" | "bord" | "stock" | "outil";
 /** Une ligne de liste : tâche, matériau, course, contenu d'un véhicule, stock, outil. */
@@ -638,6 +651,7 @@ export interface Tableau {
   modeles?: { id: string; nom: string; lignes: LigneVente[] }[];
   pointages?: Pointage[];
   rapports?: Rapport[];
+  cles?: Cle[];
   photos_chantier?: PhotoChantier[];
   facturation?: Record<string, string> | null;
   rendez_vous?: RendezVous[];

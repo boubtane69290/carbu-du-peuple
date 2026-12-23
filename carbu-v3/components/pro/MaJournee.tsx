@@ -1,5 +1,6 @@
 "use client";
 
+import { MesCles } from "@/components/pro/Acces";
 import { DemandesConges, MesConges } from "@/components/pro/Absences";
 import { affiche } from "@/lib/pro";
 import { MaJourneeTravail } from "@/components/pro/Heures";
@@ -376,6 +377,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
       <Recus {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
       <MesMissions {...p} />
+      <MesCles t={p.t} faire={p.faire} />
       {affiche(t, "chantiers") && <div id="chantiers" className="scroll-mt-4"><Chantiers {...p} aller={() => p.aller("devis")} /></div>}
       <MesReservations {...p} />
       {miens.length > 0 && (

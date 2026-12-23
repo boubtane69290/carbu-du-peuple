@@ -10,6 +10,7 @@ import { locale, t as T } from "@/lib/langue";
 import { partager } from "@/lib/partage";
 import { argent } from "@/lib/monnaie-pro";
 import { MODELES_CHANTIER } from "@/lib/modeles-chantier";
+import { AccesChantier, ClesChantier } from "@/components/pro/Acces";
 import { base, type Element, type LigneVente, type Projet, type PropsPro, type Sorte, type Tableau } from "@/lib/pro";
 
 const chef = (droit: PropsPro["droit"]) => droit("trajets") || droit("equipe") || droit("entretien") || droit("comptabilite");
@@ -231,6 +232,8 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         </p>
       )}
       {p.note && <p className="whitespace-pre-line rounded-lg bg-brume p-3">{p.note}</p>}
+      <AccesChantier p={p} faire={faire} chef={chef(droit)} />
+      <ClesChantier t={t} faire={faire} p={p} chef={droit("trajets") || droit("equipe")} />
       {chef(droit) && !modifier && <Bouton style="clair" onClick={() => setModifier(true)}>{p.adresse || p.note || c ? T("Modifier l'adresse, le client, la note") : T("Ajouter l'adresse, le client, une note")}</Bouton>}
       {modifier && (
         <Formulaire bouton={T("Enregistrer")} annuler={() => setModifier(false)} envoyer={async () => {

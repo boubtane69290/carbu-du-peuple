@@ -1896,8 +1896,13 @@ begin
     -- Le nom et le téléphone du client du chantier : l'équipe sur place peut l'appeler.
     'projets', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'actif', actif, 'adresse', adresse, 'client', client_id, 'note', note,
         'client_nom', (select c.nom from carbu.clients c where c.id = client_id), 'client_telephone', (select c.telephone from carbu.clients c where c.id = client_id),
-        'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end) order by nom), '[]')
+        'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end, 'acces', acces) order by nom), '[]')
       from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta)),
+    -- Les clés confiées : toutes pour le chef, celles qu'on a soi-même pour les autres.
+    'cles', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'projet', c.projet_id, 'libelle', c.libelle, 'membre', c.membre_id, 'nom', m.nom,
+        'depuis', c.depuis, 'rendue', c.rendue_le, 'historique', c.historique) order by c.rendue_le nulls first, c.depuis desc), '[]')
+      from carbu.cles c left join carbu.membres m on m.id = c.membre_id
+      where c.structure_id = p_structure and (c.rendue_le is null or c.rendue_le > now() - interval '30 days') and (trajets or equipe or c.membre_id = moi.id)),
     'elements', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'sorte', e.sorte, 'projet', e.projet_id, 'vehicule', e.vehicule_id, 'libelle', e.libelle,
         'quantite', e.quantite, 'unite', e.unite, 'prix_ht', case when compta or trajets then e.prix_ht end, 'seuil', e.seuil, 'etat', e.etat,
         'membre', e.membre_id, 'nom', m.nom, 'depuis', e.depuis, 'fait_par', coalesce(f.nom, nullif(e.fait_nom, '')), 'fait_le', e.fait_le, 'cree_par', e.cree_par) order by e.cree_le), '[]')
@@ -3224,6 +3229,73 @@ begin
 end $$;
 
 -- Fiche du chantier : adresse, client, note.
+-- Accès du chantier : digicode, stationnement, étage, animal, quand le client est là. Visible par l'équipe seulement,
+-- jamais par le lien du sous-traitant. Pas de code d'alarme ici : trop risqué si un téléphone est perdu.
+alter table carbu.projets add column if not exists acces jsonb not null default '{}';
+
+create or replace function public.pro_acces_chantier(p_id uuid, p_acces jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare p carbu.projets; moi carbu.membres; a jsonb;
+begin
+  select * into p from carbu.projets where id = p_id;
+  if not found then raise exception 'Ce chantier ou ce client n''existe plus.'; end if;
+  moi := carbu.moi(p.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  select coalesce(jsonb_object_agg(key, left(trim(value), 200)), '{}') into a
+    from jsonb_each_text(case when jsonb_typeof(p_acces) = 'object' then p_acces else '{}' end)
+    where key in ('entree', 'cles', 'stationnement', 'etage', 'animal', 'dispo', 'consignes') and trim(coalesce(value, '')) <> '';
+  update carbu.projets set acces = a where id = p.id;
+end $$;
+
+-- Registre des clés confiées par les clients : qui les a, depuis quand, et quand elles ont été rendues.
+create table if not exists carbu.cles (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  projet_id uuid references carbu.projets on delete set null,
+  libelle text not null,
+  membre_id uuid references carbu.membres on delete set null, -- qui les a ; vide : rangées au bureau
+  depuis timestamptz not null default now(),
+  rendue_le timestamptz,
+  historique jsonb not null default '[]',
+  cree_le timestamptz not null default now()
+);
+create index if not exists cles_structure on carbu.cles (structure_id, rendue_le);
+alter table carbu.cles enable row level security;
+
+create or replace function public.pro_cle(p_structure uuid, p_projet uuid, p_libelle text, p_membre uuid) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid;
+begin
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if length(trim(coalesce(p_libelle, ''))) < 2 then raise exception 'Décrivez les clés : par exemple « 2 clés porte d''entrée et badge ».'; end if;
+  perform carbu.verifier_projet(p_structure, p_projet);
+  if p_membre is not null and not exists (select 1 from carbu.membres where id = p_membre and structure_id = p_structure and actif) then raise exception 'Choisissez la personne.'; end if;
+  if (select count(*) from carbu.cles where structure_id = p_structure and rendue_le is null) >= 500 then raise exception 'Trop de clés en cours. Notez celles qui ont été rendues.'; end if;
+  insert into carbu.cles (structure_id, projet_id, libelle, membre_id, historique)
+    values (p_structure, p_projet, left(trim(p_libelle), 160), p_membre, jsonb_build_array(jsonb_build_object('quand', now(), 'par', moi.nom, 'vers', coalesce((select nom from carbu.membres where id = p_membre), ''))))
+    returning id into v_id;
+  return v_id;
+end $$;
+
+-- Donner les clés à quelqu'un (vide : au bureau), ou les rendre au client. Le chef, ou la personne qui les a.
+create or replace function public.pro_cle_bouger(p_id uuid, p_membre uuid, p_rendue boolean default false) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.cles; moi carbu.membres;
+begin
+  select * into c from carbu.cles where id = p_id for update;
+  if not found then raise exception 'Ces clés ne sont plus dans le registre.'; end if;
+  moi := carbu.moi(c.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or c.membre_id = moi.id) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if c.rendue_le is not null then raise exception 'Ces clés ont déjà été rendues.'; end if;
+  if p_membre is not null and not exists (select 1 from carbu.membres where id = p_membre and structure_id = c.structure_id and actif) then raise exception 'Choisissez la personne.'; end if;
+  update carbu.cles set membre_id = case when p_rendue then null else p_membre end, depuis = now(), rendue_le = case when p_rendue then now() end,
+    historique = (historique || jsonb_build_array(jsonb_build_object('quand', now(), 'par', moi.nom, 'vers',
+      case when p_rendue then 'client' else coalesce((select nom from carbu.membres where id = p_membre), '') end)))
+    where id = c.id;
+end $$;
+
 create or replace function public.pro_fiche_chantier(p_id uuid, p_adresse text, p_client uuid, p_note text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare p carbu.projets; moi carbu.membres;
