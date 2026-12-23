@@ -439,7 +439,14 @@ const VUES = ["Mon véhicule", "Fiche", "Calculs"] as const;
 
 export default function MonAuto() {
   const [pays] = usePays();
-  const [vue, setVue] = useState<(typeof VUES)[number]>("Mon véhicule");
+  const [vue, setVue] = useState<(typeof VUES)[number]>(() => {
+    try {
+      const v = sessionStorage.getItem("fx-auto-vue");
+      sessionStorage.removeItem("fx-auto-vue");
+      if (v && (VUES as readonly string[]).includes(v)) return v as (typeof VUES)[number];
+    } catch {}
+    return "Mon véhicule";
+  });
   const [carnet] = useStocke<CarnetAuto>("entretien", CARNET_VIDE);
   const [pleins] = useStocke<Plein[]>("pleins", AUCUN_PLEIN);
   const compteur = pleins.reduce<number | null>((m, p) => (p.km !== null && p.km > (m ?? -1) ? p.km : m), carnet.km);
@@ -455,13 +462,16 @@ export default function MonAuto() {
           <BonCarburant pays={pays} />
           <Consommation />
           <Entretien pays={pays} />
-          <ServicesAuto pays={pays} />
+          <h2 className="px-1 pt-3 text-base font-extrabold text-gris">{t("En cas de souci")}</h2>
           <HorsService />
+          <ServicesAuto pays={pays} />
+          <RappelsConstructeurs />
+          <h2 className="px-1 pt-3 text-base font-extrabold text-gris">{t("Au quotidien")}</h2>
           <Garee />
           <Prets />
-          <Coffre />
           <CartesFidelite />
-          <RappelsConstructeurs />
+          <h2 className="px-1 pt-3 text-base font-extrabold text-gris">{t("Papiers")}</h2>
+          <Coffre />
         </>
       )}
       {vue === "Fiche" && <FicheAuto compteur={compteur} />}

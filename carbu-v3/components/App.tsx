@@ -8,6 +8,8 @@ import Favoris from "@/components/Favoris";
 
 import Stations from "@/components/Stations";
 import Urgence from "@/components/Urgence";
+import Plus from "@/components/Plus";
+import { suivreEtapes } from "@/lib/suivre";
 import config from "@/data/config.json";
 import { suivre, useCompte } from "@/lib/compte";
 import { enPrix, useAlerte } from "@/lib/alerte";
@@ -25,7 +27,7 @@ const ONGLETS = [
   { id: "favoris", nom: "Favoris", trace: "m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" },
   { id: "carnet", nom: "Carnet", trace: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M11.5 8H16M11.5 12H16" },
   { id: "auto", nom: "Mon véhicule", trace: "M3 17h18M5 17l1.5-5.5A2 2 0 0 1 8.4 10h7.2a2 2 0 0 1 1.9 1.5L19 17v3M5 17v3M8 14h.1M16 14h.1M14.5 3.5a2.5 2.5 0 0 0-3.2 3.2" },
-  { id: "infos", nom: "Infos", trace: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.8v.2" },
+  { id: "plus", nom: "Plus", trace: "M4 6h16M4 12h16M4 18h16" },
 ] as const;
 
 type Onglet = (typeof ONGLETS)[number]["id"];
@@ -48,7 +50,7 @@ export default function App() {
   useEffect(() => {
     if (location.hash === "#auto") setOnglet("auto");
     if (location.hash === "#compte") {
-      setOnglet("infos");
+      setOnglet("plus");
       // La partie « Mon compte » se charge après l'onglet.
       setTimeout(() => document.getElementById("compte")?.scrollIntoView({ block: "start" }), 600);
     }
@@ -61,6 +63,13 @@ export default function App() {
   function aller(o: Onglet) {
     setOnglet(o);
     window.scrollTo(0, 0);
+  }
+
+  // Depuis « Plus » : ouvre l'onglet, la bonne vue, puis la rubrique.
+  function allerVers(o: Onglet, etapes: string[], vue?: string) {
+    if (vue) try { sessionStorage.setItem("fx-auto-vue", vue); } catch {}
+    aller(o);
+    if (etapes.length) void suivreEtapes(etapes, t);
   }
 
   function noterPlein(b: Brouillon) {
@@ -81,8 +90,8 @@ export default function App() {
       </header>
 
       <main>
-        {compte.phase === "conflit" && onglet !== "infos" && (
-          <button type="button" onClick={() => aller("infos")} className="w-full bg-signal px-4 py-3 text-start font-semibold">{t("Ce téléphone et votre compte ont des données différentes. Touchez ici pour choisir.")}</button>
+        {compte.phase === "conflit" && onglet !== "plus" && (
+          <button type="button" onClick={() => aller("plus")} className="w-full bg-signal px-4 py-3 text-start font-semibold">{t("Ce téléphone et votre compte ont des données différentes. Touchez ici pour choisir.")}</button>
         )}
         {alerte && onglet === "stations" && (
           <button type="button" onClick={() => aller("favoris")} className="w-full bg-signal px-4 py-3 text-start">
@@ -100,7 +109,12 @@ export default function App() {
             <Carnet brouillon={brouillon} oublierBrouillon={() => setBrouillon(null)} />
           )}
           {onglet === "auto" && <MonAuto />}
-          {onglet === "infos" && <Reglages langue={langue} setLangue={setLangue} />}
+          {onglet === "plus" && (
+            <>
+              <Plus aller={allerVers} />
+              <Reglages langue={langue} setLangue={setLangue} />
+            </>
+          )}
         </Suspense>
       </main>
 
