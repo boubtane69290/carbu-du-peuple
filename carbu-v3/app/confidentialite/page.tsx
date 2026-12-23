@@ -105,7 +105,7 @@ export default function Page() {
       </p>
       <p>
         Quand vous écrivez une ville ou un code postal en France, il est envoyé à l'API Géo de l'État (geo.api.gouv.fr). Une adresse est envoyée au service de géocodage de l'IGN (data.geopf.fr). Nous ne gardons pas ces recherches ; l'endroit trouvé est arrondi à 100 m environ. Quand vous
-        ouvrez Waze ou Google Maps, ce sont les règles de ces sites qui s'appliquent.
+        ouvrez Waze ou Google Maps, ce sont les règles de ces sites qui s'appliquent. Pour la météo d'un chantier de l'Espace Pro, notre serveur envoie un point arrondi à 1 km environ à Open-Meteo (open-meteo.com), sans votre adresse IP.
       </p>
       <h2>Espace Pro</h2>
       <p>

@@ -1,5 +1,7 @@
 "use client";
 
+import { GARAGE } from "@/lib/pro";
+import { Clients } from "@/components/pro/Clients";
 import { CodeQR } from "@/components/pro/CodeQR";
 import { affiche } from "@/lib/pro";
 import { CeQueJeVois } from "@/components/pro/Modules";
@@ -413,6 +415,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
       {(droit("equipe") || droit("trajets") || droit("comptabilite")) && <Projets {...p} />}
       {(droit("equipe") || droit("trajets") || droit("entretien")) && affiche(t, "stock") && <StockEtOutils {...p} />}
       {droit("equipe") && affiche(t, "heures") && <FeuilleHeures {...p} />}
+      {(droit("trajets") || droit("entretien")) && t.structure.secteur !== GARAGE && t.structure.secteur !== "Agence de location" && (affiche(t, "chantiers") || affiche(t, "devis")) && <Clients {...p} />}
       {droit("equipe") && <CeQueJeVois {...p} />}
       {droit("equipe") && <ReglagesEntreprise {...p} />}
       {miens.validites.length + miens.materiel.length > 0 && (

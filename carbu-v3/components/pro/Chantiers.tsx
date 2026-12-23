@@ -3,7 +3,7 @@
 // Le contenu des camionnettes se règle dans la fiche du véhicule et se vérifie à la prise et au retour.
 import { Dicter, suite } from "@/components/pro/Dicter";
 import { DocumentsChantier, PhotosChantier } from "@/components/pro/DocsChantier";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Coche } from "@/components/pro/Accueil";
 import { Bloc, Bouton, carte, Choix, Formulaire, SousOnglets, Texte } from "@/components/pro/ui";
 import { locale, t as T } from "@/lib/langue";
@@ -195,6 +195,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
       </div>
       {p.adresse && <p>{p.adresse}</p>}
       <YAller adresse={p.adresse ?? ""} />
+      {p.adresse && <MeteoChantier adresse={p.adresse} />}
       {c && (
         <p>
           {T("Client : {a}", { a: c.nom })}
@@ -385,5 +386,47 @@ function LigneStock({ e, faire }: PropsPro & { e: Element }) {
       </div>
       {e.seuil !== null && <p className="text-sm text-gris">{T("Alerte sous {a}", { a: enTexte(e.seuil) })}{e.fait_par && e.fait_le ? ` · ${T("{a}, le {b}", { a: e.fait_par, b: jour(e.fait_le) })}` : ""}</p>}
     </li>
+  );
+}
+
+/* ------------------------------ Météo du chantier ------------------------------ */
+
+interface JourMeteo { jour: string; code: number | null; max: number | null; min: number | null; pluie: number | null; vent: number | null }
+// Codes météo de l'OMS, regroupés en quelques mots simples.
+const TEMPS = (c: number | null) => c === null ? "" : c <= 1 ? "Soleil" : c <= 3 ? "Nuageux" : c <= 48 ? "Brouillard" : c <= 67 || (c >= 80 && c <= 82) ? "Pluie" : c <= 77 || c === 85 || c === 86 ? "Neige" : "Orage";
+
+/** Le temps des 3 prochains jours à l'adresse du chantier (France). L'adresse est trouvée par l'IGN, la météo par Open-Meteo, via notre serveur. */
+export function MeteoChantier({ adresse }: { adresse: string }) {
+  const [jours, setJours] = useState<JourMeteo[] | null>(null);
+  useEffect(() => {
+    if (adresse.trim().length < 5) return;
+    const arret = new AbortController();
+    (async () => {
+      const g = await fetch(`https://data.geopf.fr/geocodage/search?${new URLSearchParams({ q: adresse.slice(0, 200), limit: "1" })}`, { signal: arret.signal }).then((r) => r.json());
+      const [lng, lat] = g?.features?.[0]?.geometry?.coordinates ?? [];
+      if (typeof lat !== "number") return;
+      const m = await fetch(`/api/meteo?lat=${lat.toFixed(2)}&lng=${lng.toFixed(2)}`, { signal: arret.signal }).then((r) => (r.ok ? r.json() : null));
+      if (m?.jours) setJours(m.jours);
+    })().catch(() => {});
+    return () => arret.abort();
+  }, [adresse]);
+  if (!jours?.length) return null;
+  const nom = (j: string) => new Date(`${j}T12:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric" });
+  const alerte = jours.some((j) => (j.pluie ?? 0) >= 60 || (j.vent ?? 0) >= 50);
+  return (
+    <section aria-label={T("Météo du chantier")} className="rounded-lg bg-brume p-3">
+      <p className="font-semibold">{T("Météo du chantier")}</p>
+      <ul className="mt-1 grid grid-cols-3 gap-2 text-center text-sm">
+        {jours.map((j) => (
+          <li key={j.jour} className="rounded-lg bg-white p-2">
+            <span className="block font-semibold first-letter:uppercase">{nom(j.jour)}</span>
+            <span className="block">{T(TEMPS(j.code))}</span>
+            {j.max !== null && <span className="block">{Math.round(j.min ?? j.max)}° / {Math.round(j.max)}°</span>}
+            {j.pluie !== null && <span className="block text-gris">{T("Pluie {a} %", { a: j.pluie })}</span>}
+          </li>
+        ))}
+      </ul>
+      {alerte && <p className="mt-1 text-sm font-semibold text-perte">{T("Pluie ou vent fort prévus : pensez à protéger le chantier.")}</p>}
+    </section>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 // Clients d'un loueur ou d'un garage : fiche, voitures, rappels acceptés, historique.
+import { argent } from "@/lib/monnaie-pro";
 import { useState } from "react";
 import { Coche } from "@/components/pro/Accueil";
 import { Bloc, Bouton, carte, dateHeure, enKmPro, entier, Formulaire, Texte } from "@/components/pro/ui";
@@ -76,6 +77,8 @@ function FicheVoiture({ t, client, w, faire, fini }: { t: Tableau; client: strin
 }
 
 /** Tout ce qui s'est passé pour ce client : passages à l'atelier, rendez-vous, locations et prêts. */
+const ETATS_VENTE: Record<string, string> = { emis: "Envoyé", accepte: "Accepté", refuse: "Refusé" };
+
 function Historique({ t, c }: { t: Tableau; c: ClientPro }) {
   const plaques = new Set((t.voitures_clients ?? []).filter((w) => w.client === c.id && w.plaque).map((w) => simplePlaque(w.plaque)));
   const lignes = [
@@ -83,6 +86,9 @@ function Historique({ t, c }: { t: Tableau; c: ClientPro }) {
       .filter((a) => (a.fiche.plaque && plaques.has(simplePlaque(a.fiche.plaque))) || (a.fiche.client && a.fiche.client.trim().toLowerCase() === c.nom.trim().toLowerCase()))
       .map((a) => ({ quand: a.cree, texte: [T("Atelier"), titre(a.fiche), STATUTS_ATELIER[a.statut], a.fiche.travaux].filter(Boolean).join(" · ") })),
     ...(t.rendez_vous ?? []).filter((r) => r.client === c.id).map((r) => ({ quand: `${r.jour}T12:00`, texte: [T("Rendez-vous"), r.heure, r.voiture || r.plaque, r.travaux].filter(Boolean).join(" · ") })),
+    // Devis, factures, chantiers et documents signés : toute l'histoire du client au même endroit.
+    ...(t.ventes ?? []).filter((v) => v.client_id === c.id && v.statut !== "brouillon").map((v) => ({ quand: v.emis ?? v.cree, texte: [v.numero, argent(v.ttc), T(ETATS_VENTE[v.statut] ?? "")].filter(Boolean).join(" · ") })),
+    ...t.projets.filter((p) => p.client === c.id).map((p) => ({ quand: (t.rapports ?? []).filter((r) => r.projet === p.id)[0]?.cree ?? new Date().toISOString(), texte: [T("Chantier : {a}", { a: p.nom }), p.actif ? T("en cours") : T("terminé"), ...(t.rapports ?? []).filter((r) => r.projet === p.id).map((r) => T(r.sorte === "bon" ? "Bon d'intervention" : "PV de réception"))].join(" · ") })),
     ...(t.locations ?? []).filter((l) => l.client_id === c.id).map((l) => ({ quand: l.debut, texte: [l.type === "pret" ? T("Prêt de véhicule n° {a}", { a: l.numero }) : T("Contrat de location n° {a}", { a: l.numero }), t.vehicules.find((v) => v.id === l.vehicule)?.plaque].filter(Boolean).join(" · ") })),
   ].sort((a, b) => Date.parse(b.quand) - Date.parse(a.quand));
   if (lignes.length === 0) return <p className="text-sm text-gris">{T("Rien pour le moment.")}</p>;

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Partager from "@/components/Partager";
 import { Bloc, Bouton, carte, Choix, Formulaire, nomVehicule, Texte } from "@/components/pro/ui";
 import { locale, t as T } from "@/lib/langue";
+import { absencesValides } from "@/lib/pro";
 import type { Mission, PropsPro } from "@/lib/pro";
 
 const jourIso = (decalage = 0) => new Date(Date.now() + decalage * 86_400_000).toLocaleDateString("sv-SE");
@@ -79,7 +80,7 @@ export function PlanMissions({ t, faire }: PropsPro) {
   ];
   const chantiers = t.projets.filter((x) => x.actif);
   const semaine = Array.from({ length: 7 }, (_, i) => jourIso(i));
-  const absents = (j: string) => (t.absences ?? []).filter((a) => a.du <= j && a.au >= j).map((a) => t.membres.find((m) => m.id === a.membre)?.nom).filter(Boolean);
+  const absents = (j: string) => absencesValides(t.absences ?? []).filter((a) => a.du <= j && a.au >= j).map((a) => t.membres.find((m) => m.id === a.membre)?.nom).filter(Boolean);
   return (
     <>
       <Bloc titre={T("La semaine de l'équipe")} range ouvert>

@@ -419,6 +419,8 @@ create table if not exists carbu.absences (
   au date not null check (au >= du)
 );
 create index if not exists absences_structure on carbu.absences (structure_id, au);
+-- Congés demandés par le salarié depuis son téléphone. Les absences notées par le responsable sont acceptées d'office.
+alter table carbu.absences add column if not exists statut text not null default 'acceptee' check (statut in ('demandee', 'acceptee', 'refusee'));
 
 -- Heures de travail : début et fin de journée, touchés par le salarié. Aucune position n'est lue.
 create table if not exists carbu.pointages (
@@ -1718,7 +1720,7 @@ begin
   if p_pays <> '' and exists (select 1 from carbu.structures where id = v.structure_id and pays <> '{}' and not (p_pays = any (pays))) then
     w := w || format('Plein hors des pays autorisés (%s)', p_pays);
   end if;
-  if exists (select 1 from carbu.absences where membre_id = moi.id and (p_quand at time zone 'Europe/Paris')::date between du and au) then
+  if exists (select 1 from carbu.absences where membre_id = moi.id and statut = 'acceptee' and (p_quand at time zone 'Europe/Paris')::date between du and au) then
     w := w || 'Conducteur noté absent ce jour-là'::text;
   end if;
   -- Le réservoir noté est celui du premier carburant.
@@ -1896,7 +1898,7 @@ begin
         'corrige', o.corrige_par is not null) order by o.debut desc), '[]')
       from carbu.pointages o join carbu.membres m on m.id = o.membre_id
       where o.structure_id = p_structure and o.debut > now() - interval '62 days' and (equipe or compta or o.membre_id = moi.id)),
-    'absences', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'du', o.du, 'au', o.au) order by o.du), '[]')
+    'absences', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'du', o.du, 'au', o.au, 'statut', o.statut) order by o.du), '[]')
       from carbu.absences o where o.structure_id = p_structure and o.au >= current_date and (trajets or o.membre_id = moi.id)),
     'atelier', case when equipe or entretien then (select coalesce(jsonb_agg(x.j order by x.maj desc), '[]') from (
       select a.maj, jsonb_build_object('id', a.id, 'statut', a.statut, 'fiche', a.fiche, 'cree', a.cree_le, 'maj', a.maj, 'par', m.nom) as j
@@ -2122,6 +2124,11 @@ language plpgsql security definer set search_path = '' as $$
 declare v_structure uuid;
 begin
   select structure_id into v_structure from carbu.absences where id = p_absence;
+  -- Le salarié peut retirer sa propre demande tant qu'elle attend une réponse.
+  if exists (select 1 from carbu.absences where id = p_absence and statut = 'demandee' and membre_id = (carbu.moi(v_structure)).id) then
+    delete from carbu.absences where id = p_absence;
+    return;
+  end if;
   perform carbu.exiger(v_structure, 'trajets');
   delete from carbu.absences where id = p_absence;
 end $$;
@@ -3455,6 +3462,31 @@ begin
   select coalesce(jsonb_object_agg(key, value), '{}') into v from jsonb_each(case when jsonb_typeof(p_modules) = 'object' then p_modules else '{}' end)
     where key in ('chantiers', 'heures', 'stock', 'devis', 'atelier', 'missions') and jsonb_typeof(value) = 'boolean';
   update carbu.structures set modules = v where id = p_structure;
+end $$;
+
+-- Le salarié demande des congés : les dates seulement, jamais la raison.
+create or replace function public.pro_demander_conge(p_structure uuid, p_du date, p_au date) returns void
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure);
+begin
+  if p_du is null or p_au is null or p_au < p_du then raise exception 'La fin doit être après le début.'; end if;
+  if p_du < current_date - 1 or p_au > current_date + 400 then raise exception 'Les dates ne sont pas valables.'; end if;
+  if (select count(*) from carbu.absences where membre_id = moi.id and statut = 'demandee') >= 10 then
+    raise exception 'Vous avez déjà 10 demandes en attente.';
+  end if;
+  insert into carbu.absences (structure_id, membre_id, du, au, statut) values (p_structure, moi.id, p_du, p_au, 'demandee');
+end $$;
+
+-- Le responsable accepte ou refuse une demande de congés.
+create or replace function public.pro_repondre_conge(p_id uuid, p_accepte boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare a carbu.absences;
+begin
+  select * into a from carbu.absences where id = p_id for update;
+  if not found then raise exception 'Cette demande n''existe plus.'; end if;
+  perform carbu.exiger(a.structure_id, 'trajets');
+  if a.statut <> 'demandee' then raise exception 'Cette demande a déjà une réponse.'; end if;
+  update carbu.absences set statut = case when p_accepte then 'acceptee' else 'refusee' end where id = a.id;
 end $$;
 
 create or replace function public.pro_vente_signature(p_id uuid) returns text

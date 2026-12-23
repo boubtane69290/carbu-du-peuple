@@ -307,7 +307,10 @@ export interface Absence {
   membre: string;
   du: string;
   au: string;
+  statut?: "demandee" | "acceptee" | "refusee";
 }
+/** Les absences qui comptent : celles notées par le responsable et les congés acceptés. */
+export const absencesValides = (l: Absence[]) => l.filter((a) => (a.statut ?? "acceptee") === "acceptee");
 export interface DocumentPro {
   id: string;
   type: string;

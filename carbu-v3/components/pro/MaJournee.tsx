@@ -1,5 +1,6 @@
 "use client";
 
+import { DemandesConges, MesConges } from "@/components/pro/Absences";
 import { affiche } from "@/lib/pro";
 import { MaJourneeTravail } from "@/components/pro/Heures";
 import Chantiers, { VerifBord } from "@/components/pro/Chantiers";
@@ -371,6 +372,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
       {p.droit("trajets") && t.vehicules.length > 0 && <Resume t={t} />}
       <Raccourcis {...p} miens={miens.length} libres={libres.length} />
       {affiche(t, "heures") && <MaJourneeTravail {...p} />}
+      {p.droit("trajets") && <DemandesConges t={t} faire={faire} />}
       <Recus {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
       <MesMissions {...p} />
@@ -404,6 +406,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
       </Bloc>
       </div>
       {!p.droit("trajets") && !p.droit("entretien") && <div id="ecrire" className="scroll-mt-4"><Envoyer {...p} /></div>}
+      {t.moi.role !== "patron" && <MesConges t={t} faire={faire} />}
       {t.vehicules.length > 0 && <Questions {...p} />}
     </div>
   );
