@@ -2445,5 +2445,13 @@ const textes: Record<string, string> = {
   "Temps par chantier": "الوقت لكل ورشة",
   "Temps pointé sur ce chantier (2 derniers mois) : {a}": "الوقت المسجل في هذه الورشة (آخر شهرين): {a}",
   "Commencez d'abord votre journée.": "ابدأ يومك أولاً.",
+  "Phrases de l'équipe": "عبارات الفريق",
+  "Retirer cette phrase pour toute l'équipe ?": "إزالة هذه العبارة لكل الفريق؟",
+  "Phrase retirée.": "تمت إزالة العبارة.",
+  "Partager mes phrases avec l'équipe": "مشاركة عباراتي مع الفريق",
+  "Phrase gardée pour toute l'équipe.": "تم حفظ العبارة لكل الفريق.",
+  "Garder ce texte pour toute l'équipe": "احفظ هذا النص لكل الفريق",
+  "Écrivez la phrase.": "اكتب العبارة.",
+  "Trop de phrases. Retirez celles qui ne servent plus.": "عبارات كثيرة جدًا. أزل التي لم تعد تستعملها.",
 };
 export default textes;

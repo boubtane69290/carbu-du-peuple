@@ -651,6 +651,7 @@ export interface Tableau {
   elements?: Element[];
   modeles?: { id: string; nom: string; lignes: LigneVente[] }[];
   pointages?: Pointage[];
+  phrases?: { id: string; texte: string; par: string | null }[];
   rapports?: Rapport[];
   cles?: Cle[];
   photos_chantier?: PhotoChantier[];

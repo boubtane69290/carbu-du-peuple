@@ -2445,5 +2445,13 @@ const textes: Record<string, string> = {
   "Temps par chantier": "Tími á hvert verk",
   "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Skráður tími á þessu verki (síðustu 2 mánuðir): {a}",
   "Commencez d'abord votre journée.": "Byrjaðu fyrst daginn.",
+  "Phrases de l'équipe": "Setningar teymisins",
+  "Retirer cette phrase pour toute l'équipe ?": "Fjarlægja þessa setningu fyrir allt teymið?",
+  "Phrase retirée.": "Setning fjarlægð.",
+  "Partager mes phrases avec l'équipe": "Deila setningunum mínum með teyminu",
+  "Phrase gardée pour toute l'équipe.": "Setning vistuð fyrir allt teymið.",
+  "Garder ce texte pour toute l'équipe": "Vista þennan texta fyrir allt teymið",
+  "Écrivez la phrase.": "Skrifaðu setninguna.",
+  "Trop de phrases. Retirez celles qui ne servent plus.": "Of margar setningar. Fjarlægðu þær sem ekki eru notaðar.",
 };
 export default textes;

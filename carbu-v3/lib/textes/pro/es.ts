@@ -2445,5 +2445,13 @@ const textes: Record<string, string> = {
   "Temps par chantier": "Tiempo por obra",
   "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Tiempo fichado en esta obra (últimos 2 meses): {a}",
   "Commencez d'abord votre journée.": "Empiece primero su jornada.",
+  "Phrases de l'équipe": "Frases del equipo",
+  "Retirer cette phrase pour toute l'équipe ?": "¿Quitar esta frase para todo el equipo?",
+  "Phrase retirée.": "Frase quitada.",
+  "Partager mes phrases avec l'équipe": "Compartir mis frases con el equipo",
+  "Phrase gardée pour toute l'équipe.": "Frase guardada para todo el equipo.",
+  "Garder ce texte pour toute l'équipe": "Guardar este texto para todo el equipo",
+  "Écrivez la phrase.": "Escriba la frase.",
+  "Trop de phrases. Retirez celles qui ne servent plus.": "Demasiadas frases. Quite las que ya no use.",
 };
 export default textes;

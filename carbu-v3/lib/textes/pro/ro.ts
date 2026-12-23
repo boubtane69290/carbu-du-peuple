@@ -2445,5 +2445,13 @@ const textes: Record<string, string> = {
   "Temps par chantier": "Timp pe șantier",
   "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Timp pontat pe acest șantier (ultimele 2 luni): {a}",
   "Commencez d'abord votre journée.": "Începeți mai întâi ziua.",
+  "Phrases de l'équipe": "Frazele echipei",
+  "Retirer cette phrase pour toute l'équipe ?": "Eliminați această frază pentru toată echipa?",
+  "Phrase retirée.": "Fraza a fost eliminată.",
+  "Partager mes phrases avec l'équipe": "Împărtășește frazele mele cu echipa",
+  "Phrase gardée pour toute l'équipe.": "Fraza a fost păstrată pentru toată echipa.",
+  "Garder ce texte pour toute l'équipe": "Păstrează acest text pentru toată echipa",
+  "Écrivez la phrase.": "Scrieți fraza.",
+  "Trop de phrases. Retirez celles qui ne servent plus.": "Prea multe fraze. Eliminați-le pe cele nefolosite.",
 };
 export default textes;

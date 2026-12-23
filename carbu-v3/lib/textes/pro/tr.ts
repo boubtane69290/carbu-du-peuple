@@ -2445,5 +2445,13 @@ const textes: Record<string, string> = {
   "Temps par chantier": "Şantiye başına süre",
   "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Bu şantiyede kaydedilen süre (son 2 ay): {a}",
   "Commencez d'abord votre journée.": "Önce gününüzü başlatın.",
+  "Phrases de l'équipe": "Ekip cümleleri",
+  "Retirer cette phrase pour toute l'équipe ?": "Bu cümle tüm ekipten kaldırılsın mı?",
+  "Phrase retirée.": "Cümle kaldırıldı.",
+  "Partager mes phrases avec l'équipe": "Cümlelerimi ekiple paylaş",
+  "Phrase gardée pour toute l'équipe.": "Cümle tüm ekip için kaydedildi.",
+  "Garder ce texte pour toute l'équipe": "Bu metni tüm ekip için kaydet",
+  "Écrivez la phrase.": "Cümleyi yazın.",
+  "Trop de phrases. Retirez celles qui ne servent plus.": "Çok fazla cümle. Artık kullanılmayanları kaldırın.",
 };
 export default textes;

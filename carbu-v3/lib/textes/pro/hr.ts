@@ -2445,5 +2445,13 @@ const textes: Record<string, string> = {
   "Temps par chantier": "Vrijeme po gradilištu",
   "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Evidentirano vrijeme na ovom gradilištu (zadnja 2 mjeseca): {a}",
   "Commencez d'abord votre journée.": "Prvo započnite dan.",
+  "Phrases de l'équipe": "Rečenice tima",
+  "Retirer cette phrase pour toute l'équipe ?": "Ukloniti ovu rečenicu za cijeli tim?",
+  "Phrase retirée.": "Rečenica uklonjena.",
+  "Partager mes phrases avec l'équipe": "Podijeli moje rečenice s timom",
+  "Phrase gardée pour toute l'équipe.": "Rečenica spremljena za cijeli tim.",
+  "Garder ce texte pour toute l'équipe": "Spremi ovaj tekst za cijeli tim",
+  "Écrivez la phrase.": "Napišite rečenicu.",
+  "Trop de phrases. Retirez celles qui ne servent plus.": "Previše rečenica. Uklonite one koje više ne koristite.",
 };
 export default textes;

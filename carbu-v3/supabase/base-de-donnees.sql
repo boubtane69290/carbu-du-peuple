@@ -1905,6 +1905,8 @@ begin
         'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end, 'acces', acces) order by nom), '[]')
       from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta)),
     -- Les clés confiées : toutes pour le chef, celles qu'on a soi-même pour les autres.
+    'phrases', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'texte', f.texte, 'par', f.membre_id) order by f.cree_le desc), '[]')
+      from carbu.phrases f where f.structure_id = p_structure),
     'cles', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'projet', c.projet_id, 'libelle', c.libelle, 'membre', c.membre_id, 'nom', m.nom,
         'depuis', c.depuis, 'rendue', c.rendue_le, 'historique', c.historique) order by c.rendue_le nulls first, c.depuis desc), '[]')
       from carbu.cles c left join carbu.membres m on m.id = c.membre_id
@@ -3256,6 +3258,40 @@ begin
 end $$;
 
 -- Registre des clés confiées par les clients : qui les a, depuis quand, et quand elles ont été rendues.
+-- Phrases toutes prêtes de l'entreprise : partagées avec toute l'équipe (notes de devis, bons, messages).
+create table if not exists carbu.phrases (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  membre_id uuid references carbu.membres on delete set null,
+  texte text not null check (length(texte) between 2 and 300),
+  cree_le timestamptz not null default now(),
+  unique (structure_id, texte)
+);
+alter table carbu.phrases enable row level security;
+
+create or replace function public.pro_phrase(p_structure uuid, p_texte text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid; v text := left(trim(coalesce(p_texte, '')), 300);
+begin
+  if length(v) < 2 then raise exception 'Écrivez la phrase.'; end if;
+  if (select count(*) from carbu.phrases where structure_id = p_structure) >= 200 then raise exception 'Trop de phrases. Retirez celles qui ne servent plus.'; end if;
+  insert into carbu.phrases (structure_id, membre_id, texte) values (p_structure, moi.id, v)
+    on conflict (structure_id, texte) do update set texte = excluded.texte returning id into v_id;
+  return v_id;
+end $$;
+
+-- Retirer une phrase : la personne qui l'a ajoutée, ou un responsable de l'équipe.
+create or replace function public.pro_phrase_retirer(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare f carbu.phrases; moi carbu.membres;
+begin
+  select * into f from carbu.phrases where id = p_id;
+  if not found then return; end if;
+  moi := carbu.moi(f.structure_id);
+  if f.membre_id is distinct from moi.id and not carbu.peut(moi, 'equipe') then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  delete from carbu.phrases where id = p_id;
+end $$;
+
 create table if not exists carbu.cles (
   id uuid primary key default gen_random_uuid(),
   structure_id uuid not null references carbu.structures on delete cascade,

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { langueCourante, t as T } from "@/lib/langue";
 import { useStocke } from "@/lib/stockage";
+import type { PropsPro } from "@/lib/pro";
 
 type Reco = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
 const REGIONS: Record<string, string> = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE", ar: "ar-SA", it: "it-IT", pt: "pt-PT", nl: "nl-NL", tr: "tr-TR", pl: "pl-PL", ro: "ro-RO", hr: "hr-HR", sl: "sl-SI", is: "is-IS" };
@@ -76,25 +77,47 @@ const DE_BASE = [
 ];
 
 /** Les phrases qu'on écrit tout le temps : un clic pour les ajouter. Gardées sur ce téléphone. */
-export function PhrasesPretes({ texte, ajouter }: { texte: string; ajouter: (phrase: string) => void }) {
+export function PhrasesPretes({ texte, ajouter, t, faire, droit }: { texte: string; ajouter: (phrase: string) => void } & Partial<Pick<PropsPro, "t" | "faire" | "droit">>) {
+  // Avec l'équipe : les phrases sont partagées. Les anciennes phrases gardées sur ce téléphone restent visibles.
   const [mes, setMes] = useStocke<string[]>("pro-phrases", []);
   const [ouvert, setOuvert] = useState(false);
-  const toutes = [...mes, ...DE_BASE.map((x) => T(x)).filter((x) => !mes.includes(x))];
+  const equipe = t?.phrases ?? [];
+  // Tant que la base ne renvoie pas encore les phrases de l'équipe, on garde le fonctionnement sur le téléphone.
+  const partage = Boolean(t && faire && t.phrases !== undefined);
+  const textesEquipe = equipe.map((x) => x.texte);
+  const locales = mes.filter((x) => !textesEquipe.includes(x));
+  const base = DE_BASE.map((x) => T(x)).filter((x) => !textesEquipe.includes(x) && !mes.includes(x));
   const neuf = texte.trim();
+  const connu = [...textesEquipe, ...locales, ...base].includes(neuf);
+  const peutRetirer = (par: string | null) => par === t?.moi.id || Boolean(droit?.("equipe"));
+  const puce = (x: string, retirer?: () => void, etiquette?: string) => (
+    <span key={`${etiquette ?? ""}${x}`} className="inline-flex items-center rounded-3xl border border-asphalte bg-white">
+      <button type="button" onClick={() => ajouter(x)} className="min-h-11 px-3 text-start text-sm font-semibold">{x}</button>
+      {retirer && <button type="button" aria-label={T("Retirer « {a} »", { a: x })} onClick={retirer} className="min-h-11 px-2 text-sm">×</button>}
+    </span>
+  );
   return (
     <div className="space-y-2">
       <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="min-h-11 font-semibold underline underline-offset-4">{T("Phrases toutes prêtes")}</button>
       {ouvert && (
         <div className="space-y-2 rounded-lg bg-brume p-3">
+          {partage && equipe.length > 0 && <p className="text-sm font-semibold text-gris">{T("Phrases de l'équipe")}</p>}
           <div className="flex flex-wrap gap-2">
-            {toutes.map((x) => (
-              <span key={x} className="inline-flex items-center rounded-3xl border border-asphalte bg-white">
-                <button type="button" onClick={() => ajouter(x)} className="min-h-11 px-3 text-start text-sm font-semibold">{x}</button>
-                {mes.includes(x) && <button type="button" aria-label={T("Retirer « {a} »", { a: x })} onClick={() => setMes(mes.filter((y) => y !== x))} className="min-h-11 px-2 text-sm">×</button>}
-              </span>
-            ))}
+            {equipe.map((x) => puce(x.texte, peutRetirer(x.par) ? () => { if (confirm(T("Retirer cette phrase pour toute l'équipe ?"))) void faire!("phrase_retirer", { p_id: x.id }, T("Phrase retirée.")); } : undefined, "e"))}
+            {locales.map((x) => puce(x, () => setMes(mes.filter((y) => y !== x)), "l"))}
+            {base.map((x) => puce(x, undefined, "b"))}
           </div>
-          {neuf.length > 3 && !toutes.includes(neuf) && <button type="button" onClick={() => setMes([neuf.slice(0, 300), ...mes].slice(0, 30))} className="min-h-11 font-semibold underline underline-offset-4">{T("Garder ce texte comme phrase toute prête")}</button>}
+          {partage && locales.length > 0 && (
+            <button type="button" onClick={async () => {
+              for (const x of locales) if (!(await faire!("phrase", { p_structure: t!.structure.id, p_texte: x }))) return;
+              setMes([]);
+            }} className="min-h-11 font-semibold underline underline-offset-4">{T("Partager mes phrases avec l'équipe")}</button>
+          )}
+          {neuf.length > 3 && !connu && (
+            <button type="button" onClick={() => partage ? faire!("phrase", { p_structure: t!.structure.id, p_texte: neuf.slice(0, 300) }, T("Phrase gardée pour toute l'équipe.")) : setMes([neuf.slice(0, 300), ...mes].slice(0, 30))} className="min-h-11 font-semibold underline underline-offset-4">
+              {partage ? T("Garder ce texte pour toute l'équipe") : T("Garder ce texte comme phrase toute prête")}
+            </button>
+          )}
         </div>
       )}
     </div>

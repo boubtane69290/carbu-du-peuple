@@ -2445,5 +2445,13 @@ const textes: Record<string, string> = {
   "Temps par chantier": "Tijd per werf",
   "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Geprikte tijd op deze werf (laatste 2 maanden): {a}",
   "Commencez d'abord votre journée.": "Begin eerst uw dag.",
+  "Phrases de l'équipe": "Zinnen van het team",
+  "Retirer cette phrase pour toute l'équipe ?": "Deze zin voor het hele team verwijderen?",
+  "Phrase retirée.": "Zin verwijderd.",
+  "Partager mes phrases avec l'équipe": "Mijn zinnen met het team delen",
+  "Phrase gardée pour toute l'équipe.": "Zin bewaard voor het hele team.",
+  "Garder ce texte pour toute l'équipe": "Deze tekst bewaren voor het hele team",
+  "Écrivez la phrase.": "Schrijf de zin.",
+  "Trop de phrases. Retirez celles qui ne servent plus.": "Te veel zinnen. Verwijder die u niet meer gebruikt.",
 };
 export default textes;

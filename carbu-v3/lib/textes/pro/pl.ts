@@ -2445,5 +2445,13 @@ const textes: Record<string, string> = {
   "Temps par chantier": "Czas na budowę",
   "Temps pointé sur ce chantier (2 derniers mois) : {a}": "Czas zarejestrowany na tej budowie (ostatnie 2 miesiące): {a}",
   "Commencez d'abord votre journée.": "Najpierw rozpocznij dzień.",
+  "Phrases de l'équipe": "Zwroty zespołu",
+  "Retirer cette phrase pour toute l'équipe ?": "Usunąć ten zwrot dla całego zespołu?",
+  "Phrase retirée.": "Zwrot usunięty.",
+  "Partager mes phrases avec l'équipe": "Udostępnij moje zwroty zespołowi",
+  "Phrase gardée pour toute l'équipe.": "Zwrot zapisany dla całego zespołu.",
+  "Garder ce texte pour toute l'équipe": "Zapisz ten tekst dla całego zespołu",
+  "Écrivez la phrase.": "Napisz zwrot.",
+  "Trop de phrases. Retirez celles qui ne servent plus.": "Za dużo zwrotów. Usuń te nieużywane.",
 };
 export default textes;

@@ -63,7 +63,7 @@ function Ecrire({ t, faire, a: fixe, annuler }: PropsPro & { a?: string; annuler
       {!fixe && equipe.length > 0 && <Choix nom={T("À")} valeur={a} changer={setA} vide={T("Choisir")} options={equipe.map((m) => [m.id, m.nom])} />}
       <Texte nom={T("Message")} maxLength={1000} valeur={texte} changer={setTexte} />
       <Dicter ajouter={(x) => setTexte(suite(texte, x).slice(0, 1000))} />
-      <PhrasesPretes texte={texte} ajouter={(x) => setTexte(suite(texte, x).slice(0, 1000))} />
+      <PhrasesPretes t={t} faire={faire} texte={texte} ajouter={(x) => setTexte(suite(texte, x).slice(0, 1000))} />
       <ChoixJoint joint={joint} changer={setJoint} />
     </Formulaire>
   );
