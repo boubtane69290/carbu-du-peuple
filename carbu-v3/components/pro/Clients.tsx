@@ -3,6 +3,7 @@
 import { argent } from "@/lib/monnaie-pro";
 import { useState } from "react";
 import { Coche } from "@/components/pro/Accueil";
+import { Dicter, suite } from "@/components/pro/Dicter";
 import { Bloc, Bouton, carte, dateHeure, enKmPro, entier, Formulaire, Texte } from "@/components/pro/ui";
 import { titre } from "@/components/pro/Atelier";
 import { telecharger, versTableur } from "@/lib/export-pro";
@@ -44,6 +45,7 @@ export function FicheClient({ t, c, faire, fini, annuler }: { t: Tableau; c?: Cl
         </>
       )}
       <Texte nom={T("Note")} placeholder={T("Facultatif : client fidèle, demande un siège bébé…")} maxLength={500} valeur={note} changer={setNote} />
+      <Dicter ajouter={(x) => setNote(suite(note, x).slice(0, 500))} />
       <Coche coche={rappels} changer={setRappels}>{T("Le client accepte les rappels (contrôle technique, entretien). Il peut dire non à tout moment.")}</Coche>
     </Formulaire>
   );

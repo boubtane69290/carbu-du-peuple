@@ -1560,6 +1560,27 @@ begin
   end if;
 end $$;
 
+-- Un chantier qui ressemble à un ancien : même client et même note, tâches et matériaux remis « à faire ». L'adresse reste à écrire.
+create or replace function public.pro_dupliquer_chantier(p_id uuid) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare p carbu.projets; moi carbu.membres; v_id uuid;
+begin
+  select * into p from carbu.projets where id = p_id;
+  if not found then raise exception 'Ce chantier n''existe plus.'; end if;
+  moi := carbu.moi(p.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  if (select count(*) from carbu.projets where structure_id = p.structure_id and actif) >= 200 then raise exception 'Vous avez déjà 200 chantiers ou clients actifs. Terminez-en un.'; end if;
+  if (select count(*) from carbu.elements where structure_id = p.structure_id) + (select count(*) from carbu.elements where projet_id = p.id and sorte in ('tache', 'materiau')) > 5000 then
+    raise exception 'Vos listes sont pleines. Supprimez des lignes terminées.';
+  end if;
+  insert into carbu.projets (structure_id, nom, client_id, note) values (p.structure_id, left(p.nom || ' (copie)', 120), p.client_id, p.note) returning id into v_id;
+  insert into carbu.elements (structure_id, sorte, projet_id, libelle, quantite, unite, prix_ht, cree_par)
+    select structure_id, sorte, v_id, libelle, quantite, unite, prix_ht, moi.id from carbu.elements where projet_id = p.id and sorte in ('tache', 'materiau') order by cree_le;
+  return v_id;
+end $$;
+
 create or replace function public.pro_reserver(p_vehicule uuid, p_membre uuid, p_debut timestamptz, p_fin timestamptz) returns void
 language plpgsql security definer set search_path = '' as $$
 declare v_structure uuid; r record;

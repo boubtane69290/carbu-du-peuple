@@ -218,6 +218,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         </Formulaire>
       )}
       {(droit("trajets") || droit("equipe")) && <SousTraitant t={t} faire={faire} p={p} />}
+      {chef(droit) && <button type="button" onClick={() => confirm(T("Créer un nouveau chantier avec les mêmes tâches et matériaux ?")) && faire("dupliquer_chantier", { p_id: p.id }, T("Chantier copié : « {a} (copie) ». Ajoutez son adresse.", { a: p.nom }))} className="min-h-11 font-semibold underline underline-offset-4">{T("Dupliquer ce chantier")}</button>}
       <SousOnglets nom={T("Listes du chantier")} valeur={vue} changer={setVue} choix={[
         ["tache", `${T("Tâches")} (${liste(t, "tache", (e) => e.projet === p.id && e.etat === "a_faire").length})`],
         ["materiau", `${T("Matériaux")} (${materiaux.filter((e) => e.etat === "a_faire").length})`],

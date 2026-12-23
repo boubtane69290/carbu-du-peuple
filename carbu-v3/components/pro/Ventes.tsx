@@ -9,6 +9,7 @@ import { Signature } from "@/components/pro/Signature";
 import { Bloc, Bouton, carte, Choix, Formulaire, Plus, SousOnglets, Texte } from "@/components/pro/ui";
 import { type DocumentDessin, enregistrer, partagerFichier, versImage, versPdf } from "@/lib/dessin-document";
 import { telecharger, versTableur } from "@/lib/export-pro";
+import { comprendre, type Dictee, type LigneDictee } from "@/lib/dictee-devis";
 import { nomFec, versFec } from "@/lib/fec";
 import { partager } from "@/lib/partage";
 import { useStocke } from "@/lib/stockage";
@@ -166,6 +167,7 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
     (init?.lignes?.length ? init.lignes : [{ designation: T(m.lignes[0][0]), quantite: 1, unite: m.lignes[0][1], prix_ht: 0, tva: m.lignes[0][2] }]).map(versSaisie),
   );
   const [plus, setPlus] = useState<number | null>(null);
+  const [toutDicter, setToutDicter] = useState(false);
   const [remiseTout, setRemiseTout] = useState("");
   const [ttc, setTtc] = useState(t.structure.secteur === "VTC ou taxi" && !init?.lignes?.length);
   const [datePrestation, setDatePrestation] = useState(init?.date_prestation ?? dansJours(0));
@@ -236,6 +238,20 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
             }} />
           )}
           {!fr && <Coche coche={ttc} changer={setTtc}>{T("J'écris les prix TTC")}</Coche>}
+          {type !== "avoir" && (toutDicter ? (
+            <DicterTout fermer={() => setToutDicter(false)} ajouter={(o, ls) => {
+              if (o && !objet.trim()) setObjet(o);
+              const nouvelles = ls.map((l): Saisie => ({ designation: l.designation, quantite: l.quantite, unite: l.unite, prix_ht: 0, tva: m.lignes[0][2], saisie: String(l.prix).replace(".", ","), saisieAchat: "", saisieRemise: "" }));
+              // La ligne vide du départ est remplacée, les lignes déjà écrites sont gardées.
+              const gardees = lignes.filter((l) => l.titre || l.saisie.trim());
+              setLignes([...gardees, ...nouvelles]);
+            }} />
+          ) : (
+            <button type="button" onClick={() => setToutDicter(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-3xl border-2 border-route font-semibold text-route">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+              {T("Dicter ou écrire tout le devis d'un coup")}
+            </button>
+          ))}
           {lignes.map((l, i) => l.titre ? (
             <div key={i} className="space-y-2 rounded-lg border-2 border-asphalte p-3">
               <Texte nom={T("Titre de la partie")} placeholder={T("Salle de bain, cuisine, toiture…")} maxLength={300} valeur={l.designation} changer={(x) => changer(i, { designation: x })} />
@@ -333,6 +349,7 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
             <ChoixLibre nom={T("Retenue de garantie")} valeur={cond.retenue ?? ""} changer={(x) => setCond({ ...cond, retenue: x })} type="nombre" max={5} aide={T("5 % au plus.")} options={[["", T("Aucune")], ...["5", "3", "2"].map((x): [string, string] => [x, `${x} %`])]} />
           )}
           <Texte nom={T("Objet")} placeholder={T("Facultatif : réparation, course du 12 mars…")} maxLength={200} valeur={objet} changer={setObjet} />
+          <Dicter ajouter={(x) => setObjet(suite(objet, x).slice(0, 200))} />
           <Choix nom={T("Ce que vous vendez")} valeur={categorie} changer={(x) => setCategorie(x as Vente["categorie"])} options={NOMS_CATEGORIE.map(([k, n]) => [k, T(n)])} />
           {categorie !== "PS" && <Texte nom={T("Adresse de livraison, si elle est différente")} maxLength={300} valeur={libre.livraison ?? ""} changer={(x) => setLibre({ ...libre, livraison: x })} />}
           {m.details.map((d) => <Texte key={d} nom={T(NOMS_DETAILS[d])} maxLength={120} valeur={details[d] ?? ""} changer={(x) => setDetails({ ...details, [d]: x })} />)}
@@ -355,6 +372,7 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
             <span className="font-semibold">{T("Note sur le document")}</span>
             <textarea className="mt-1 min-h-24 w-full rounded-lg border border-gris/60 bg-white p-3" maxLength={1500} value={notes} onChange={(e) => setNotes(e.currentTarget.value)} />
           </label>
+          <Dicter ajouter={(x) => setNotes(suite(notes, x).slice(0, 1500))} />
         </Bloc>
       </Formulaire>
     </div>
@@ -410,6 +428,55 @@ function ChampLibre({ ajouter, pris }: { ajouter: (nom: string, valeur: string) 
         <Bouton onClick={() => { const n = nom.trim(); if (n.length < 2 || pris.includes(n) || !valeur.trim()) return; ajouter(n, valeur.trim()); setNom(""); setValeur(""); setOuvert(false); }}>{T("Ajouter")}</Bouton>
         <Bouton style="clair" onClick={() => setOuvert(false)}>{T("Annuler")}</Bouton>
       </div>
+    </div>
+  );
+}
+
+/** Tout le devis d'une traite : la phrase dictée (ou écrite) devient l'objet et les lignes, vérifiés avant d'être ajoutés. */
+function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: LigneDictee[]) => void; fermer: () => void }) {
+  const [phrase, setPhrase] = useState("");
+  const [compris, setCompris] = useState<Dictee | null>(null);
+  const [msg, setMsg] = useState("");
+  const lire = (texte: string) => {
+    const d = comprendre(texte);
+    if (!d.lignes.length) { setMsg(T("Je n'ai trouvé aucun prix. Dites par exemple : « déplacement 30 euros ».")); setCompris(null); return; }
+    setMsg("");
+    setCompris(d);
+  };
+  const changer = (i: number, x: Partial<LigneDictee>) => compris && setCompris({ ...compris, lignes: compris.lignes.map((l, j) => (j === i ? { ...l, ...x } : l)) });
+  return (
+    <div className="space-y-3 rounded-lg border-2 border-route bg-white p-3">
+      <p className="font-semibold">{T("Dites tout le devis d'une traite")}</p>
+      <p className="text-sm text-gris">{T("Par exemple : « Remplacement robinet, main d'œuvre 80 euros, déplacement 30 euros, 3 joints à 5 euros, mitigeur 120 euros ».")}</p>
+      <Dicter continu libelle={T("Dicter tout le devis")} ajouter={(x) => { const t = suite(phrase, x); setPhrase(t); lire(t); }} />
+      <label className="block">
+        <span className="font-semibold">{T("Ou écrivez la phrase")}</span>
+        <textarea className="mt-1 min-h-20 w-full rounded-lg border border-gris/60 bg-white p-3" maxLength={3000} value={phrase} onChange={(e) => setPhrase(e.currentTarget.value)} />
+      </label>
+      <Bouton style="clair" onClick={() => lire(phrase)}>{T("Comprendre la phrase")}</Bouton>
+      {msg && <p role="alert" className="text-perte">{msg}</p>}
+      {compris && (
+        <div className="space-y-2">
+          <h4 className="text-lg font-extrabold">{T("Voici ce que j'ai compris")}</h4>
+          <Texte nom={T("Objet")} maxLength={200} valeur={compris.objet} changer={(x) => setCompris({ ...compris, objet: x })} />
+          {compris.lignes.map((l, i) => (
+            <div key={i} className="space-y-2 rounded-lg bg-brume p-3">
+              <Texte nom={T("Désignation")} maxLength={300} valeur={l.designation} changer={(x) => changer(i, { designation: x })} />
+              <div className="grid grid-cols-2 gap-2">
+                <Texte nom={T("Quantité")} inputMode="decimal" valeur={String(l.quantite).replace(".", ",")} changer={(x) => changer(i, { quantite: nombre(x || "0") })} />
+                <Texte nom={T("Prix unitaire")} inputMode="decimal" valeur={String(l.prix).replace(".", ",")} changer={(x) => changer(i, { prix: nombre(x || "0") })} />
+              </div>
+              <p className="text-sm">{T(NOMS_UNITE[l.unite] ?? "pièce")} · {T("Total : {a}", { a: argent(Math.round(l.quantite * l.prix * 100) / 100) })}</p>
+              <button type="button" onClick={() => setCompris({ ...compris, lignes: compris.lignes.filter((_, j) => j !== i) })} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>
+            </div>
+          ))}
+          <div className="grid grid-cols-2 gap-2">
+            <Bouton onClick={() => { ajouter(compris.objet, compris.lignes.filter((l) => l.designation.trim() && l.quantite > 0 && Number.isFinite(l.prix))); fermer(); }}>{T("Ajouter au devis")}</Bouton>
+            <Bouton style="clair" onClick={fermer}>{T("Annuler")}</Bouton>
+          </div>
+        </div>
+      )}
+      {!compris && <Bouton style="clair" onClick={fermer}>{T("Fermer")}</Bouton>}
     </div>
   );
 }
