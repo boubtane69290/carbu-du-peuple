@@ -1,4 +1,4 @@
-package fr.fullx.app;
+package app.fullx;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

@@ -18,7 +18,7 @@ La clé de signature reste chez le propriétaire. Elle n'est jamais dans ce dép
 
 ## Réglages
 
-- Identifiant : `fr.fullx.app` (ne jamais le changer après la première publication).
+- Identifiant : `app.fullx` (ne jamais le changer après la première publication).
 - Android 8 (API 26) au minimum ; cible API 37.
 - Autorisations : internet, appareil photo (photos de tickets et de chantier), position (stations autour de moi, à la demande).
 - Hors connexion : une petite page explique qu'il faut du réseau (`www/index.html`).

@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "fr.fullx.app"
+    namespace = "app.fullx"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "fr.fullx.app"
+        applicationId "app.fullx"
         minSdkVersion rootProject.ext.minSdkVersion
         // Le numéro augmente à chaque envoi sur Google Play (le robot GitHub le règle tout seul).
         versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")

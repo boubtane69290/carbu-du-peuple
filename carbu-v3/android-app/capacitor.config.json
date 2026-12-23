@@ -1,12 +1,12 @@
 {
-  "appId": "fr.fullx.app",
+  "appId": "app.fullx",
   "appName": "FULLX",
   "webDir": "www",
   "server": {
     "url": "https://carbu-du-peuple.vercel.app/?source=android",
     "androidScheme": "https",
     "cleartext": false,
-    "allowNavigation": ["carbu-du-peuple.vercel.app", "*.supabase.co"]
+    "allowNavigation": ["carbu-du-peuple.vercel.app", "fullx.app", "www.fullx.app", "*.supabase.co"]
   },
   "android": {
     "allowMixedContent": false,
