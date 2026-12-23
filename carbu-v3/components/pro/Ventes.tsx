@@ -437,16 +437,16 @@ function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void })
         </div>
         <h2 className="text-2xl font-extrabold">{d.titre}</h2>
         <div>{d.infos.map((x, i) => <p key={i} className={x.gras ? "font-semibold" : ""}>{x.texte}</p>)}</div>
-        <table className="w-full border-collapse text-start">
+        <table className="w-full border-collapse text-start text-[0.8rem] sm:text-[0.95rem]">
           <thead>
             <tr className="border-b-2 border-[#141212] text-start">
-              {d.entetes.map((x, i) => <th key={i} className={`py-1 ${i ? "text-end" : "text-start"}`}>{x}</th>)}
+              {d.entetes.map((x, i) => <th key={i} className={`py-1 align-bottom ${i ? "ps-2 text-end" : "text-start"}`}>{x}</th>)}
             </tr>
           </thead>
           <tbody>
             {d.lignes.map((r, i) => (
               <tr key={i} className="border-b border-[#e2e1e3] align-top">
-                {r.map((x, j) => <td key={j} className={j ? "py-1 text-end whitespace-nowrap" : "py-1 pe-2"}>{x}</td>)}
+                {r.map((x, j) => <td key={j} className={j ? "py-1 ps-2 text-end whitespace-nowrap" : "py-1 pe-1"}>{x}</td>)}
               </tr>
             ))}
           </tbody>
@@ -553,12 +553,14 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
         </div>
       )}
       <Plus>
+        <div className="flex flex-wrap items-center gap-x-5">
         {!brouillon && <Partager nom={T("Envoyer au client")} texte={texte} />}
         {v.client.email && !brouillon && <a className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4" href={`mailto:${v.client.email}?subject=${encodeURIComponent(nomCourt(v))}&body=${encodeURIComponent(texte().filter(Boolean).join("\n"))}`}>{T("Écrire un email")}</a>}
         {v.type !== "avoir" && v.conditions?.acompte !== "oui" && (
           <button type="button" onClick={() => ouvrir(v.type, { ...reprise, lignes: v.lignes.filter((l) => !l.designation.startsWith(T("Acompte déjà facturé, facture n° {a}", { a: "" }))), conditions: { ...(v.conditions ?? {}), acompte: undefined } })} className="min-h-11 font-semibold underline underline-offset-4">{T("Dupliquer")}</button>
         )}
         {brouillon && <button type="button" onClick={() => confirm(T("Supprimer ce brouillon ?")) && faire("supprimer_brouillon", { p_id: v.id }, T("Brouillon supprimé."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Supprimer le brouillon")}</button>}
+        </div>
         {!brouillon && v.type !== "devis" && <p className="text-sm text-gris">{T("Un document émis ne se modifie pas et ne se supprime pas. Pour corriger une facture, faites un avoir.")}</p>}
       </Plus>
       {action === "voir" && <Feuille v={v} t={t} fermer={() => setAction("")} />}
