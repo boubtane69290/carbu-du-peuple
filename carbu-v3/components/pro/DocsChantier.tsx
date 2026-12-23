@@ -1,5 +1,6 @@
 "use client";
 // Sur la fiche du chantier : le bon d'intervention et le PV de réception signés par le client, et le rapport photo.
+import { lireFichier, pourEnvoi } from "@/lib/stockage-fichiers";
 import { Dicter, suite } from "@/components/pro/Dicter";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
@@ -182,7 +183,7 @@ export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet })
     (async () => {
       for (const x of photos) {
         if (fini || images[x.id]) continue;
-        const img = await base<string>("voir_photo_chantier", { p_id: x.id }).catch(() => "");
+        const img = await lireFichier("chantier", x.id).catch(() => "");
         if (!fini && img) setImages((m) => ({ ...m, [x.id]: img }));
       }
     })();
@@ -194,7 +195,7 @@ export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet })
     setEtat(T("Un instant…"));
     try {
       const img = await compresser(f, 1400, 300_000);
-      if (await faire("photo_chantier", { p_projet: p.id, p_moment: moment, p_legende: legende, p_photo: img }, T("Photo ajoutée."))) setLegende("");
+      if (await faire("photo_chantier", { p_projet: p.id, p_moment: moment, p_legende: legende, p_photo: await pourEnvoi(img) }, T("Photo ajoutée."))) setLegende("");
       setEtat("");
     } catch {
       setEtat(T("Cette photo n'a pas pu être lue. Essayez-en une autre."));
@@ -203,7 +204,7 @@ export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet })
   async function rapport() {
     setEtat(T("Un instant…"));
     try {
-      const toutes = await Promise.all(photos.map(async (x) => images[x.id] || (await base<string>("voir_photo_chantier", { p_id: x.id }))));
+      const toutes = await Promise.all(photos.map(async (x) => images[x.id] || ((await lireFichier("chantier", x.id)) ?? "")));
       const d: DocumentDessin = {
         logo: t.facturation?.logo || undefined,
         vendeur: vendeur(t),

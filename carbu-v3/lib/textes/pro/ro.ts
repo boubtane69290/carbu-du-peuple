@@ -2048,5 +2048,6 @@ const textes: Record<string, string> = {
   "Merci de faire le nécessaire. Si c'est déjà fait, ne tenez pas compte de ce message.": "Vă rugăm să rezolvați. Dacă ați făcut-o deja, ignorați acest mesaj.",
   "Relancer": "Reamintește",
   "C'est payé, cacher": "E plătită, ascunde",
+  "Ce fichier n'est pas disponible pour le moment.": "Acest fișier nu este disponibil momentan.",
 };
 export default textes;

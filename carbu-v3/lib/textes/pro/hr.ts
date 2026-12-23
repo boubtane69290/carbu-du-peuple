@@ -2048,5 +2048,6 @@ const textes: Record<string, string> = {
   "Merci de faire le nécessaire. Si c'est déjà fait, ne tenez pas compte de ce message.": "Molimo da to riješite. Ako ste već platili, zanemarite ovu poruku.",
   "Relancer": "Podsjeti",
   "C'est payé, cacher": "Plaćeno, sakrij",
+  "Ce fichier n'est pas disponible pour le moment.": "Ova datoteka trenutno nije dostupna.",
 };
 export default textes;

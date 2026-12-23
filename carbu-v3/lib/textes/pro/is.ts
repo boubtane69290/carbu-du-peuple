@@ -2048,5 +2048,6 @@ const textes: Record<string, string> = {
   "Merci de faire le nécessaire. Si c'est déjà fait, ne tenez pas compte de ce message.": "Vinsamlegast gakktu frá þessu. Ef það er þegar gert skaltu hunsa þessi skilaboð.",
   "Relancer": "Minna á",
   "C'est payé, cacher": "Greitt, fela",
+  "Ce fichier n'est pas disponible pour le moment.": "Þessi skrá er ekki tiltæk í augnablikinu.",
 };
 export default textes;

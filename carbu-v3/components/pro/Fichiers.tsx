@@ -1,5 +1,6 @@
 "use client";
 // Photos et papiers de l'Espace Pro : les choisir, les prendre, les revoir.
+import { lireFichier, pourEnvoi } from "@/lib/stockage-fichiers";
 import Partager from "@/components/Partager";
 import { partagerFichiers } from "@/lib/partage";
 import { type ReactNode, useEffect, useState } from "react";
@@ -70,7 +71,7 @@ export function VoirFichier({ id, nom, pdf = false }: { id: string; nom: string;
         onClick={async () => {
           setEtat("attente");
           try {
-            const donnees = await base<string>("fichier", { p_fichier: id });
+            const donnees = (await lireFichier("fichier", id)) ?? "";
             setUrl(URL.createObjectURL(await (await fetch(donnees)).blob()));
           } catch {
             setEtat("panne");
@@ -114,6 +115,7 @@ export function PhotoJointe({ photo, changer, nom }: { photo: string | null; cha
 }
 
 export type PhotosEtat = Record<string, string>;
+// Les photos d'état des lieux partent aussi par lib/stockage-fichiers (pourEnvoi) le jour où R2 sera activé.
 export const enListe = (p: PhotosEtat) => Object.entries(p).map(([vue, image]) => ({ vue, image }));
 export const manquePhotos = (v: Vehicule, p: PhotosEtat, vues = VUES) => v.etat === "obligatoires" && vues.some(([x]) => !p[x]);
 
@@ -204,7 +206,7 @@ export function Papiers({ v, faire }: { v: Vehicule; faire?: PropsPro["faire"] }
           annuler={() => setAjout(false)}
           envoyer={async () => {
             if (!fichier) return T("Choisissez une photo ou un PDF.");
-            if (await faire("document", { p_vehicule: v.id, p_type: type, p_nom: nom, p_fichier: fichier.donnees }, T("Papier enregistré."))) {
+            if (await faire("document", { p_vehicule: v.id, p_type: type, p_nom: nom, p_fichier: await pourEnvoi(fichier.donnees) }, T("Papier enregistré."))) {
               setAjout(false);
               setFichier(null);
               setNom("");
@@ -268,7 +270,7 @@ export function Comparer({ photos, vues: liste = [...VUES, ...DETAILS_LOCATION] 
     setEtat("attente");
     try {
       const deux = (["prise", "retour"] as const).map((m) => photos.find((p) => p.vue === x && p.moment === m)).filter((p) => p !== undefined);
-      const donnees = await Promise.all(deux.map((p) => base<string>("fichier", { p_fichier: p.id })));
+      const donnees = await Promise.all(deux.map(async (p) => (await lireFichier("fichier", p.id)) ?? ""));
       setImage(await assembler(donnees, deux.map((p) => (p.moment === "prise" ? T("À la prise") : T("Au retour"))), nom));
       setEtat("");
     } catch {

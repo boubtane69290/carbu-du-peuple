@@ -705,6 +705,85 @@ create table if not exists carbu.photos_chantier (
 create index if not exists photos_chantier_projet on carbu.photos_chantier (projet_id, cree_le);
 alter table carbu.photos_chantier enable row level security;
 
+/* ---------- Où est rangé chaque fichier : aujourd'hui dans la base, demain peut-être dans Cloudflare R2 ----------
+   emplacement = 'base' : le contenu est dans la colonne de la table (donnees ou image), comme aujourd'hui.
+   emplacement = 'r2'   : le contenu sera dans R2, au chemin « cle ». Rien n'utilise encore R2.
+   La clé est préparée pour chaque fichier : identifiant_entreprise/annee/identifiant.ext, pour pouvoir tout copier
+   un jour sans rien renommer, et tout effacer d'une entreprise d'un coup. */
+create or replace function carbu.cle_fichier(p_structure uuid, p_id uuid, p_mime text, p_quand timestamptz) returns text
+language sql immutable set search_path = '' as $$
+  select p_structure::text || '/' || extract(year from p_quand at time zone 'UTC')::int::text || '/' || p_id::text
+    || case when p_mime = 'application/pdf' then '.pdf' else '.jpg' end
+$$;
+
+alter table carbu.fichiers add column if not exists emplacement text not null default 'base' check (emplacement in ('base', 'r2'));
+alter table carbu.fichiers add column if not exists cle text;
+alter table carbu.fichiers alter column donnees drop not null;
+alter table carbu.photos_chantier add column if not exists emplacement text not null default 'base' check (emplacement in ('base', 'r2'));
+alter table carbu.photos_chantier add column if not exists cle text;
+alter table carbu.photos_chantier alter column donnees drop not null;
+alter table carbu.ticket_photos add column if not exists emplacement text not null default 'base' check (emplacement in ('base', 'r2'));
+alter table carbu.ticket_photos add column if not exists cle text;
+alter table carbu.ticket_photos alter column image drop not null;
+do $$ begin
+  -- Un fichier « base » a son contenu ; un fichier « r2 » a sa clé.
+  if not exists (select 1 from pg_constraint where conname = 'fichiers_contenu') then
+    alter table carbu.fichiers add constraint fichiers_contenu check ((emplacement = 'base' and donnees is not null) or (emplacement = 'r2' and cle is not null));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'photos_chantier_contenu') then
+    alter table carbu.photos_chantier add constraint photos_chantier_contenu check ((emplacement = 'base' and donnees is not null) or (emplacement = 'r2' and cle is not null));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'ticket_photos_contenu') then
+    alter table carbu.ticket_photos add constraint ticket_photos_contenu check ((emplacement = 'base' and image is not null) or (emplacement = 'r2' and cle is not null));
+  end if;
+end $$;
+
+-- La clé est écrite toute seule à chaque nouveau fichier.
+create or replace function carbu.cle_nouveau_fichier() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.cle is null then
+    if tg_table_name = 'ticket_photos' then
+      new.cle := carbu.cle_fichier((select structure_id from carbu.tickets where id = new.ticket_id), new.ticket_id, 'image/jpeg', coalesce(new.cree_le, now()));
+    elsif tg_table_name = 'photos_chantier' then
+      new.cle := carbu.cle_fichier(new.structure_id, new.id, 'image/jpeg', coalesce(new.cree_le, now()));
+    else
+      new.cle := carbu.cle_fichier(new.structure_id, new.id, new.mime, coalesce(new.cree_le, now()));
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists cle_fichier on carbu.fichiers;
+create trigger cle_fichier before insert on carbu.fichiers for each row execute function carbu.cle_nouveau_fichier();
+drop trigger if exists cle_fichier on carbu.photos_chantier;
+create trigger cle_fichier before insert on carbu.photos_chantier for each row execute function carbu.cle_nouveau_fichier();
+drop trigger if exists cle_fichier on carbu.ticket_photos;
+create trigger cle_fichier before insert on carbu.ticket_photos for each row execute function carbu.cle_nouveau_fichier();
+-- Un fichier effacé de la base alors qu'il est dans R2 : sa clé est notée, pour l'effacer aussi dans R2.
+create table if not exists carbu.fichiers_a_effacer (
+  cle text primary key,
+  depuis timestamptz not null default now()
+);
+alter table carbu.fichiers_a_effacer enable row level security;
+create or replace function carbu.noter_effacement() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if old.emplacement = 'r2' and old.cle is not null then
+    insert into carbu.fichiers_a_effacer (cle) values (old.cle) on conflict do nothing;
+  end if;
+  return old;
+end $$;
+drop trigger if exists effacer_r2 on carbu.fichiers;
+create trigger effacer_r2 after delete on carbu.fichiers for each row execute function carbu.noter_effacement();
+drop trigger if exists effacer_r2 on carbu.photos_chantier;
+create trigger effacer_r2 after delete on carbu.photos_chantier for each row execute function carbu.noter_effacement();
+drop trigger if exists effacer_r2 on carbu.ticket_photos;
+create trigger effacer_r2 after delete on carbu.ticket_photos for each row execute function carbu.noter_effacement();
+-- Les fichiers déjà là reçoivent aussi leur clé (une seule fois).
+update carbu.fichiers set cle = carbu.cle_fichier(structure_id, id, mime, cree_le) where cle is null;
+update carbu.photos_chantier set cle = carbu.cle_fichier(structure_id, id, 'image/jpeg', cree_le) where cle is null;
+update carbu.ticket_photos p set cle = carbu.cle_fichier(t.structure_id, p.ticket_id, 'image/jpeg', p.cree_le) from carbu.tickets t where t.id = p.ticket_id and p.cle is null;
+
 -- Rendez-vous à l'atelier.
 create table if not exists carbu.rendez_vous (
   id uuid primary key default gen_random_uuid(),
@@ -1404,6 +1483,7 @@ begin
     when 'message' then exists (select 1 from carbu.messages where id = f.message_id and (a_membre = moi.id or de_membre = moi.id or (type = 'probleme' and (carbu.peut(moi, 'entretien') or carbu.peut(moi, 'trajets')))))
     else carbu.peut(moi, 'trajets') or exists (select 1 from carbu.attributions where id = f.attribution_id and membre_id = moi.id) end;
   if not ok then raise exception 'Vous n''avez pas le droit de voir ce fichier.'; end if;
+  if f.emplacement <> 'base' then raise exception 'Ce fichier n''est pas disponible pour le moment.'; end if;
   return 'data:' || f.mime || ';base64,' || replace(encode(f.donnees, 'base64'), E'\n', '');
 end $$;
 
@@ -1691,6 +1771,7 @@ begin
   if t.membre_id <> moi.id and not carbu.peut(moi, 'comptabilite') then
     raise exception 'Vous n''avez pas le droit de voir cette photo.';
   end if;
+  if exists (select 1 from carbu.ticket_photos where ticket_id = t.id and emplacement <> 'base') then raise exception 'Ce fichier n''est pas disponible pour le moment.'; end if;
   return (select image from carbu.ticket_photos where ticket_id = t.id);
 end $$;
 
@@ -3268,6 +3349,7 @@ begin
   select * into x from carbu.photos_chantier where id = p_id;
   if not found then raise exception 'Cette photo n''existe plus.'; end if;
   perform carbu.moi(x.structure_id);
+  if x.emplacement <> 'base' then raise exception 'Ce fichier n''est pas disponible pour le moment.'; end if;
   return 'data:image/jpeg;base64,' || replace(encode(x.donnees, 'base64'), E'\n', '');
 end $$;
 

@@ -2048,5 +2048,6 @@ const textes: Record<string, string> = {
   "Merci de faire le nécessaire. Si c'est déjà fait, ne tenez pas compte de ce message.": "يرجى القيام باللازم. إذا تم ذلك بالفعل فتجاهل هذه الرسالة.",
   "Relancer": "تذكير",
   "C'est payé, cacher": "مدفوعة، إخفاء",
+  "Ce fichier n'est pas disponible pour le moment.": "هذا الملف غير متاح حاليًا.",
 };
 export default textes;

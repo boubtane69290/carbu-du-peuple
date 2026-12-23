@@ -1,5 +1,6 @@
 "use client";
 // Messages de l'équipe, avec une photo ou un PDF, et notifications sur le téléphone.
+import { pourEnvoi } from "@/lib/stockage-fichiers";
 import { useEffect, useState } from "react";
 import { ChoisirFichier, VoirFichier } from "@/components/pro/Fichiers";
 import { Bloc, Bouton, carte, Choix, dateHeure, Formulaire, Texte } from "@/components/pro/ui";
@@ -51,7 +52,7 @@ function Ecrire({ t, faire, a: fixe, annuler }: PropsPro & { a?: string; annuler
         // Un fichier seul suffit : son nom sert de message.
         const message = texte.trim() || joint?.nom;
         if (!message) return T("Écrivez un message.");
-        const ok = await faire("message", { p_structure: t.structure.id, p_type: "consigne", p_a: fixe ?? (a || null), p_vehicule: null, p_texte: message, p_fichier: joint?.donnees ?? null, p_nom_fichier: joint?.nom ?? "" }, T("Message envoyé."));
+        const ok = await faire("message", { p_structure: t.structure.id, p_type: "consigne", p_a: fixe ?? (a || null), p_vehicule: null, p_texte: message, p_fichier: joint ? await pourEnvoi(joint.donnees) : null, p_nom_fichier: joint?.nom ?? "" }, T("Message envoyé."));
         if (!ok) return;
         setTexte("");
         setJoint(null);

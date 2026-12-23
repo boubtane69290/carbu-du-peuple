@@ -1,5 +1,6 @@
 "use client";
 
+import { lireFichier, pourEnvoi } from "@/lib/stockage-fichiers";
 import Partager from "@/components/Partager";
 import { fichierTexte, partagerFichiers } from "@/lib/partage";
 import { useState } from "react";
@@ -81,7 +82,7 @@ function Photo({ ticket }: { ticket: string }) {
         onClick={async () => {
           setEtat("attente");
           try {
-            setImage(await base<string>("photo", { p_ticket: ticket }));
+            setImage((await lireFichier("ticket", ticket)) ?? "");
           } catch {
             setEtat("panne");
           }
@@ -150,7 +151,7 @@ function NouveauPlein({ t, faire }: PropsPro) {
             if (!pasEnDouble(numero, [...t.tickets, ...t.frais].map((x) => x.numero))) return;
             const ok = await faire(
               "ticket",
-              { p_vehicule: vehicule, p_quand: new Date(quand).toISOString(), p_station: station, p_carburant: carburant, p_litres: l, p_montant: m, p_km: entier(km), p_photo: photo, p_projet: projet, p_pays: pays, p_numero: numero },
+              { p_vehicule: vehicule, p_quand: new Date(quand).toISOString(), p_station: station, p_carburant: carburant, p_litres: l, p_montant: m, p_km: entier(km), p_photo: photo ? await pourEnvoi(photo) : photo, p_projet: projet, p_pays: pays, p_numero: numero },
               T("Ticket enregistré."),
             );
             if (ok) {

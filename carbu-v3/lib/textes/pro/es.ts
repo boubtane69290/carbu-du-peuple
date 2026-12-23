@@ -2048,5 +2048,6 @@ const textes: Record<string, string> = {
   "Merci de faire le nécessaire. Si c'est déjà fait, ne tenez pas compte de ce message.": "Gracias por hacer lo necesario. Si ya lo hizo, ignore este mensaje.",
   "Relancer": "Recordar",
   "C'est payé, cacher": "Está pagada, ocultar",
+  "Ce fichier n'est pas disponible pour le moment.": "Este archivo no está disponible por el momento.",
 };
 export default textes;

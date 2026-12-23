@@ -1,5 +1,6 @@
 "use client";
 
+import { pourEnvoi } from "@/lib/stockage-fichiers";
 import { useState } from "react";
 import { VoirFichier } from "@/components/pro/Fichiers";
 import ScanFacture, { pasEnDouble } from "@/components/pro/ScanFacture";
@@ -32,7 +33,7 @@ export function NouveauFrais({ t, faire }: PropsPro) {
         if (!(m > 0)) return T("Indiquez le montant payé.");
         if (x !== null && !(x >= 0 && x < m)) return T("La TVA doit être plus petite que le montant.");
         if (!quand) return T("Indiquez la date et l'heure.");
-        const args = { p_vehicule: vehicule, p_type: type, p_quand: new Date(quand).toISOString(), p_montant: m, p_tva: x, p_detail: detail, p_projet: projet, p_photo: photo, p_numero: numero };
+        const args = { p_vehicule: vehicule, p_type: type, p_quand: new Date(quand).toISOString(), p_montant: m, p_tva: x, p_detail: detail, p_projet: projet, p_photo: photo ? await pourEnvoi(photo) : photo, p_numero: numero };
         if (!pasEnDouble(numero, [...t.frais, ...t.tickets].map((f) => f.numero))) return;
         if (await faire("frais", args, T("Frais enregistré."))) {
           retenir();

@@ -2048,5 +2048,6 @@ const textes: Record<string, string> = {
   "Merci de faire le nécessaire. Si c'est déjà fait, ne tenez pas compte de ce message.": "Lütfen gereğini yapın. Zaten yaptıysanız bu mesajı dikkate almayın.",
   "Relancer": "Hatırlat",
   "C'est payé, cacher": "Ödendi, gizle",
+  "Ce fichier n'est pas disponible pour le moment.": "Bu dosya şu anda kullanılamıyor.",
 };
 export default textes;
