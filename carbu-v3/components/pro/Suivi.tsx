@@ -73,6 +73,10 @@ function Echeance({ e, v, t, faire }: { e: Entretien; v: Vehicule | undefined; t
               }
               if (r.numero) setNumero(r.numero);
               if (r.quand) setFacture(r.quand.slice(0, 10));
+              // Le garage reconnu par son nom sur la facture.
+              const nom = (r.vendeur ?? "").toLowerCase();
+              const f = nom.length >= 3 && t.fournisseurs.find((x) => x.nom.length >= 3 && (nom.includes(x.nom.toLowerCase()) || x.nom.toLowerCase().includes(nom)));
+              if (f) setGarage(f.id);
             }}
           />
           <div className="grid grid-cols-2 gap-3">

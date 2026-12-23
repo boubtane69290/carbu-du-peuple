@@ -157,6 +157,54 @@ export interface FactureLue {
   tva?: number;
   type?: "peage" | "parking" | "lavage" | "adblue" | "garage";
   plaque?: string; // lue sur la facture, quand elle est dans la flotte
+  vendeur?: string; // le nom du commerce ou de l'entreprise, en haut de la facture
+  adresse?: string; // son adresse
+  client?: { nom: string; adresse?: string }; // à qui la facture est adressée
+}
+
+const RUE = /\b\d{1,4}\s*(?:bis|ter|[a-z])?\s*,?\s*(?:rue|av(?:enue|\.)?|bd|boulevard|chemin|ch\.|place|pl\.|all[ée]e|route|rte|impasse|quai|cours|faubourg|r[ée]sidence|lotissement|zone|za|zi|zac|parc|via|calle|strasse|stra[ßs]e|street|st\.?|road|rd)\b/i;
+const VILLE = /\b(?:F-?)?\d{5}\s+[A-ZÀ-Ü][A-Za-zÀ-ÿ' -]{2,}/;
+const MOTS_HAUT = /^(?:facture|ticket|re[çc]u|invoice|rechnung|fattura|factura|bon|devis|date|le\s|n[°ºo]\s|t[ée]l|tel\b|fax|www\.|https?:|e-?mail|siret|siren|tva|rcs|ape|naf|caisse|merci)/i;
+const propre = (x: string) => x.replace(/[|_*#=~]+/g, " ").replace(/\s+/g, " ").trim().replace(/^[-–:,. ]+|[-–:,. ]+$/g, "");
+/** Le nom en haut de la facture, son adresse, et le client à qui elle est adressée. Rien n'est inventé : sans repère clair, on laisse vide. */
+export function lireCoordonnees(brut: string): Pick<FactureLue, "vendeur" | "adresse" | "client"> {
+  const r: Pick<FactureLue, "vendeur" | "adresse" | "client"> = {};
+  const lignes = brut.split("\n").map(propre).filter(Boolean);
+  const adresseApres = (i: number) => {
+    const l: string[] = [];
+    for (let j = i; j < Math.min(lignes.length, i + 3); j++) {
+      if (RUE.test(lignes[j]) || VILLE.test(lignes[j])) l.push(lignes[j]);
+      else if (l.length) break;
+      if (VILLE.test(lignes[j])) break;
+    }
+    return l.length ? l.join(", ").slice(0, 200) : undefined;
+  };
+  // Le client : après « Client : », « Facturé à », « Destinataire », « Bill to »…
+  const ETIQ = /^(?:client|facturer?\s*[àa]|factur[ée]e?\s*[àa]|destinataire|adress[ée]e?\s*[àa]|bill(?:ed)?\s*to|sold\s*to|customer|kunde|cliente)\s*:?\s*(.*)$/i;
+  let fin = lignes.length;
+  for (let i = 0; i < lignes.length; i++) {
+    const m = ETIQ.exec(lignes[i]);
+    if (!m) continue;
+    let nom = propre(m[1]);
+    let suite = i + 1;
+    if (!nom || /^n[°ºo]|^\d+$/i.test(nom)) { nom = lignes[i + 1] ?? ""; suite = i + 2; }
+    if (nom.length >= 2 && /[A-Za-zÀ-ÿ]{2}/.test(nom) && !RUE.test(nom)) {
+      r.client = { nom: nom.slice(0, 160) };
+      const a = adresseApres(suite);
+      if (a) r.client.adresse = a;
+      fin = i;
+    }
+    break;
+  }
+  // Le vendeur : la première ligne de texte en haut, avant le client.
+  const haut = lignes.slice(0, Math.min(6, fin));
+  const i = haut.findIndex((l) => l.length >= 3 && /[A-Za-zÀ-ÿ]{3}/.test(l) && !MOTS_HAUT.test(l) && !RUE.test(l) && !VILLE.test(l) && (l.match(/\d/g) ?? []).length < l.length / 3);
+  if (i >= 0) {
+    r.vendeur = haut[i].slice(0, 120);
+    const a = adresseApres(i + 1);
+    if (a) r.adresse = a;
+  }
+  return r;
 }
 
 const TYPES_LUS: [RegExp, FactureLue["type"]][] = [
@@ -219,7 +267,7 @@ export function analyserFacture(brut: string, plaques: string[] = []): FactureLu
   const colle = brut.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const plaque = plaques.filter((p) => p.replace(/[^A-Za-z0-9]/g, "").length >= 5 && colle.includes(p.toUpperCase().replace(/[^A-Z0-9]/g, "")));
   if (plaque.length === 1) r.plaque = plaque[0];
-  return r;
+  return { ...r, ...lireCoordonnees(brut) };
 }
 
 type Lecteur = { createWorker: (langue: string) => Promise<{ recognize: (image: string) => Promise<{ data: { text: string; words?: { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } }[] } }>; setParameters: (p: Record<string, string>) => Promise<unknown>; terminate: () => Promise<unknown> }> };

@@ -68,6 +68,11 @@ export function NouveauFrais({ t, faire }: PropsPro) {
           if (r.numero) setNumero(r.numero);
           if (r.quand) setQuand(r.quand > maintenantLocal() ? maintenantLocal() : r.quand);
           if (r.type) setType(r.type);
+          // Le commerce et son adresse, puis le client s'il est écrit : remplit le détail s'il est vide.
+          const chez = [r.vendeur, r.adresse].filter(Boolean).join(", ");
+          const pour = r.client ? T("Client : {a}", { a: [r.client.nom, r.client.adresse].filter(Boolean).join(", ") }) : "";
+          const lu = [chez, pour].filter(Boolean).join(" · ").slice(0, 300);
+          if (lu) setDetail((d) => d.trim() || lu);
           const v = r.plaque && t.vehicules.find((x) => x.plaque === r.plaque);
           if (v) setVehicule(v.id);
         }}
