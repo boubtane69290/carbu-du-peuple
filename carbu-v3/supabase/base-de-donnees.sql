@@ -636,6 +636,17 @@ create table if not exists carbu.prix (
 create index if not exists prix_structure on carbu.prix (structure_id, designation);
 alter table carbu.prix enable row level security;
 
+-- Modèles de devis : une salle de bain, une toiture… avec leurs lignes.
+create table if not exists carbu.modeles (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  nom text not null check (length(trim(nom)) between 2 and 120),
+  lignes jsonb not null default '[]' check (jsonb_typeof(lignes) = 'array' and jsonb_array_length(lignes) <= 60),
+  cree_le timestamptz not null default now()
+);
+create index if not exists modeles_structure on carbu.modeles (structure_id, nom);
+alter table carbu.modeles enable row level security;
+
 -- Les listes : tâches et matériaux d'un chantier, courses de l'équipe, contenu d'un véhicule, stock du dépôt, outils prêtés.
 create table if not exists carbu.elements (
   id uuid primary key default gen_random_uuid(),
@@ -1853,6 +1864,8 @@ begin
         'lien', v.lien, 'reponse_nom', v.reponse_nom) as j
       from carbu.ventes v where v.structure_id = p_structure and (v.statut = 'brouillon' or v.cree_le > now() - interval '25 months')
       order by v.cree_le desc limit 3000) x) else '[]' end,
+    'modeles', case when compta then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'lignes', lignes) order by nom), '[]')
+      from carbu.modeles where structure_id = p_structure) else '[]' end,
     'prix', case when compta then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'designation', designation, 'unite', unite, 'prix_ht', prix_ht, 'tva', tva) order by designation), '[]')
       from carbu.prix where structure_id = p_structure) else '[]' end,
     'missions', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'jour', x.jour, 'ordre', x.ordre, 'membre', x.membre_id, 'nom', m.nom, 'vehicule', x.vehicule_id,
@@ -2817,7 +2830,8 @@ begin
   select coalesce(jsonb_object_agg(key, case when key = 'logo' then value else left(trim(value), case when key in ('mentions', 'conditions', 'penalites') then 800 else 160 end) end), '{}') into v
     from jsonb_each_text(case when jsonb_typeof(p) = 'object' then p else '{}' end) where trim(coalesce(value, '')) <> ''
       and key in ('raison', 'forme', 'siren', 'siret', 'adresse', 'tva_intra', 'rcs', 'capital', 'franchise', 'debits', 'assurance', 'iban', 'bic',
-        'delai', 'penalites', 'conditions', 'mentions', 'email', 'telephone', 'logo', 'moyens');
+        'delai', 'penalites', 'conditions', 'mentions', 'email', 'telephone', 'logo', 'moyens', 'avis');
+  if v ? 'avis' and v->>'avis' !~ '^https://[^\s]+$' then raise exception 'Le lien pour les avis doit commencer par https://'; end if;
   if v ? 'siren' then v := v || jsonb_build_object('siren', regexp_replace(v->>'siren', '\s', '', 'g')); end if;
   if v ? 'siret' then v := v || jsonb_build_object('siret', regexp_replace(v->>'siret', '\s', '', 'g')); end if;
   if v ? 'siren' and v->>'siren' !~ '^\d{9}$' then raise exception 'Le SIREN a 9 chiffres.'; end if;
@@ -3261,6 +3275,36 @@ begin
     raise exception 'Vous n''avez pas le droit de faire cette action.';
   end if;
   delete from carbu.photos_chantier where id = x.id;
+end $$;
+
+-- Garder les lignes d'un devis comme modèle, sous un nom. Le même nom remplace l'ancien modèle.
+create or replace function public.pro_modele(p_structure uuid, p_nom text, p_lignes jsonb) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  perform carbu.exiger(p_structure, 'comptabilite');
+  if length(trim(coalesce(p_nom, ''))) < 2 then raise exception 'Donnez un nom au modèle.'; end if;
+  if jsonb_typeof(p_lignes) <> 'array' or jsonb_array_length(p_lignes) = 0 or jsonb_array_length(p_lignes) > 60 or length(p_lignes::text) > 30000 then
+    raise exception 'Le modèle doit avoir entre 1 et 60 lignes.';
+  end if;
+  select id into v_id from carbu.modeles where structure_id = p_structure and lower(nom) = lower(trim(p_nom));
+  if v_id is null then
+    if (select count(*) from carbu.modeles where structure_id = p_structure) >= 100 then raise exception 'Vous avez déjà 100 modèles. Supprimez-en.'; end if;
+    insert into carbu.modeles (structure_id, nom, lignes) values (p_structure, left(trim(p_nom), 120), p_lignes) returning id into v_id;
+  else
+    update carbu.modeles set lignes = p_lignes where id = v_id;
+  end if;
+  return v_id;
+end $$;
+
+create or replace function public.pro_supprimer_modele(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare m carbu.modeles;
+begin
+  select * into m from carbu.modeles where id = p_id;
+  if not found then return; end if;
+  perform carbu.exiger(m.structure_id, 'comptabilite');
+  delete from carbu.modeles where id = m.id;
 end $$;
 
 create or replace function public.pro_vente_signature(p_id uuid) returns text

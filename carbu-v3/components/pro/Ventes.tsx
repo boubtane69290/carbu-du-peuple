@@ -10,6 +10,7 @@ import { Bloc, Bouton, carte, Choix, Formulaire, Plus, SousOnglets, Texte } from
 import { type DocumentDessin, enregistrer, partagerFichier, versImage, versPdf } from "@/lib/dessin-document";
 import { telecharger, versTableur } from "@/lib/export-pro";
 import { partager } from "@/lib/partage";
+import { Dicter, suite } from "@/components/pro/Dicter";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
 import { base, type LigneVente, type PropsPro, type Tableau, type Vente } from "@/lib/pro";
@@ -108,6 +109,7 @@ function InfosFacturation({ t, faire, fermer }: PropsPro & { fermer?: () => void
       {champ("assurance", T("Assurance professionnelle (si obligatoire)"), { placeholder: T("Assureur, contrat, zone couverte"), maxLength: 160 })}
       {champ("iban", T("IBAN pour le virement (facultatif)"), { maxLength: 40 })}
       {champ("moyens", T("Moyens de paiement acceptés"), { placeholder: T("Virement, chèque, carte bancaire"), maxLength: 160 })}
+      {champ("avis", T("Lien pour laisser un avis (Google ou autre)"), { placeholder: "https://g.page/r/…", maxLength: 300, inputMode: "url" })}
       <div className="space-y-2">
         <p className="font-semibold">{T("Logo (facultatif)")}</p>
         {x.logo && <img src={x.logo} alt={T("Logo")} className="h-16 w-auto rounded border border-trait bg-white object-contain" />}
@@ -124,6 +126,28 @@ function InfosFacturation({ t, faire, fermer }: PropsPro & { fermer?: () => void
       {champ("penalites", T("Pénalités de retard"), { placeholder: T("Trois fois le taux d'intérêt légal"), maxLength: 300 })}
       {champ("mentions", T("Autres mentions"), { maxLength: 800 })}
     </Formulaire>
+  );
+}
+
+/** Garder les lignes du devis comme modèle, pour le prochain chantier qui ressemble. */
+function GarderModele({ t, faire, lignes, nom: depart }: Pick<PropsPro, "t" | "faire"> & { lignes: LigneVente[]; nom: string }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [nom, setNom] = useState("");
+  const [msg, setMsg] = useState("");
+  if (!ouvert) return <button type="button" onClick={() => { setNom(depart); setOuvert(true); }} className="min-h-11 font-semibold underline underline-offset-4">{T("Garder ces lignes comme modèle")}</button>;
+  return (
+    <div className="space-y-2 rounded-lg bg-brume p-3">
+      <Texte nom={T("Nom du modèle")} placeholder={T("Salle de bain, toiture, peinture…")} maxLength={120} valeur={nom} changer={setNom} />
+      <div className="grid grid-cols-2 gap-2">
+        <Bouton onClick={async () => {
+          const ok = lignes.filter((l) => l.designation.trim() && Number.isFinite(l.prix_ht));
+          if (nom.trim().length < 2) return setMsg(T("Donnez un nom au modèle."));
+          if (await faire("modele", { p_structure: t.structure.id, p_nom: nom, p_lignes: ok }, T("Modèle gardé. Il sera proposé au prochain devis."))) { setOuvert(false); setMsg(""); }
+        }}>{T("Garder")}</Bouton>
+        <Bouton style="clair" onClick={() => setOuvert(false)}>{T("Annuler")}</Bouton>
+      </div>
+      {msg && <p role="alert" className="text-perte">{msg}</p>}
+    </div>
   );
 }
 
@@ -192,10 +216,20 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
         )}
         <fieldset className="space-y-3">
           <legend className="font-semibold">{T("Lignes")}</legend>
+          {type === "devis" && !v && (t.modeles ?? []).length > 0 && (
+            <Choix nom={T("Partir d'un modèle")} valeur="" vide={T("Choisir un modèle")} options={(t.modeles ?? []).map((x) => [x.id, x.nom])} changer={(id) => {
+              const x = (t.modeles ?? []).find((y) => y.id === id);
+              if (!x) return;
+              setTtc(false);
+              setLignes(x.lignes.map((l) => ({ ...l, saisie: l.prix_ht ? String(l.prix_ht) : "" })));
+              if (!objet) setObjet(x.nom);
+            }} />
+          )}
           {!fr && <Coche coche={ttc} changer={setTtc}>{T("J'écris les prix TTC")}</Coche>}
           {lignes.map((l, i) => (
             <div key={i} className="space-y-2 rounded-lg border border-trait p-3">
               <Texte nom={T("Désignation")} maxLength={300} valeur={l.designation} changer={(x) => changer(i, { designation: x })} />
+              <Dicter ajouter={(x) => changer(i, { designation: suite(l.designation, x) })} />
               <div className="grid grid-cols-2 gap-2">
                 <Texte nom={T("Quantité")} inputMode="decimal" valeur={String(l.quantite)} changer={(x) => changer(i, { quantite: nombre(x || "0") })} />
                 <ListeLibre nom={T("Unité")} valeur={l.unite} changer={(x) => changer(i, { unite: x })} options={UNITES.map((u) => [u, T(NOMS_UNITE[u])])} autre={T("Autre unité")} placeholder={T("ex. sac, palette, passage")} />
@@ -224,6 +258,7 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
             <button type="button" onClick={() => ajouter({})} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T("Autre ligne")}</button>
           </div>
           {type !== "avoir" && <p className="text-sm text-gris">{T("Pour une remise, écrivez le prix avec un moins : -50.")}</p>}
+          {type === "devis" && <GarderModele t={t} faire={faire} lignes={propre} nom={objet} />}
         </fieldset>
         <div className="rounded-lg bg-brume p-3" role="status">
           <p className="flex justify-between"><span>{T("Total HT")}</span><span>{argent(tot.ht)}</span></p>
@@ -575,6 +610,17 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
         </div>
       )}
       {info && <p role="status" className="font-semibold">{info}</p>}
+      {v.type === "devis" && v.statut === "emis" && v.emis && Date.now() - Date.parse(v.emis) > 5 * 86_400_000 && (
+        <Bouton style="clair" onClick={() => partager([
+          T("Bonjour, je reviens vers vous au sujet du devis {a} du {b}, d'un montant de {c}.", { a: v.numero ?? "", b: jour(v.emis), c: argent(v.ttc) }),
+          T("Avez-vous des questions ? Je peux l'adapter si besoin."),
+          ...(v.lien ? [T("Pour l'accepter, signez ici :"), `${location.origin}/signer#${v.lien}`] : []),
+          t.facturation?.raison || t.structure.nom,
+        ].join("\n"))}>{T("Relancer le client")}</Bouton>
+      )}
+      {v.type === "facture" && v.statut === "emis" && t.facturation?.avis && (
+        <Bouton style="clair" onClick={() => partager([T("Merci pour votre confiance."), T("Si vous êtes satisfait, un avis nous aide beaucoup :"), t.facturation!.avis!, t.facturation?.raison || t.structure.nom].join("\n"))}>{T("Demander un avis au client")}</Bouton>
+      )}
       {v.reponse_nom && v.statut !== "emis" && <p className="text-sm">{v.statut === "accepte" ? T("Accepté et signé à distance par {a} le {b}", { a: v.reponse_nom, b: jour(v.accepte) }) : T("Devis refusé par {a}, depuis le lien envoyé.", { a: v.reponse_nom })}</p>}
       <Plus>
         <div className="flex flex-wrap items-center gap-x-5">
@@ -646,6 +692,21 @@ export default function Ventes(p: PropsPro) {
       <Bloc titre={T("Mes prix")} range nombre={(t.prix ?? []).length}>
         <MesPrix {...p} />
       </Bloc>
+      {(t.modeles ?? []).length > 0 && (
+        <Bloc titre={T("Mes modèles de devis")} range nombre={(t.modeles ?? []).length}>
+          <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
+            {(t.modeles ?? []).map((x) => (
+              <li key={x.id} className="flex items-center justify-between gap-2 px-3 py-1">
+                <span className="min-w-0 wrap-anywhere"><b>{x.nom}</b> · {T("{a} lignes", { a: x.lignes.length })}</span>
+                <span className="flex shrink-0 gap-3">
+                  <button type="button" onClick={() => ouvrir("devis", { lignes: x.lignes, objet: x.nom })} className="min-h-11 font-semibold underline underline-offset-4">{T("Utiliser")}</button>
+                  <button type="button" onClick={() => confirm(T("Supprimer le modèle « {a} » ?", { a: x.nom })) && p.faire("supprimer_modele", { p_id: x.id }, T("Supprimé."))} className="min-h-11 text-sm underline underline-offset-4">{T("Supprimer")}</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Bloc>
+      )}
       <Bloc titre={T("Pour le comptable et la loi")} range>
         {toutes.some((v) => v.statut !== "brouillon" && v.type !== "devis") && <Bouton style="clair" onClick={exporter}>{T("Télécharger les factures pour Excel (CSV)")}</Bouton>}
         {complet && p.droit("equipe") && !infos && <Bouton style="clair" onClick={() => setInfos(true)}>{T("Modifier mes informations de facturation")}</Bouton>}

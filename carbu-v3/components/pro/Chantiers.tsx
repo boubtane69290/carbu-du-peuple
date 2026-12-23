@@ -1,6 +1,7 @@
 "use client";
 // Chantiers : la fiche (adresse, client, note), les tâches à cocher, les matériaux, et la liste de courses de l'équipe.
 // Le contenu des camionnettes se règle dans la fiche du véhicule et se vérifie à la prise et au retour.
+import { Dicter, suite } from "@/components/pro/Dicter";
 import { DocumentsChantier, PhotosChantier } from "@/components/pro/DocsChantier";
 import { useState } from "react";
 import { Coche } from "@/components/pro/Accueil";
@@ -49,6 +50,7 @@ function Ajouter({ t, faire, sorte, projet, vehicule, droit }: PropsPro & { sort
       if (ok) { setLibelle(""); setQte(""); setPrix(""); setSeuil(""); }
     }}>
       <Texte nom={T(NOMS[sorte])} maxLength={200} valeur={libelle} changer={setLibelle} />
+      {(sorte === "tache" || sorte === "course" || sorte === "materiau") && <Dicter ajouter={(x) => setLibelle(suite(libelle, x))} />}
       {quantites && (
         <div className="grid grid-cols-2 gap-2">
           <Texte nom={T("Quantité")} inputMode="decimal" placeholder={T("Facultatif")} valeur={qte} changer={setQte} />
@@ -106,6 +108,30 @@ export function Liste({ elements, faire, droit, t, vide }: PropsPro & { elements
   );
 }
 
+/** Ce que rapporte le chantier : facturé moins matériaux, carburant et frais. Sans la main-d'œuvre. */
+function Marge({ t, p, materiaux }: { t: Tableau; p: Projet; materiaux: number }) {
+  const ventes = (t.ventes ?? []).filter((v) => v.objet.trim() === p.nom && v.statut !== "brouillon");
+  const facture = ventes.filter((v) => v.type !== "devis").reduce((s, v) => s + v.ht, 0);
+  const devis = ventes.filter((v) => v.type === "devis" && v.statut === "accepte").reduce((s, v) => s + v.ht, 0);
+  const recette = facture || devis;
+  const carburant = (t.tickets ?? []).filter((x) => x.projet === p.nom).reduce((s, x) => s + x.montant / (1 + (x.taux ?? 20) / 100), 0);
+  const frais = (t.frais ?? []).filter((x) => x.projet === p.nom).reduce((s, x) => s + x.montant - (x.tva ?? 0), 0);
+  const depenses = materiaux + carburant + frais;
+  if (!recette && !depenses) return null;
+  const ligne = (n: string, v: number, gras = false) => <p className={`flex justify-between gap-3 ${gras ? "text-lg font-extrabold" : ""}`}><span>{n}</span><span>{argent(v)}</span></p>;
+  return (
+    <div className="space-y-1 rounded-lg bg-brume p-3">
+      <h4 className="font-extrabold">{T("Marge du chantier (HT)")}</h4>
+      {ligne(facture ? T("Facturé") : T("Devis accepté"), recette)}
+      {ligne(T("Matériaux"), -materiaux)}
+      {carburant > 0 && ligne(T("Carburant"), -carburant)}
+      {frais > 0 && ligne(T("Autres frais"), -frais)}
+      {ligne(T("Reste"), recette - depenses, true)}
+      <p className="text-sm text-gris">{T("Sans la main-d'œuvre. Les devis et factures comptent si leur objet est le nom du chantier.")}</p>
+    </div>
+  );
+}
+
 function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fermer: () => void; aller?: () => void }) {
   const [vue, setVue] = useState<"tache" | "materiau" | "course" | "photos" | "documents">("tache");
   const [modifier, setModifier] = useState(false);
@@ -146,6 +172,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
           <label className="block">
             <span className="block">{T("Note pour l'équipe")}</span>
             <textarea value={note} maxLength={2000} rows={3} onChange={(e) => setNote(e.currentTarget.value)} placeholder={T("Code du portail, horaires, personne à appeler…")} className="mt-1 w-full rounded-lg border border-gris/60 bg-white p-3" />
+            <Dicter ajouter={(x) => setNote(suite(note, x))} />
           </label>
         </Formulaire>
       )}
@@ -165,6 +192,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         </>
       )}
       {vue === "course" && <Liste t={t} faire={faire} droit={droit} elements={liste(t, "course", (e) => e.projet === p.id)} vide="Rien à acheter pour ce chantier." />}
+      {vue === "materiau" && droit("comptabilite") && <Marge t={t} p={p} materiaux={total} />}
       {vue === "photos" && <PhotosChantier t={t} faire={faire} droit={droit} p={p} />}
       {vue === "documents" && <DocumentsChantier t={t} faire={faire} droit={droit} p={p} aller={versVentes} />}
       {(vue === "tache" || vue === "materiau" || vue === "course") && <Ajouter t={t} faire={faire} droit={droit} sorte={vue} projet={p.id} key={vue} />}

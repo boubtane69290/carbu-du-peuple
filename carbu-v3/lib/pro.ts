@@ -622,6 +622,7 @@ export interface Tableau {
   ventes?: Vente[];
   prix?: PrixPro[];
   elements?: Element[];
+  modeles?: { id: string; nom: string; lignes: LigneVente[] }[];
   pointages?: Pointage[];
   rapports?: Rapport[];
   photos_chantier?: PhotoChantier[];
