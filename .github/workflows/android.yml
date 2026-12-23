@@ -28,6 +28,18 @@ jobs:
           java-version: 21
           cache: gradle
           cache-dependency-path: carbu-v3/android-app/android/**/*.gradle*
+      - name: Miroir de Maven Central
+        # Le serveur Maven Central refuse souvent les machines de GitHub (erreur 429) : on passe d'abord par le miroir de Google.
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/miroir.gradle <<'FIN'
+          def miroir = "https://maven-central.storage-download.googleapis.com/maven2/"
+          settingsEvaluated { s -> s.pluginManagement.repositories { maven { url miroir } } }
+          allprojects {
+            buildscript { repositories { maven { url miroir } } }
+            repositories { maven { url miroir } }
+          }
+          FIN
       - run: npm ci --no-audit --no-fund
       - run: npx cap sync android
       - name: Clé de signature
