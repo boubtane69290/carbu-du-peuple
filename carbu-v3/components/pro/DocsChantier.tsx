@@ -11,6 +11,8 @@ import { VueDocument } from "@/components/pro/Ventes";
 import { type DocumentDessin, enregistrer, partagerFichier, versPdf } from "@/lib/dessin-document";
 import { locale, t as T } from "@/lib/langue";
 import { compresser } from "@/lib/photo";
+import { inscrire } from "@/lib/photo-inscrite";
+import { useStocke } from "@/lib/stockage";
 import { base, type LigneVente, type PhotoChantier, type Projet, type PropsPro, type Rapport, type Tableau } from "@/lib/pro";
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString(locale());
@@ -35,6 +37,8 @@ function dessin(t: Tableau, p: Projet, r: Rapport, signature: string | null): Do
     infos: [
       { texte: T("Chantier : {a}", { a: p.nom }), gras: true },
       { texte: T("Date : {a}", { a: jour(c.date || r.cree) }) },
+      ...(c.arrivee ? [{ texte: T("Arrivée : {a}", { a: c.arrivee }) }] : []),
+      ...(c.depart ? [{ texte: T("Départ : {a}", { a: c.depart }) }] : []),
       ...(c.heures ? [{ texte: T("Temps passé : {a}", { a: c.heures }) }] : []),
       ...(r.par ? [{ texte: T("Intervenant : {a}", { a: r.par }) }] : []),
     ],
@@ -42,7 +46,9 @@ function dessin(t: Tableau, p: Projet, r: Rapport, signature: string | null): Do
     lignes: materiel.map((x) => [x, ""]),
     totaux: [],
     mentions: [
+      ...(c.panne ? [{ texte: `${T("Panne constatée")} :\n${c.panne}` }] : []),
       ...(c.travaux ? [{ texte: `${T(r.sorte === "bon" ? "Travaux faits" : "Travaux reçus")} :\n${c.travaux}` }] : []),
+      ...(c.satisfaction ? [{ texte: T("Satisfaction du client : {a} sur 5", { a: c.satisfaction }), gras: true }] : []),
       ...(r.sorte === "pv" ? [c.sans_reserve
         ? { texte: T("Le client reçoit les travaux sans réserve."), gras: true }
         : { texte: `${T("Le client reçoit les travaux avec les réserves suivantes :")}\n${c.reserves || ""}`, gras: true }] : []),
@@ -94,6 +100,15 @@ function Voir({ t, p, r, fermer, aller }: { t: Tableau; p: Projet; r: Rapport; f
   );
 }
 
+/** « 08:15 » et « 10:45 » donnent « 2 h 30 ». */
+export function dureeEntre(a: string, b: string) {
+  const [ha, ma] = a.split(":").map(Number), [hb, mb] = b.split(":").map(Number);
+  let m = hb * 60 + mb - (ha * 60 + ma);
+  if (!Number.isFinite(m)) return "";
+  if (m < 0) m += 24 * 60;
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+}
+
 function Nouveau({ t, faire, p, sorte, fermer }: Pick<PropsPro, "t" | "faire"> & { p: Projet; sorte: Rapport["sorte"]; fermer: () => void }) {
   const [travaux, setTravaux] = useState("");
   const [heures, setHeures] = useState("");
@@ -102,6 +117,10 @@ function Nouveau({ t, faire, p, sorte, fermer }: Pick<PropsPro, "t" | "faire"> &
   const [sansReserve, setSansReserve] = useState(true);
   const [nom, setNom] = useState(p.client_nom ?? "");
   const [signature, setSignature] = useState("");
+  const [arrivee, setArrivee] = useState("");
+  const [depart, setDepart] = useState("");
+  const [panne, setPanne] = useState("");
+  const [note, setNote] = useState(0);
   const zone = (n: string, v: string, c: (x: string) => void, aide?: string) => (
     <label className="block">
       <span className="block">{n}</span>
@@ -118,9 +137,18 @@ function Nouveau({ t, faire, p, sorte, fermer }: Pick<PropsPro, "t" | "faire"> &
         if (nom.trim().length < 2) return T("Écrivez le nom du client.");
         if (!signature) return T("Le client signe dans le cadre.");
         if (sorte === "pv" && !sansReserve && !reserves.trim()) return T("Écrivez les réserves, ou cochez « sans réserve ».");
-        const contenu = { date: new Date().toLocaleDateString("sv-SE"), travaux, heures, materiel, ...(sorte === "pv" ? { reserves, sans_reserve: sansReserve } : {}), adresse: p.adresse ?? "", client: p.client_nom ?? "" };
+        const duree = !heures.trim() && arrivee && depart ? dureeEntre(arrivee, depart) : "";
+        const contenu = { date: new Date().toLocaleDateString("sv-SE"), travaux, heures: heures.trim() || duree, materiel, ...(sorte === "bon" ? { arrivee, depart, panne } : {}), ...(note ? { satisfaction: note } : {}), ...(sorte === "pv" ? { reserves, sans_reserve: sansReserve } : {}), adresse: p.adresse ?? "", client: p.client_nom ?? "" };
         if (await faire("rapport", { p_structure: t.structure.id, p_projet: p.id, p_sorte: sorte, p_contenu: contenu, p_nom: nom, p_signature: signature }, T("Document signé et enregistré."))) fermer();
       }}>
+        {sorte === "bon" && (
+          <div className="grid grid-cols-2 gap-2">
+            <Texte nom={T("Heure d'arrivée")} type="time" valeur={arrivee} changer={setArrivee} />
+            <Texte nom={T("Heure de départ")} type="time" valeur={depart} changer={setDepart} />
+          </div>
+        )}
+        {sorte === "bon" && !arrivee && <button type="button" onClick={() => setArrivee(new Date().toTimeString().slice(0, 5))} className="min-h-11 font-semibold underline underline-offset-4">{T("Je suis arrivé maintenant")}</button>}
+        {sorte === "bon" && zone(T("Panne constatée"), panne, setPanne, T("Pour un dépannage : ce que vous avez trouvé en arrivant."))}
         {zone(T(sorte === "bon" ? "Travaux faits" : "Travaux reçus"), travaux, setTravaux)}
         {sorte === "bon" && <Texte nom={T("Temps passé")} placeholder={T("Par exemple : 3 h 30, 2 personnes")} maxLength={80} valeur={heures} changer={setHeures} />}
         {sorte === "bon" && zone(T("Matériel utilisé"), materiel, setMateriel, T("Une ligne par article. Les matériaux posés du chantier sont déjà écrits."))}
@@ -131,6 +159,14 @@ function Nouveau({ t, faire, p, sorte, fermer }: Pick<PropsPro, "t" | "faire"> &
           </>
         )}
         <Texte nom={T("Nom du client qui signe")} autoComplete="off" maxLength={120} valeur={nom} changer={setNom} />
+        <fieldset className="space-y-1">
+          <legend className="font-semibold">{T("Le client est-il satisfait ? (facultatif)")}</legend>
+          <div className="flex gap-1">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} type="button" aria-pressed={note >= n} aria-label={T("{a} sur 5", { a: n })} onClick={() => setNote(note === n ? 0 : n)} className={`size-12 rounded-full text-2xl ${note >= n ? "text-signal" : "text-gris/50"}`}>★</button>
+            ))}
+          </div>
+        </fieldset>
         <Signature nom={T("Signature du client")} changer={setSignature} />
       </Formulaire>
     </div>
@@ -171,6 +207,31 @@ export function DocumentsChantier({ t, faire, droit, p, aller }: PropsPro & { p:
   );
 }
 
+/** Les photos « avant » et « après » côte à côte, une paire par ligne. */
+function AvantApres({ photos, images }: { photos: PhotoChantier[]; images: Record<string, string> }) {
+  const avant = photos.filter((x) => x.moment === "avant"), apres = photos.filter((x) => x.moment === "apres");
+  const n = Math.min(avant.length, apres.length);
+  if (!n) return null;
+  return (
+    <div className="space-y-2">
+      <h4 className="font-semibold">{T("Avant / Après")}</h4>
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="grid grid-cols-2 gap-2">
+          {[avant[i], apres[i]].map((x, j) => (
+            <figure key={x.id} className="space-y-1">
+              <div className="aspect-[4/3] overflow-hidden rounded-lg bg-brume">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {images[x.id] && <img src={images[x.id]} alt={T(j ? "Après" : "Avant")} className="size-full object-cover" />}
+              </div>
+              <figcaption className="text-sm font-semibold">{T(j ? "Après" : "Avant")}</figcaption>
+            </figure>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Photos du chantier et rapport photo à envoyer au client. */
 export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet }) {
   const photos = (t.photos_chantier ?? []).filter((x) => x.projet === p.id);
@@ -179,6 +240,7 @@ export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet })
   const [legende, setLegende] = useState("");
   const [etat, setEtat] = useState("");
   const [grande, setGrande] = useState<string | null>(null);
+  const [inscrite, setInscrite] = useStocke("pro-photo-inscrite", true);
   useEffect(() => {
     let fini = false;
     (async () => {
@@ -195,7 +257,8 @@ export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet })
     if (!f) return;
     setEtat(T("Un instant…"));
     try {
-      const img = await compresser(f, 1400, 300_000);
+      let img = await compresser(f, 1400, 300_000);
+      if (inscrite) img = await inscrire(img, [new Date().toLocaleString(locale(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }), p.adresse ?? "", p.nom]);
       if (await faire("photo_chantier", { p_projet: p.id, p_moment: moment, p_legende: legende, p_photo: await pourEnvoi(img) }, T("Photo ajoutée."))) setLegende("");
       setEtat("");
     } catch {
@@ -205,7 +268,8 @@ export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet })
   async function rapport() {
     setEtat(T("Un instant…"));
     try {
-      const toutes = await Promise.all(photos.map(async (x) => images[x.id] || ((await lireFichier("chantier", x.id)) ?? "")));
+      const ordre = MOMENTS.flatMap(([m]) => photos.filter((x) => x.moment === m));
+      const toutes = await Promise.all(ordre.map(async (x) => images[x.id] || ((await lireFichier("chantier", x.id)) ?? "")));
       const d: DocumentDessin = {
         logo: t.facturation?.logo || undefined,
         vendeur: vendeur(t),
@@ -213,7 +277,7 @@ export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet })
         titre: T("Rapport photo : {a}", { a: p.nom }),
         infos: [{ texte: T("Date : {a}", { a: jour(new Date().toISOString()) }) }, { texte: T("{a} photos", { a: photos.length }) }],
         entetes: [], lignes: [], totaux: [], mentions: [],
-        photos: photos.map((x, i) => ({ image: toutes[i], legende: [T(MOMENTS.find(([m]) => m === x.moment)![1]), jour(x.cree), x.legende].filter(Boolean).join(" · ") })),
+        photos: ordre.map((x, i) => ({ image: toutes[i], legende: [T(MOMENTS.find(([m]) => m === x.moment)![1]), jour(x.cree), x.legende].filter(Boolean).join(" · ") })),
         rtl: document.documentElement.dir === "rtl",
       };
       const b = await versPdf(d);
@@ -227,6 +291,7 @@ export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet })
     <div className="space-y-3">
       <SousOnglets nom={T("Moment de la photo")} valeur={moment} changer={setMoment} choix={MOMENTS.map(([m, n]) => [m, T(n)])} />
       <Texte nom={T("Légende (facultatif)")} maxLength={200} valeur={legende} changer={setLegende} />
+      <Coche coche={inscrite} changer={setInscrite}>{T("Inscrire la date, l'heure et l'adresse sur la photo")}</Coche>
       <label className="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-route px-3 font-semibold text-white">
         {T("Prendre ou choisir une photo")}
         <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { ajouter(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
@@ -254,6 +319,7 @@ export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet })
               </div>
             );
           })}
+          <AvantApres photos={photos} images={images} />
           <Bouton style="clair" onClick={rapport}>{T("Envoyer le rapport photo au client (PDF)")}</Bouton>
         </>
       )}

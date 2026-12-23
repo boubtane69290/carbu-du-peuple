@@ -287,7 +287,7 @@ export interface Rapport {
   id: string;
   projet: string | null;
   sorte: "bon" | "pv";
-  contenu: { date?: string; travaux?: string; heures?: string; materiel?: string; reserves?: string; sans_reserve?: boolean; adresse?: string; client?: string };
+  contenu: { date?: string; travaux?: string; heures?: string; materiel?: string; reserves?: string; sans_reserve?: boolean; adresse?: string; client?: string; arrivee?: string; depart?: string; panne?: string; satisfaction?: number };
   signe: boolean;
   signe_nom: string;
   par: string | null;
