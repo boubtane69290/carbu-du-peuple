@@ -2068,5 +2068,9 @@ const textes: Record<string, string> = {
   "Pluie": "Yağmur",
   "Neige": "Kar",
   "Orage": "Fırtına",
+  "E-mail": "E-posta",
+  "Dernière fois": "Son kez",
+  "Sans nouvelles depuis 6 mois ({a})": "6 aydır haber yok ({a})",
+  "Exporter la liste (tableur)": "Listeyi dışa aktar (tablo)",
 };
 export default textes;

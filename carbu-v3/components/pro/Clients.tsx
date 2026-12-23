@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Coche } from "@/components/pro/Accueil";
 import { Bloc, Bouton, carte, dateHeure, enKmPro, entier, Formulaire, Texte } from "@/components/pro/ui";
 import { titre } from "@/components/pro/Atelier";
+import { telecharger, versTableur } from "@/lib/export-pro";
 import { lienSms, lienWhatsApp, telValable } from "@/lib/contact";
 import { locale, t as T } from "@/lib/langue";
 import { GARAGE, STATUTS_ATELIER, type ClientPro, type PropsPro, type Tableau, type VoitureClient } from "@/lib/pro";
@@ -79,7 +80,8 @@ function FicheVoiture({ t, client, w, faire, fini }: { t: Tableau; client: strin
 /** Tout ce qui s'est passé pour ce client : passages à l'atelier, rendez-vous, locations et prêts. */
 const ETATS_VENTE: Record<string, string> = { emis: "Envoyé", accepte: "Accepté", refuse: "Refusé" };
 
-function Historique({ t, c }: { t: Tableau; c: ClientPro }) {
+/** Toute l'histoire d'un client, de la plus récente à la plus ancienne. */
+function histoire(t: Tableau, c: ClientPro) {
   const plaques = new Set((t.voitures_clients ?? []).filter((w) => w.client === c.id && w.plaque).map((w) => simplePlaque(w.plaque)));
   const lignes = [
     ...(t.atelier ?? [])
@@ -91,6 +93,11 @@ function Historique({ t, c }: { t: Tableau; c: ClientPro }) {
     ...t.projets.filter((p) => p.client === c.id).map((p) => ({ quand: (t.rapports ?? []).filter((r) => r.projet === p.id)[0]?.cree ?? new Date().toISOString(), texte: [T("Chantier : {a}", { a: p.nom }), p.actif ? T("en cours") : T("terminé"), ...(t.rapports ?? []).filter((r) => r.projet === p.id).map((r) => T(r.sorte === "bon" ? "Bon d'intervention" : "PV de réception"))].join(" · ") })),
     ...(t.locations ?? []).filter((l) => l.client_id === c.id).map((l) => ({ quand: l.debut, texte: [l.type === "pret" ? T("Prêt de véhicule n° {a}", { a: l.numero }) : T("Contrat de location n° {a}", { a: l.numero }), t.vehicules.find((v) => v.id === l.vehicule)?.plaque].filter(Boolean).join(" · ") })),
   ].sort((a, b) => Date.parse(b.quand) - Date.parse(a.quand));
+  return lignes;
+}
+
+function Historique({ t, c }: { t: Tableau; c: ClientPro }) {
+  const lignes = histoire(t, c);
   if (lignes.length === 0) return <p className="text-sm text-gris">{T("Rien pour le moment.")}</p>;
   return (
     <ul className="space-y-1 text-sm">
@@ -133,6 +140,8 @@ function UnClient({ c, t, faire }: { c: ClientPro } & PropsPro) {
           <button type="button" onClick={() => setOuvert("voiture")} className="min-h-11 font-semibold underline underline-offset-4">{T("Ajouter une voiture")}</button>
           <button type="button" onClick={() => setOuvert("historique")} className="min-h-11 font-semibold underline underline-offset-4">{T("Historique")}</button>
           <button type="button" onClick={() => setOuvert("fiche")} className="min-h-11 font-semibold underline underline-offset-4">{T("Modifier")}</button>
+          {telValable(c.telephone) && <a href={`tel:${c.telephone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("Appeler")}</a>}
+          {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) && <a href={`mailto:${c.email}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("E-mail")}</a>}
           {telValable(c.telephone) && <a href={lienWhatsApp(c.telephone, "")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">WhatsApp</a>}
           {telValable(c.telephone) && <a href={lienSms(c.telephone, "")} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("SMS")}</a>}
           <button type="button" onClick={() => confirm(T("Supprimer la fiche de {a} ?", { a: c.nom })) && faire("supprimer_client", { p_id: c.id }, T("Fiche supprimée."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Supprimer")}</button>
@@ -143,19 +152,33 @@ function UnClient({ c, t, faire }: { c: ClientPro } & PropsPro) {
   );
 }
 
+const SIX_MOIS = 182 * 86_400_000;
+
 export function Clients({ t, faire, droit }: PropsPro) {
   const [cherche, setCherche] = useState("");
   const [nouveau, setNouveau] = useState(false);
+  const [oublies, setOublies] = useState(false);
   const tous = t.clients ?? [];
+  const dernier = new Map(tous.map((c) => [c.id, histoire(t, c)[0]?.quand ?? null]));
+  // Clients déjà servis mais sans nouvelles depuis 6 mois : de bons clients à relancer.
+  const estOublie = (c: ClientPro) => { const d = dernier.get(c.id); return !!d && Date.now() - Date.parse(d) > SIX_MOIS; };
+  const nbOublies = tous.filter(estOublie).length;
   const q = simplePlaque(cherche) || cherche.trim().toLowerCase();
   const plaqueDe = (id: string) => (t.voitures_clients ?? []).filter((w) => w.client === id).map((w) => simplePlaque(w.plaque));
-  const liste = tous.filter((c) => !cherche.trim() || [c.nom, c.telephone, c.email].some((x) => x.toLowerCase().includes(cherche.trim().toLowerCase())) || plaqueDe(c.id).some((p) => q && p.includes(q))).slice(0, 50);
+  const liste = tous
+    .filter((c) => !oublies || estOublie(c))
+    .filter((c) => !cherche.trim() || [c.nom, c.telephone, c.email].some((x) => x.toLowerCase().includes(cherche.trim().toLowerCase())) || plaqueDe(c.id).some((p) => q && p.includes(q)))
+    .slice(0, 50);
+  const exporter = () => telecharger("clients.csv", versTableur([T("Nom"), T("Téléphone"), T("E-mail"), T("Adresse"), T("Note"), T("Dernière fois")],
+    tous.map((c) => [c.nom, c.telephone, c.email, c.adresse, c.note, dernier.get(c.id)?.slice(0, 10) ?? ""])));
   return (
     <Bloc titre={T("Clients")} range nombre={tous.length}>
       <p>{T("Vos clients restent à vous. Une fiche est effacée 3 ans après le dernier contrat, ou dès que vous la supprimez.")}</p>
       {nouveau ? <div className={carte}><FicheClient t={t} faire={faire} fini={() => setNouveau(false)} annuler={() => setNouveau(false)} /></div> : <Bouton style="clair" onClick={() => setNouveau(true)}>{T("Nouveau client")}</Bouton>}
       {tous.length > 5 && <Texte nom={T("Chercher un client")} aide={T("Nom, téléphone ou plaque.")} type="search" valeur={cherche} changer={setCherche} />}
+      {(nbOublies > 0 || oublies) && <Coche coche={oublies} changer={setOublies}>{T("Sans nouvelles depuis 6 mois ({a})", { a: nbOublies })}</Coche>}
       <ul className="space-y-2">{liste.map((c) => <UnClient key={c.id} c={c} t={t} faire={faire} droit={droit} />)}</ul>
+      {tous.length > 0 && <button type="button" onClick={exporter} className="min-h-11 font-semibold underline underline-offset-4">{T("Exporter la liste (tableur)")}</button>}
     </Bloc>
   );
 }

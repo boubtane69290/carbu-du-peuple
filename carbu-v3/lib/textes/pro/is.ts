@@ -2068,5 +2068,9 @@ const textes: Record<string, string> = {
   "Pluie": "Rigning",
   "Neige": "Snjór",
   "Orage": "Þrumuveður",
+  "E-mail": "Tölvupóstur",
+  "Dernière fois": "Síðast",
+  "Sans nouvelles depuis 6 mois ({a})": "Ekkert samband í 6 mánuði ({a})",
+  "Exporter la liste (tableur)": "Flytja út listann (töflureiknir)",
 };
 export default textes;

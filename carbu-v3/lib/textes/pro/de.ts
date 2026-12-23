@@ -2068,5 +2068,9 @@ const textes: Record<string, string> = {
   "Pluie": "Regen",
   "Neige": "Schnee",
   "Orage": "Gewitter",
+  "E-mail": "E-Mail",
+  "Dernière fois": "Zuletzt",
+  "Sans nouvelles depuis 6 mois ({a})": "Seit 6 Monaten kein Kontakt ({a})",
+  "Exporter la liste (tableur)": "Liste exportieren (Tabelle)",
 };
 export default textes;
