@@ -2432,5 +2432,8 @@ const textes: Record<string, string> = {
   "Devis et factures de ce chantier": "Bu şantiyenin teklif ve faturaları",
   "Signé : {a} · Facturé : {b}": "İmzalı: {a} · Faturalanan: {b}",
   "Ouvrir dans Devis": "Tekliflerde aç",
+  "Bilans et autres outils": "Özetler ve diğer araçlar",
+  "Le point du jour": "Günün özeti",
+  "Bilans et contrôles": "Özetler ve kontroller",
 };
 export default textes;

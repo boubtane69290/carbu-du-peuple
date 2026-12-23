@@ -370,12 +370,11 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
 
   return (
     <div className="space-y-2.5">
-      {p.droit("trajets") && t.vehicules.length > 0 && <Resume t={t} />}
       <Raccourcis {...p} miens={miens.length} libres={libres.length} />
       {affiche(t, "heures") && <MaJourneeTravail {...p} />}
-      {p.droit("trajets") && <DemandesConges t={t} faire={faire} />}
-      <Recus {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
+      <Recus {...p} />
+      {p.droit("trajets") && <DemandesConges t={t} faire={faire} />}
       <MesMissions {...p} />
       <MesCles t={p.t} faire={p.faire} />
 
@@ -408,6 +407,9 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
       </Bloc>
       </div>
       {!p.droit("trajets") && !p.droit("entretien") && <div id="ecrire" className="scroll-mt-4"><Envoyer {...p} /></div>}
+      {/* Bilans et outils secondaires, rangés en bas. */}
+      <h2 className="px-1 pt-3 text-base font-extrabold text-gris">{T("Bilans et autres outils")}</h2>
+      {p.droit("trajets") && t.vehicules.length > 0 && <Bloc titre={T("Le point du jour")} range><Resume t={t} /></Bloc>}
       {t.moi.role !== "patron" && <MesConges t={t} faire={faire} />}
       {t.vehicules.length > 0 && <Questions {...p} />}
     </div>

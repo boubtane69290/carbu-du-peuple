@@ -2432,5 +2432,8 @@ const textes: Record<string, string> = {
   "Devis et factures de ce chantier": "Ponudbe in računi tega gradbišča",
   "Signé : {a} · Facturé : {b}": "Podpisano: {a} · Zaračunano: {b}",
   "Ouvrir dans Devis": "Odpri v Ponudbah",
+  "Bilans et autres outils": "Povzetki in druga orodja",
+  "Le point du jour": "Dan na kratko",
+  "Bilans et contrôles": "Povzetki in preverjanja",
 };
 export default textes;

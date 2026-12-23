@@ -2432,5 +2432,8 @@ const textes: Record<string, string> = {
   "Devis et factures de ce chantier": "Angebote und Rechnungen dieser Baustelle",
   "Signé : {a} · Facturé : {b}": "Unterschrieben: {a} · Berechnet: {b}",
   "Ouvrir dans Devis": "In Angebote öffnen",
+  "Bilans et autres outils": "Übersichten und weitere Werkzeuge",
+  "Le point du jour": "Der Tag auf einen Blick",
+  "Bilans et contrôles": "Übersichten und Kontrollen",
 };
 export default textes;

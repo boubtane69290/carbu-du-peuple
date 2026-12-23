@@ -287,30 +287,6 @@ function TicketsEtFrais(p: PropsPro) {
   return (
     <div className="space-y-2.5">
       <Nouveau {...p} />
-      {compta && <Releve t={t} peutChercher={droit("trajets")} tickets={t.tickets} plaques={t.vehicules.map((v) => v.plaque)} />}
-      <Avances {...p} />
-      <FraisPerso {...p} />
-      {compta && actuel && <Comparaison {...p} mois={actuel} />}
-      {compta && <BilanDepenses {...p} />}
-      {compta && <BilanAnnee {...p} />}
-      {compta && projets.some((x) => x.nom !== T("Sans chantier ni client")) && (
-        <Bloc titre={T("Coût par chantier ou client")} range nombre={projets.length}>
-          <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
-            {projets.map((x) => (
-              <li key={x.nom} className="flex items-start justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <h3 className="font-semibold wrap-anywhere">{x.nom}</h3>
-                  <p className="text-gris">
-                    {[x.carburant > 0 && T("Carburant {a}", { a: argent(x.carburant) }), x.litres > 0 && `${x.litres.toLocaleString(locale(), { maximumFractionDigits: 0 })} L`, x.frais > 0 && T("autres frais {a}", { a: argent(x.frais) })].filter(Boolean).join(", ")}
-                  </p>
-                </div>
-                <p className="text-lg font-extrabold whitespace-nowrap">{argent(x.carburant + x.frais)}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-gris">{T("Mois affiché : {a}.", { a: new Date(`${actuel}-15T12:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" }) })}</p>
-        </Bloc>
-      )}
       <Bloc titre={compta ? T("Tickets de l'équipe") : T("Vos derniers tickets")} range nombre={liste.length}>
         {liste.length === 0 && <p>{T("Aucun ticket pour le moment.")}</p>}
         {compta && liste.length + frais.length > 0 && (
@@ -367,6 +343,31 @@ function TicketsEtFrais(p: PropsPro) {
         </ul>
       </Bloc>
       <ListeFrais frais={frais} compta={compta} faire={faire} />
+      <Avances {...p} />
+      <FraisPerso {...p} />
+      {compta && <h2 className="px-1 pt-3 text-base font-extrabold text-gris">{T("Bilans et contrôles")}</h2>}
+      {compta && actuel && <Comparaison {...p} mois={actuel} />}
+      {compta && <BilanDepenses {...p} />}
+      {compta && <BilanAnnee {...p} />}
+      {compta && projets.some((x) => x.nom !== T("Sans chantier ni client")) && (
+        <Bloc titre={T("Coût par chantier ou client")} range nombre={projets.length}>
+          <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
+            {projets.map((x) => (
+              <li key={x.nom} className="flex items-start justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <h3 className="font-semibold wrap-anywhere">{x.nom}</h3>
+                  <p className="text-gris">
+                    {[x.carburant > 0 && T("Carburant {a}", { a: argent(x.carburant) }), x.litres > 0 && `${x.litres.toLocaleString(locale(), { maximumFractionDigits: 0 })} L`, x.frais > 0 && T("autres frais {a}", { a: argent(x.frais) })].filter(Boolean).join(", ")}
+                  </p>
+                </div>
+                <p className="text-lg font-extrabold whitespace-nowrap">{argent(x.carburant + x.frais)}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-gris">{T("Mois affiché : {a}.", { a: new Date(`${actuel}-15T12:00`).toLocaleDateString(locale(), { month: "long", year: "numeric" }) })}</p>
+        </Bloc>
+      )}
+      {compta && <Releve t={t} peutChercher={droit("trajets")} tickets={t.tickets} plaques={t.vehicules.map((v) => v.plaque)} />}
     </div>
   );
 }

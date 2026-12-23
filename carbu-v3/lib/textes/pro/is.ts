@@ -2432,5 +2432,8 @@ const textes: Record<string, string> = {
   "Devis et factures de ce chantier": "Tilboð og reikningar þessa verks",
   "Signé : {a} · Facturé : {b}": "Undirritað: {a} · Reikningsfært: {b}",
   "Ouvrir dans Devis": "Opna í Tilboðum",
+  "Bilans et autres outils": "Yfirlit og önnur verkfæri",
+  "Le point du jour": "Dagurinn í hnotskurn",
+  "Bilans et contrôles": "Yfirlit og eftirlit",
 };
 export default textes;

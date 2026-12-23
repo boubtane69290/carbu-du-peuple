@@ -2432,5 +2432,8 @@ const textes: Record<string, string> = {
   "Devis et factures de ce chantier": "Devize și facturi pentru acest șantier",
   "Signé : {a} · Facturé : {b}": "Semnat: {a} · Facturat: {b}",
   "Ouvrir dans Devis": "Deschide în Devize",
+  "Bilans et autres outils": "Rezumate și alte instrumente",
+  "Le point du jour": "Ziua pe scurt",
+  "Bilans et contrôles": "Rezumate și verificări",
 };
 export default textes;
