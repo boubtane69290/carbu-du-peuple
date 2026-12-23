@@ -77,8 +77,27 @@ export function PlanMissions({ t, faire }: PropsPro) {
     `${T("Missions")} ${nomJour(j)}`,
     ...missions.filter((m) => m.jour === j).map((m) => `${m.fait ? "✓" : "•"} ${[m.heure, m.titre, m.adresse, m.nom].filter(Boolean).join(", ")}`),
   ];
+  const chantiers = t.projets.filter((x) => x.actif);
+  const semaine = Array.from({ length: 7 }, (_, i) => jourIso(i));
+  const absents = (j: string) => (t.absences ?? []).filter((a) => a.du <= j && a.au >= j).map((a) => t.membres.find((m) => m.id === a.membre)?.nom).filter(Boolean);
   return (
     <>
+      <Bloc titre={T("La semaine de l'équipe")} range ouvert>
+        <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
+          {semaine.map((j) => {
+            const l = missions.filter((m) => m.jour === j);
+            const a = absents(j);
+            return (
+              <li key={j} className="px-3 py-2">
+                <p className="font-semibold first-letter:uppercase">{nomJour(j)}</p>
+                {l.length === 0 && a.length === 0 && <p className="text-sm text-gris">{T("Rien de prévu.")}</p>}
+                {l.map((m) => <p key={m.id} className={`text-sm wrap-anywhere ${m.fait ? "text-gris line-through" : ""}`}><b>{m.nom ?? T("Toute l'équipe")}</b> : {[m.heure, m.titre].filter(Boolean).join(", ")}</p>)}
+                {a.length > 0 && <p className="text-sm text-perte">{T("Absents : {a}", { a: a.join(", ") })}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      </Bloc>
       <Bloc titre={T("Nouvelle mission")} range ouvert>
         <Formulaire
           bouton={T("Ajouter la mission")}
@@ -94,6 +113,10 @@ export function PlanMissions({ t, faire }: PropsPro) {
             }
           }}
         >
+          {chantiers.length > 0 && (
+            <Choix nom={T("Chantier en cours")} valeur={chantiers.find((x) => x.nom === titre)?.id ?? ""} vide={T("Autre")} options={chantiers.map((x) => [x.id, x.nom])}
+              changer={(id) => { const c = chantiers.find((x) => x.id === id); if (c) { setTitre(c.nom); setAdresse(c.adresse ?? ""); } }} />
+          )}
           <Texte nom={T("Client, chantier ou lieu")} maxLength={120} valeur={titre} changer={setTitre} />
           <Texte nom={T("Adresse")} placeholder={T("Facultatif : pour l'itinéraire")} maxLength={200} autoComplete="street-address" valeur={adresse} changer={setAdresse} />
           <div className="grid grid-cols-2 gap-3">

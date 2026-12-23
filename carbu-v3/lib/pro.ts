@@ -274,6 +274,15 @@ export interface Avance {
   montant: number;
   detail: string;
 }
+export interface Pointage {
+  id: string;
+  membre: string;
+  nom: string;
+  debut: string;
+  fin: string | null;
+  pause: number;
+  corrige: boolean;
+}
 export interface Absence {
   id: string;
   membre: string;
@@ -594,6 +603,7 @@ export interface Tableau {
   ventes?: Vente[];
   prix?: PrixPro[];
   elements?: Element[];
+  pointages?: Pointage[];
   facturation?: Record<string, string> | null;
   rendez_vous?: RendezVous[];
   moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[] };

@@ -1,5 +1,6 @@
 "use client";
 
+import { MaJourneeTravail } from "@/components/pro/Heures";
 import Chantiers, { VerifBord } from "@/components/pro/Chantiers";
 import MesReservations from "@/components/pro/Reservations";
 import PhotoCompteur from "@/components/pro/PhotoCompteur";
@@ -342,6 +343,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"], v
   return (
     <div className="space-y-2.5">
       {p.droit("trajets") && t.vehicules.length > 0 && <Resume t={t} />}
+      <MaJourneeTravail {...p} />
       <Recus {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
       <MesMissions {...p} />

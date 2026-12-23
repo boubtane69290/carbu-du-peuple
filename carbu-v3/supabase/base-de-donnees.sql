@@ -415,6 +415,19 @@ create table if not exists carbu.absences (
 );
 create index if not exists absences_structure on carbu.absences (structure_id, au);
 
+-- Heures de travail : début et fin de journée, touchés par le salarié. Aucune position n'est lue.
+create table if not exists carbu.pointages (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  membre_id uuid not null references carbu.membres on delete cascade,
+  debut timestamptz not null default now(),
+  fin timestamptz check (fin is null or fin > debut),
+  pause_min int not null default 0 check (pause_min between 0 and 600),
+  corrige_par uuid references carbu.membres on delete set null
+);
+create index if not exists pointages_structure on carbu.pointages (structure_id, debut desc);
+alter table carbu.pointages enable row level security;
+
 -- Papiers du véhicule, photos d'état des lieux et justificatifs de frais. Le contenu n'est lu que sur demande.
 create table if not exists carbu.fichiers (
   id uuid primary key default gen_random_uuid(),
@@ -1743,6 +1756,10 @@ begin
       from carbu.sinistres where structure_id = p_structure and entretien),
     'avances', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'nom', m.nom, 'le', o.le, 'montant', o.montant, 'detail', o.detail) order by o.le desc), '[]')
       from carbu.avances o join carbu.membres m on m.id = o.membre_id where o.structure_id = p_structure and (compta or o.membre_id = moi.id)),
+    'pointages', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'nom', m.nom, 'debut', o.debut, 'fin', o.fin, 'pause', o.pause_min,
+        'corrige', o.corrige_par is not null) order by o.debut desc), '[]')
+      from carbu.pointages o join carbu.membres m on m.id = o.membre_id
+      where o.structure_id = p_structure and o.debut > now() - interval '62 days' and (equipe or compta or o.membre_id = moi.id)),
     'absences', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'du', o.du, 'au', o.au) order by o.du), '[]')
       from carbu.absences o where o.structure_id = p_structure and o.au >= current_date and (trajets or o.membre_id = moi.id)),
     'atelier', case when equipe or entretien then (select coalesce(jsonb_agg(x.j order by x.maj desc), '[]') from (
@@ -3091,6 +3108,43 @@ begin
   insert into carbu.messages (structure_id, type, de_membre, vehicule_id, texte, categorie)
     values (v_structure, 'probleme', moi.id, p_vehicule,
       left(case when p_retour then 'Manque à bord au retour : ' else 'Manque à bord au départ : ' end || array_to_string(p_manque[1:50], ', '), 1000), 'controle');
+end $$;
+
+-- Début ou fin de journée : un seul bouton. Une journée oubliée se ferme toute seule après 16 heures.
+create or replace function public.pro_pointer(p_structure uuid, p_pause int default 0) returns text
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); o carbu.pointages;
+begin
+  select * into o from carbu.pointages where membre_id = moi.id and fin is null order by debut desc limit 1 for update;
+  if found and o.debut > now() - interval '16 hours' then
+    update carbu.pointages set fin = now(), pause_min = greatest(0, least(coalesce(p_pause, 0), 600)) where id = o.id;
+    return 'fin';
+  end if;
+  if found then update carbu.pointages set fin = o.debut + interval '16 hours' where id = o.id; end if;
+  insert into carbu.pointages (structure_id, membre_id) values (p_structure, moi.id);
+  return 'debut';
+end $$;
+
+-- Le responsable corrige une journée (heure oubliée, pause). Le salarié voit que c'est corrigé.
+create or replace function public.pro_corriger_pointage(p_id uuid, p_membre uuid, p_debut timestamptz, p_fin timestamptz, p_pause int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare o carbu.pointages; moi carbu.membres; v_structure uuid;
+begin
+  if p_id is null then
+    select structure_id into v_structure from carbu.membres where id = p_membre;
+  else
+    select * into o from carbu.pointages where id = p_id;
+    if not found then raise exception 'Cette journée n''existe plus.'; end if;
+    v_structure := o.structure_id;
+  end if;
+  moi := carbu.exiger(v_structure, 'equipe');
+  if p_debut is null or (p_fin is not null and p_fin <= p_debut) or p_fin - p_debut > interval '24 hours' then raise exception 'Les heures ne sont pas valables.'; end if;
+  if p_id is null then
+    insert into carbu.pointages (structure_id, membre_id, debut, fin, pause_min, corrige_par)
+      values (v_structure, p_membre, p_debut, p_fin, greatest(0, least(coalesce(p_pause, 0), 600)), moi.id);
+  else
+    update carbu.pointages set debut = p_debut, fin = p_fin, pause_min = greatest(0, least(coalesce(p_pause, 0), 600)), corrige_par = moi.id where id = o.id;
+  end if;
 end $$;
 
 create or replace function public.pro_vente_signature(p_id uuid) returns text

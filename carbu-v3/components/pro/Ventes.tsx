@@ -45,7 +45,7 @@ function ListeLibre({ nom, valeur, changer, options, autre, placeholder, nombre:
 }
 
 /** Des choix tout prêts, et « Autre » pour écrire ce qu'on veut. */
-function ChoixLibre({ nom, valeur, changer, options, type = "text", aide, max }: { nom: string; valeur: string; changer: (v: string) => void; options: [string, string][]; type?: "text" | "date" | "nombre"; aide?: string; max?: number }) {
+export function ChoixLibre({ nom, valeur, changer, options, type = "text", aide, max }: { nom: string; valeur: string; changer: (v: string) => void; options: [string, string][]; type?: "text" | "date" | "nombre"; aide?: string; max?: number }) {
   const connu = options.some(([v]) => v === valeur);
   const [libre, setLibre] = useState(!connu && valeur !== "");
   const bouton = (actif: boolean) => `min-h-11 rounded-3xl border-2 px-4 font-semibold ${actif ? "border-route bg-route text-white" : "border-gris/50 bg-white"}`;
