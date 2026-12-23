@@ -57,6 +57,12 @@ jobs:
             echo "Nouvel essai dans 60 secondes…"; sleep 60
           done
           exit 1
+      - name: Vérifier la signature
+        if: env.ANDROID_KEYSTORE_FILE != ''
+        working-directory: carbu-v3/android-app/android
+        run: |
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -q "jar verified" || { echo "::error::Le fichier n'est pas signé : vérifiez les 4 secrets."; exit 1; }
+          echo "Fichier signé : prêt pour Google Play."
       - name: Effacer la clé
         if: always()
         run: rm -f "$RUNNER_TEMP/fullx.jks"
