@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${config.site}/entreprises/transport`, priority: 0.8 },
     { url: `${config.site}/entreprises/batiment`, priority: 0.8 },
     { url: `${config.site}/conditions`, priority: 0.3 },
+    { url: `${config.site}/supprimer-compte`, priority: 0.3 },
     { url: `${config.site}/sous-traitance`, priority: 0.3 },
     { url: `${config.site}/prix-carburant`, priority: 0.8 },
     ...VILLES_FRANCE.map((v) => ({ url: `${config.site}/prix-carburant/${v.slug}`, changeFrequency: "daily" as const, priority: 0.7 })),

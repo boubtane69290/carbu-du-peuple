@@ -34,7 +34,7 @@ export default function Page() {
         favoris, carnet de pleins, dépenses, rappels, cartes de fidélité, prêts, entretien, fiche et réglages de votre voiture, pour les
         retrouver sur un autre téléphone. Les papiers du coffre-fort et l'endroit où votre voiture est garée n'y sont jamais
         envoyés. La copie est gardée chez Supabase tant que vous avez un compte. Dans l'onglet Infos, vous pouvez effacer la copie
-        ou supprimer le compte : c'est immédiat.
+        ou supprimer le compte : c'est immédiat. Tout est expliqué sur la page <a href="/supprimer-compte">Supprimer mon compte et mes données</a>, qui donne aussi la marche à suivre sans l'application.
       </p>
       <p>
         Quand une alerte prix est active, votre téléphone demande les prix de vos stations favorites à notre serveur, à

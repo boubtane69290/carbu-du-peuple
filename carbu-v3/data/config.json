@@ -9,5 +9,9 @@
   "supabaseCle": "",
   "siret": "941 148 439 00016",
   "statut": "Entrepreneur individuel (micro-entreprise)",
-  "adresse": "6 rue Soleysel, 42000 Saint-Étienne, France"
+  "adresse": "6 rue Soleysel, 42000 Saint-Étienne, France",
+  "android": {
+    "paquet": "fr.fullx.app",
+    "empreintes": []
+  }
 }
