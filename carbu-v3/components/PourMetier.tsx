@@ -2,6 +2,7 @@
 // Page de vente d'un métier : garages, loueurs, transporteurs. Chaque ligne correspond à une fonction qui existe vraiment dans l'Espace Pro.
 import Link from "next/link";
 import ChoixLangue from "@/components/ChoixLangue";
+import Risques from "@/components/Risques";
 import config from "@/data/config.json";
 import { t as T, useLangue } from "@/lib/langue";
 import { TEXTES_PAGES } from "@/lib/langue-pages";
@@ -265,6 +266,8 @@ export default function PourMetier({ metier }: { metier: Metier }) {
             </div>
           ))}
         </section>
+
+        <Risques />
 
         <section className="mt-10 rounded-lg bg-brume p-5">
           <h2 className="text-2xl font-extrabold">{T("Pourquoi 150 € par mois, c'est peu")}</h2>

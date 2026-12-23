@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Risques from "@/components/Risques";
 import ChoixLangue from "@/components/ChoixLangue";
 import config from "@/data/config.json";
 import { t as T, useLangue } from "@/lib/langue";
@@ -69,6 +70,8 @@ export default function PourEntreprises() {
             ))}
           </ul>
         </section>
+
+        <Risques />
 
         <section className="pt-10">
           <h2 className="text-2xl font-extrabold">{T("Pourquoi vous pouvez avoir confiance")}</h2>
