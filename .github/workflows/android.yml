@@ -26,6 +26,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: carbu-v3/android-app/android/**/*.gradle*
       - run: npm ci --no-audit --no-fund
       - run: npx cap sync android
       - name: Clé de signature
@@ -49,7 +51,12 @@ jobs:
           VERSION_NAME: ${{ inputs.version }}
         run: |
           chmod +x gradlew
-          ./gradlew bundleRelease --no-daemon
+          # Le serveur Maven refuse parfois trop de demandes à la fois : on réessaie deux fois.
+          for essai in 1 2 3; do
+            ./gradlew bundleRelease --no-daemon && exit 0
+            echo "Nouvel essai dans 60 secondes…"; sleep 60
+          done
+          exit 1
       - name: Effacer la clé
         if: always()
         run: rm -f "$RUNNER_TEMP/fullx.jks"
