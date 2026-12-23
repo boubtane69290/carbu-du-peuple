@@ -212,7 +212,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
   const total = materiaux.reduce((s, e) => s + (e.prix_ht ?? 0) * (e.quantite ?? 1), 0);
   const peutDevis = droit("comptabilite") && materiaux.length > 0;
   const versVentes = (type: "devis" | "facture", lignes: LigneVente[]) => {
-    try { sessionStorage.setItem("fx-devis-depart", JSON.stringify({ __type: type, lignes, objet: p.nom, client_id: p.client ?? null })); } catch {}
+    try { sessionStorage.setItem("fx-devis-depart", JSON.stringify({ __type: type, lignes, objet: p.nom, client_id: p.client ?? null, details: { chantier: p.nom } })); } catch {}
     aller?.();
   };
   const versDevis = () => versVentes("devis", materiaux.map((e) => ({ designation: e.libelle, quantite: e.quantite ?? 1, unite: e.unite || "u", prix_ht: e.prix_ht ?? 0, tva: 20 })));
@@ -232,6 +232,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         </p>
       )}
       {p.note && <p className="whitespace-pre-line rounded-lg bg-brume p-3">{p.note}</p>}
+      {droit("comptabilite") && <DocsDuChantier t={t} p={p} ouvrir={() => aller?.()} />}
       <AccesChantier p={p} faire={faire} chef={chef(droit)} />
       <ClesChantier t={t} faire={faire} p={p} chef={droit("trajets") || droit("equipe")} />
       {chef(droit) && !modifier && <Bouton style="clair" onClick={() => setModifier(true)}>{p.adresse || p.note || c ? T("Modifier l'adresse, le client, la note") : T("Ajouter l'adresse, le client, une note")}</Bouton>}
@@ -501,6 +502,32 @@ export function MeteoChantier({ adresse }: { adresse: string }) {
         ))}
       </ul>
       {alerte && <p className="mt-1 text-sm font-semibold text-perte">{T("Pluie ou vent fort prévus : pensez à protéger le chantier.")}</p>}
+    </section>
+  );
+}
+
+/** Les devis et factures faits pour ce chantier (reliés par le champ « Chantier » du document). */
+function DocsDuChantier({ t, p, ouvrir }: { t: Tableau; p: { nom: string }; ouvrir: () => void }) {
+  const nom = p.nom.trim().toLowerCase();
+  const docs = (t.ventes ?? []).filter((v) => (v.details?.chantier ?? "").trim().toLowerCase() === nom);
+  if (!docs.length) return null;
+  const NOMS: Record<string, string> = { devis: "Devis", facture: "Facture", avoir: "Avoir" };
+  const ETATS: Record<string, string> = { brouillon: "Brouillon", emis: "Envoyé", accepte: "Accepté", refuse: "Refusé" };
+  const signe = docs.filter((v) => v.type === "devis" && v.statut === "accepte").reduce((s, v) => s + v.ttc, 0);
+  const facture = docs.filter((v) => v.type !== "devis" && v.statut === "emis").reduce((s, v) => s + (v.type === "avoir" ? -Math.abs(v.ttc) : v.ttc), 0);
+  return (
+    <section className="space-y-2 rounded-lg bg-brume p-3">
+      <h4 className="font-extrabold">{T("Devis et factures de ce chantier")}</h4>
+      <ul className="space-y-1">
+        {docs.map((v) => (
+          <li key={v.id} className="flex justify-between gap-3">
+            <span className="min-w-0 wrap-anywhere">{T(NOMS[v.type])} {v.numero ?? ""} · {T(ETATS[v.statut] ?? v.statut)}</span>
+            <span className="shrink-0 font-semibold">{argent(v.ttc)}</span>
+          </li>
+        ))}
+      </ul>
+      {(signe > 0 || facture !== 0) && <p className="text-sm">{T("Signé : {a} · Facturé : {b}", { a: argent(signe), b: argent(facture) })}</p>}
+      <button type="button" onClick={ouvrir} className="min-h-11 font-semibold underline underline-offset-4">{T("Ouvrir dans Devis")}</button>
     </section>
   );
 }

@@ -5,7 +5,7 @@ import Garage from "@/components/pro/Garage";
 import { enAttente, envoyerAttente, mettreEnAttente, PEUT_ATTENDRE, sansReseau } from "@/lib/attente";
 import { dernierEspace, effacerTableau, garderTableau, lireTableau } from "@/lib/copie-locale";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Atelier from "@/components/pro/Atelier";
 import Connexion, { CreerStructure, NouveauMotDePasse } from "@/components/pro/Connexion";
 import Flotte from "@/components/pro/Flotte";
@@ -265,6 +265,15 @@ export default function EspacePro() {
   const disponibles = onglets.filter(([, , v]) => v);
   const barre = disponibles.slice(0, 4);
   const [menu, setMenu] = useState(false);
+  // Raccourcis de l'accueil : /pro#devis, /pro#chantiers… ouvrent directement le bon onglet.
+  const lienLu = useRef(false);
+  useEffect(() => {
+    if (lienLu.current || !t) return;
+    lienLu.current = true;
+    const h = location.hash.slice(1);
+    if (h && disponibles.some(([id]) => id === h)) setOnglet(h as Onglet);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
 
   return (
     <div className="mx-auto min-h-dvh max-w-xl pb-[calc(6rem+env(safe-area-inset-bottom))]">

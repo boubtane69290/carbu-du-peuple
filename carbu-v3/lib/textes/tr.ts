@@ -1064,5 +1064,17 @@ const textes: Record<string, string> = {
   "Espace Pro": "Pro Alanı",
   "Aucune rubrique ne correspond.": "Eşleşen bölüm yok.",
   "Papiers": "Belgeler",
+  "Ma journée": "Günüm",
+  "Pointage, missions et messages du jour": "Mesai kaydı, görevler ve günün mesajları",
+  "Devis et factures": "Teklifler ve faturalar",
+  "En quelques minutes, même dictés à la voix": "Dakikalar içinde, sesle bile",
+  "Chantiers": "Şantiyeler",
+  "Tâches, photos avant et après, bons signés": "Görevler, önce-sonra fotoğrafları, imzalı formlar",
+  "Véhicules": "Araçlar",
+  "Qui a pris quel véhicule, réservations": "Hangi aracı kim aldı, rezervasyonlar",
+  "Frais": "Masraflar",
+  "Tickets en photo, notes de restaurant, bilan PDF": "Fiş fotoğrafları, restoran hesapları, PDF özet",
+  "Clients et équipe": "Müşteriler ve ekip",
+  "Clients, relances, droits de chacun": "Müşteriler, hatırlatmalar, herkesin yetkileri",
 };
 export default textes;

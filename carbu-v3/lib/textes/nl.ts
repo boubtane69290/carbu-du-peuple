@@ -1064,5 +1064,17 @@ const textes: Record<string, string> = {
   "Espace Pro": "Pro-ruimte",
   "Aucune rubrique ne correspond.": "Geen rubriek gevonden.",
   "Papiers": "Papieren",
+  "Ma journée": "Mijn dag",
+  "Pointage, missions et messages du jour": "Prikken, opdrachten en berichten van vandaag",
+  "Devis et factures": "Offertes en facturen",
+  "En quelques minutes, même dictés à la voix": "In enkele minuten, zelfs ingesproken",
+  "Chantiers": "Werven",
+  "Tâches, photos avant et après, bons signés": "Taken, foto's voor en na, ondertekende bonnen",
+  "Véhicules": "Voertuigen",
+  "Qui a pris quel véhicule, réservations": "Wie welk voertuig nam, reserveringen",
+  "Frais": "Kosten",
+  "Tickets en photo, notes de restaurant, bilan PDF": "Bonnetjes op foto, restaurantrekeningen, PDF-overzicht",
+  "Clients et équipe": "Klanten en team",
+  "Clients, relances, droits de chacun": "Klanten, herinneringen, rechten van iedereen",
 };
 export default textes;

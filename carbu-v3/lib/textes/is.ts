@@ -1064,5 +1064,17 @@ const textes: Record<string, string> = {
   "Espace Pro": "Fagsvæði",
   "Aucune rubrique ne correspond.": "Enginn hluti passar.",
   "Papiers": "Skjöl",
+  "Ma journée": "Dagurinn minn",
+  "Pointage, missions et messages du jour": "Stimpilklukka, verkefni og skilaboð dagsins",
+  "Devis et factures": "Tilboð og reikningar",
+  "En quelques minutes, même dictés à la voix": "Á nokkrum mínútum, jafnvel lesið inn",
+  "Chantiers": "Verk",
+  "Tâches, photos avant et après, bons signés": "Verkefni, myndir fyrir og eftir, undirritaðar skýrslur",
+  "Véhicules": "Ökutæki",
+  "Qui a pris quel véhicule, réservations": "Hver tók hvaða ökutæki, bókanir",
+  "Frais": "Kostnaður",
+  "Tickets en photo, notes de restaurant, bilan PDF": "Kvittanir á mynd, veitingareikningar, PDF-yfirlit",
+  "Clients et équipe": "Viðskiptavinir og teymi",
+  "Clients, relances, droits de chacun": "Viðskiptavinir, áminningar, réttindi hvers og eins",
 };
 export default textes;

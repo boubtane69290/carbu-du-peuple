@@ -241,14 +241,14 @@ const BOUTONS = [
   { vers: "/particulier#auto", nom: "Mon véhicule", trace: ICONES.cout },
   { vers: "/particulier#cout", nom: "Le coût de votre trajet", trace: ICONES.economie },
 ];
-// Pour les pros : ce que l'application fait pour l'entreprise, de haut en bas.
-const POUR_PRO = [
-  "Devis et factures en quelques minutes, même dictés à la voix",
-  "Chantiers, interventions, photos avant et après, bons signés",
-  "Planning de l'équipe, heures, congés",
-  "Véhicules, pleins, frais et notes de restaurant",
-  "Clients, relances et export pour le comptable",
-  "Fonctionne même sans réseau",
+// Pour les pros : de vrais raccourcis, chacun ouvre directement le bon onglet de l'Espace Pro.
+const RACCOURCIS_PRO = [
+  { vers: "/pro#journee", nom: "Ma journée", texte: "Pointage, missions et messages du jour", trace: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2" },
+  { vers: "/pro#devis", nom: "Devis et factures", texte: "En quelques minutes, même dictés à la voix", trace: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" },
+  { vers: "/pro#chantiers", nom: "Chantiers", texte: "Tâches, photos avant et après, bons signés", trace: "M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6" },
+  { vers: "/pro#flotte", nom: "Véhicules", texte: "Qui a pris quel véhicule, réservations", trace: "M2 5h12v11H2zM14 9h4l4 4v3h-8zM6.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" },
+  { vers: "/pro#tickets", nom: "Frais", texte: "Tickets en photo, notes de restaurant, bilan PDF", trace: "M6 2.5h12v19l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" },
+  { vers: "/pro#gestion", nom: "Clients et équipe", texte: "Clients, relances, droits de chacun", trace: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4.5-6.5" },
 ];
 const PROFILS = [["particulier", "Particulier"], ["pro", "Professionnel"]] as const;
 
@@ -283,7 +283,7 @@ export default function Accueil() {
           </div>
         </fieldset>
 
-        <MoinsCher key={pays} pays={pays} />
+        {profil !== "pro" && <MoinsCher key={pays} pays={pays} />}
 
         {profil === "pro" ? (
           <nav aria-label={t("Choisir un mode")} className="mt-4 space-y-3">
@@ -294,14 +294,20 @@ export default function Accueil() {
                 <span className="block font-semibold">{t("Gratuit, sur le téléphone, pour toute l'équipe")}</span>
               </span>
             </Link>
-            <ul className="space-y-2 rounded-xl bg-white p-4">
-              {POUR_PRO.map((x) => (
-                <li key={x} className="flex gap-3">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-gain" fill="none" stroke="currentColor" strokeWidth="3.5"><path d="m4 12.5 5.5 5.5L20 6.5" /></svg>
-                  <span className="font-semibold">{t(x)}</span>
+            <ul className="grid grid-cols-2 gap-3">
+              {RACCOURCIS_PRO.map((r) => (
+                <li key={r.vers}>
+                  <Link href={r.vers} className="flex h-full min-h-32 flex-col justify-between gap-2 rounded-xl bg-white p-4 text-asphalte active:brightness-95">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-8 shrink-0 text-route" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={r.trace} /></svg>
+                    <span>
+                      <span className="block text-lg leading-tight font-extrabold wrap-anywhere">{t(r.nom)}</span>
+                      <span className="block text-sm leading-snug text-gris">{t(r.texte)}</span>
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
+            <MoinsCher key={pays} pays={pays} />
             <Link href="/particulier" className="flex min-h-16 items-center gap-4 rounded-xl bg-white p-4 text-asphalte active:brightness-95">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="size-8 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={ICONES.station} /></svg>
               <span className="text-lg leading-tight font-extrabold">{t("Carburant le moins cher, près de vous et sur votre trajet")}</span>
@@ -322,7 +328,7 @@ export default function Accueil() {
         {profil !== "pro" && proConfigure && <Link href="/particulier#compte" className="mt-3 flex min-h-11 items-center font-semibold underline underline-offset-4">{t("Mon compte : garder mes données")}</Link>}
       </div>
 
-      <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="mx-4 flex min-h-16 w-[calc(100%-2rem)] items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-start">
+      {profil !== "pro" && <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="mx-4 flex min-h-16 w-[calc(100%-2rem)] items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-start">
         <span>
           <span className="block text-lg font-extrabold">{t("Toutes les options")}</span>
           <span className="block text-gris">{t("Prix du jour, alertes, installation, Espace Pro")}</span>
@@ -330,8 +336,8 @@ export default function Accueil() {
         <svg viewBox="0 0 24 24" aria-hidden="true" className={`size-7 shrink-0 text-route ${ouvert ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="m5 9 7 7 7-7" />
         </svg>
-      </button>
-      {ouvert && <ToutesLesOptions pays={pays} />}
+      </button>}
+      {ouvert && profil !== "pro" && <ToutesLesOptions pays={pays} />}
 
       <p className="px-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[0.95rem]">
         {t("Gratuit, avec les prix officiels des États. Application indépendante.")}{" "}

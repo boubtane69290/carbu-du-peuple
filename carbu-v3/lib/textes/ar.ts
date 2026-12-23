@@ -1064,5 +1064,17 @@ const textes: Record<string, string> = {
   "Espace Pro": "المساحة المهنية",
   "Aucune rubrique ne correspond.": "لا يوجد قسم مطابق.",
   "Papiers": "الوثائق",
+  "Ma journée": "يومي",
+  "Pointage, missions et messages du jour": "تسجيل الحضور والمهام ورسائل اليوم",
+  "Devis et factures": "عروض الأسعار والفواتير",
+  "En quelques minutes, même dictés à la voix": "في دقائق، حتى بالإملاء الصوتي",
+  "Chantiers": "الورشات",
+  "Tâches, photos avant et après, bons signés": "المهام، صور قبل وبعد، تقارير موقعة",
+  "Véhicules": "المركبات",
+  "Qui a pris quel véhicule, réservations": "من أخذ أي مركبة، الحجوزات",
+  "Frais": "المصاريف",
+  "Tickets en photo, notes de restaurant, bilan PDF": "صور الإيصالات، فواتير المطاعم، ملخص PDF",
+  "Clients et équipe": "العملاء والفريق",
+  "Clients, relances, droits de chacun": "العملاء، التذكيرات، صلاحيات كل شخص",
 };
 export default textes;

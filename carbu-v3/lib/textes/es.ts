@@ -1064,5 +1064,17 @@ const textes: Record<string, string> = {
   "Espace Pro": "Espacio Pro",
   "Aucune rubrique ne correspond.": "Ninguna sección coincide.",
   "Papiers": "Documentos",
+  "Ma journée": "Mi jornada",
+  "Pointage, missions et messages du jour": "Fichaje, misiones y mensajes del día",
+  "Devis et factures": "Presupuestos y facturas",
+  "En quelques minutes, même dictés à la voix": "En minutos, incluso dictados por voz",
+  "Chantiers": "Obras",
+  "Tâches, photos avant et après, bons signés": "Tareas, fotos de antes y después, partes firmados",
+  "Véhicules": "Vehículos",
+  "Qui a pris quel véhicule, réservations": "Quién tomó cada vehículo, reservas",
+  "Frais": "Gastos",
+  "Tickets en photo, notes de restaurant, bilan PDF": "Tickets en foto, notas de restaurante, resumen PDF",
+  "Clients et équipe": "Clientes y equipo",
+  "Clients, relances, droits de chacun": "Clientes, recordatorios, permisos de cada uno",
 };
 export default textes;

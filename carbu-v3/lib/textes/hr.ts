@@ -1064,5 +1064,17 @@ const textes: Record<string, string> = {
   "Espace Pro": "Pro prostor",
   "Aucune rubrique ne correspond.": "Nijedan odjeljak ne odgovara.",
   "Papiers": "Dokumenti",
+  "Ma journée": "Moj dan",
+  "Pointage, missions et messages du jour": "Evidencija, zadaci i poruke dana",
+  "Devis et factures": "Ponude i računi",
+  "En quelques minutes, même dictés à la voix": "Za nekoliko minuta, čak i glasom",
+  "Chantiers": "Gradilišta",
+  "Tâches, photos avant et après, bons signés": "Zadaci, fotografije prije i poslije, potpisani izvještaji",
+  "Véhicules": "Vozila",
+  "Qui a pris quel véhicule, réservations": "Tko je uzeo koje vozilo, rezervacije",
+  "Frais": "Troškovi",
+  "Tickets en photo, notes de restaurant, bilan PDF": "Računi na fotografiji, restoranski računi, PDF sažetak",
+  "Clients et équipe": "Klijenti i tim",
+  "Clients, relances, droits de chacun": "Klijenti, podsjetnici, prava svakoga",
 };
 export default textes;

@@ -2429,5 +2429,8 @@ const textes: Record<string, string> = {
   "Indemnités kilométriques et recharge": "Kilometrówka i ładowanie",
   "Modifier la ligne {a}": "Edytuj pozycję {a}",
   "Ligne terminée": "Pozycja gotowa",
+  "Devis et factures de ce chantier": "Oferty i faktury tej budowy",
+  "Signé : {a} · Facturé : {b}": "Podpisane: {a} · Zafakturowane: {b}",
+  "Ouvrir dans Devis": "Otwórz w Ofertach",
 };
 export default textes;

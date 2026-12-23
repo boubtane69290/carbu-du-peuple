@@ -2429,5 +2429,8 @@ const textes: Record<string, string> = {
   "Indemnités kilométriques et recharge": "Kilometervergoeding en laden",
   "Modifier la ligne {a}": "Regel {a} bewerken",
   "Ligne terminée": "Regel klaar",
+  "Devis et factures de ce chantier": "Offertes en facturen van deze werf",
+  "Signé : {a} · Facturé : {b}": "Getekend: {a} · Gefactureerd: {b}",
+  "Ouvrir dans Devis": "Openen in Offertes",
 };
 export default textes;

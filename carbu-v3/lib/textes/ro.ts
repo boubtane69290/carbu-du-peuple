@@ -1064,5 +1064,17 @@ const textes: Record<string, string> = {
   "Espace Pro": "Spațiul Pro",
   "Aucune rubrique ne correspond.": "Nicio secțiune nu corespunde.",
   "Papiers": "Acte",
+  "Ma journée": "Ziua mea",
+  "Pointage, missions et messages du jour": "Pontaj, misiuni și mesajele zilei",
+  "Devis et factures": "Devize și facturi",
+  "En quelques minutes, même dictés à la voix": "În câteva minute, chiar dictate vocal",
+  "Chantiers": "Șantiere",
+  "Tâches, photos avant et après, bons signés": "Sarcini, poze înainte și după, rapoarte semnate",
+  "Véhicules": "Vehicule",
+  "Qui a pris quel véhicule, réservations": "Cine a luat ce vehicul, rezervări",
+  "Frais": "Cheltuieli",
+  "Tickets en photo, notes de restaurant, bilan PDF": "Bonuri în poză, note de restaurant, rezumat PDF",
+  "Clients et équipe": "Clienți și echipă",
+  "Clients, relances, droits de chacun": "Clienți, reamintiri, drepturile fiecăruia",
 };
 export default textes;

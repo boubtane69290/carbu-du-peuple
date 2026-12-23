@@ -2429,5 +2429,8 @@ const textes: Record<string, string> = {
   "Indemnités kilométriques et recharge": "بدل الكيلومترات والشحن",
   "Modifier la ligne {a}": "تعديل السطر {a}",
   "Ligne terminée": "انتهى السطر",
+  "Devis et factures de ce chantier": "عروض الأسعار والفواتير لهذه الورشة",
+  "Signé : {a} · Facturé : {b}": "موقّع: {a} · مفوتر: {b}",
+  "Ouvrir dans Devis": "افتح في عروض الأسعار",
 };
 export default textes;
