@@ -84,7 +84,11 @@ function UnRdv({ r, t, faire }: { r: RendezVous } & PropsPro) {
       <p className="wrap-anywhere">{[r.voiture, r.plaque].filter(Boolean).join(" · ")}</p>
       {r.travaux && <p className="whitespace-pre-line text-gris wrap-anywhere">{r.travaux}</p>}
       {r.statut === "arrive" ? (
-        <p className="font-semibold text-gain">{T("Arrivée, dans l'atelier")}</p>
+        <>
+          <p className="font-semibold text-gain">{T("Arrivée, dans l'atelier")}</p>
+          <Bouton style="clair" onClick={() => setEcrire(!ecrire)}>{T("Prévenir le client : la voiture est prête")}</Bouton>
+          {ecrire && <Ecrire tel={r.telephone} texte={T("Bonjour {a}, votre voiture {b} est prête. Vous pouvez venir la chercher. {c}", { a: r.nom, b: [r.voiture, r.plaque].filter(Boolean).join(" "), c: t.facturation?.raison || t.structure.nom })} />}
+        </>
       ) : (
         <div className="flex flex-wrap gap-2">
           <Bouton onClick={() => faire("rdv_statut", { p_id: r.id, p_statut: "arrive" }, T("La voiture est dans l'atelier."))}>{T("La voiture est arrivée")}</Bouton>

@@ -335,7 +335,32 @@ function ATraiter({ liste, aller }: { liste: Alerte[]; aller: (o: Alerte["onglet
   );
 }
 
-export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"], vue?: string) => void }) {
+/** Les gros boutons du haut : ce qu'on fait le plus souvent, en un toucher. */
+function Raccourcis({ t, droit, aller, miens, libres }: PropsPro & { aller: (o: Alerte["onglet"] | "tickets", vue?: string) => void; miens: number; libres: number }) {
+  const aller_a = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const chef = droit("trajets") || droit("equipe");
+  const boutons: [string, () => void, string][] = [
+    ...(miens ? [[T("Mon véhicule"), () => aller_a("mon-vehicule"), "M5 17h14M6 17l1.5-6h9L18 17M8 17v2M16 17v2M7 11l1-3h8l1 3"] as [string, () => void, string]]
+      : libres ? [[T("Prendre un véhicule"), () => aller_a("vehicules"), "M5 17h14M6 17l1.5-6h9L18 17M8 17v2M16 17v2M7 11l1-3h8l1 3"] as [string, () => void, string]] : []),
+    ...(affiche(t, "chantiers") && (chef || t.projets.some((x) => x.actif)) ? [[T("Mes chantiers"), () => aller_a("chantiers"), "M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"] as [string, () => void, string]] : []),
+    [T("Noter un plein"), () => aller("tickets"), "M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 7h5v4H7zM15 12h2a1 1 0 0 1 1 1v4a1.5 1.5 0 0 0 3 0V9l-3-3"],
+    ...(droit("comptabilite") && affiche(t, "devis") ? [[T("Faire un devis"), () => aller("devis"), "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"] as [string, () => void, string]] : []),
+    ...(chef && affiche(t, "missions") ? [[T("Planning"), () => aller("flotte", "missions"), "M4 6h16M4 12h16M4 18h10"] as [string, () => void, string]] : []),
+    ...(!droit("trajets") && !droit("entretien") ? [[T("Écrire au responsable"), () => aller_a("ecrire"), "M4 5h16v11H8l-4 4z"] as [string, () => void, string]] : []),
+  ];
+  return (
+    <nav aria-label={T("Raccourcis")} className="grid grid-cols-2 gap-2">
+      {boutons.slice(0, 4).map(([nom, faire, trace]) => (
+        <button key={nom} type="button" onClick={faire} className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-route bg-white px-2 py-2 text-center font-extrabold text-route">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={trace} /></svg>
+          <span className="leading-tight">{nom}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | "tickets", vue?: string) => void }) {
   const { t, faire } = p;
   const miens = t.vehicules.filter((v) => v.trajet?.membre === t.moi.id);
   const libres = t.vehicules.filter((v) => !v.trajet && !v.loue);
@@ -344,19 +369,23 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"], v
   return (
     <div className="space-y-2.5">
       {p.droit("trajets") && t.vehicules.length > 0 && <Resume t={t} />}
+      <Raccourcis {...p} miens={miens.length} libres={libres.length} />
       {affiche(t, "heures") && <MaJourneeTravail {...p} />}
       <Recus {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
       <MesMissions {...p} />
-      {affiche(t, "chantiers") && <Chantiers {...p} aller={() => p.aller("devis")} />}
+      {affiche(t, "chantiers") && <div id="chantiers" className="scroll-mt-4"><Chantiers {...p} aller={() => p.aller("devis")} /></div>}
       <MesReservations {...p} />
       {miens.length > 0 && (
+        <div id="mon-vehicule" className="scroll-mt-4">
         <Bloc titre={miens.length === 1 ? T("Votre véhicule") : T("Vos véhicules")}>
           {miens.map((v) => (
             <EnCours key={v.id} v={v} {...p} />
           ))}
         </Bloc>
+        </div>
       )}
+      <div id="vehicules" className="scroll-mt-4">
       <Bloc titre={T("Véhicules disponibles")} range nombre={libres.length} ouvert={miens.length === 0}>
         {recherche}
         {libres.length === 0 ? (
@@ -373,7 +402,8 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"], v
           </ul>
         )}
       </Bloc>
-      {!p.droit("trajets") && !p.droit("entretien") && <Envoyer {...p} />}
+      </div>
+      {!p.droit("trajets") && !p.droit("entretien") && <div id="ecrire" className="scroll-mt-4"><Envoyer {...p} /></div>}
       {t.vehicules.length > 0 && <Questions {...p} />}
     </div>
   );

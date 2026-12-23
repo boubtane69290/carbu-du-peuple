@@ -10,6 +10,7 @@ import { Bloc, Bouton, carte, Choix, Formulaire, Plus, SousOnglets, Texte } from
 import { type DocumentDessin, enregistrer, partagerFichier, versImage, versPdf } from "@/lib/dessin-document";
 import { telecharger, versTableur } from "@/lib/export-pro";
 import { partager } from "@/lib/partage";
+import { useStocke } from "@/lib/stockage";
 import { Dicter, suite } from "@/components/pro/Dicter";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
@@ -638,6 +639,61 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
   );
 }
 
+/** Le mois en un coup d'œil : facturé, devis acceptés, dépenses, comparé au mois dernier. */
+function AuMois({ t }: { t: Tableau }) {
+  const mois = (d = 0) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() + d); return x.toLocaleDateString("sv-SE").slice(0, 7); };
+  const calcul = (m: string) => {
+    const v = (t.ventes ?? []).filter((x) => x.statut !== "brouillon");
+    const facture = v.filter((x) => x.type !== "devis" && (x.emis ?? "").slice(0, 7) === m).reduce((s, x) => s + x.ht, 0);
+    const devis = v.filter((x) => x.type === "devis" && x.statut === "accepte" && (x.accepte ?? "").slice(0, 7) === m).reduce((s, x) => s + x.ht, 0);
+    const depenses = (t.tickets ?? []).filter((x) => x.quand.slice(0, 7) === m).reduce((s, x) => s + x.montant / (1 + (x.taux ?? 20) / 100), 0)
+      + (t.frais ?? []).filter((x) => x.quand.slice(0, 7) === m).reduce((s, x) => s + x.montant - (x.tva ?? 0), 0);
+    return { facture, devis, depenses };
+  };
+  const a = calcul(mois()), b = calcul(mois(-1));
+  if (!a.facture && !a.devis && !a.depenses && !b.facture) return null;
+  const ligne = (nom: string, x: number, avant: number) => (
+    <div className="flex items-baseline justify-between gap-3">
+      <span>{nom}</span>
+      <span className="text-end"><b>{argent(x)}</b>{avant > 0 && <span className="block text-sm text-gris">{T("Mois dernier : {a}", { a: argent(avant) })}</span>}</span>
+    </div>
+  );
+  return (
+    <div className={carte}>
+      <h3 className="text-lg font-extrabold">{T("Ce mois-ci (HT)")}</h3>
+      {ligne(T("Facturé"), a.facture, b.facture)}
+      {ligne(T("Devis acceptés"), a.devis, b.devis)}
+      {ligne(T("Carburant et frais"), a.depenses, b.depenses)}
+    </div>
+  );
+}
+
+/** Factures dont la date de paiement est passée. FULLX ne note pas les paiements : on vérifie, on relance, ou on cache. */
+function EnRetard({ t }: { t: Tableau }) {
+  const [vues, setVues] = useStocke<string[]>("pro-payees", []);
+  const auj = new Date().toLocaleDateString("sv-SE");
+  const liste = (t.ventes ?? []).filter((v) => v.type === "facture" && v.statut === "emis" && v.echeance && v.echeance < auj && !vues.includes(v.id));
+  if (!liste.length) return null;
+  return (
+    <div className={`${carte} border-s-8 border-s-perte`}>
+      <h3 className="text-lg font-extrabold">{T("Date de paiement passée ({a})", { a: liste.length })}</h3>
+      <p className="text-sm text-gris">{T("Vérifiez que ces factures sont payées. Sinon, relancez le client.")}</p>
+      <ul className="space-y-2">
+        {liste.slice(0, 20).map((v) => (
+          <li key={v.id} className="space-y-1 rounded-lg bg-brume p-3">
+            <p className="font-semibold wrap-anywhere">{nomCourt(v)} · {v.client.nom} · {argent(v.ttc)}</p>
+            <p className="text-sm">{T("À payer avant le {a}.", { a: jour(v.echeance) })}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Bouton style="clair" onClick={() => partager([T("Bonjour, sauf erreur de notre part, la facture {a} de {b} n'est pas encore réglée. Elle était à payer avant le {c}.", { a: v.numero ?? "", b: argent(v.ttc), c: jour(v.echeance) }), T("Merci de faire le nécessaire. Si c'est déjà fait, ne tenez pas compte de ce message."), t.facturation?.raison || t.structure.nom].join("\n"))}>{T("Relancer")}</Bouton>
+              <Bouton style="clair" onClick={() => setVues([...vues, v.id].slice(-500))}>{T("C'est payé, cacher")}</Bouton>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function Ventes(p: PropsPro) {
   const { t } = p;
   // Arrivé depuis un chantier : le devis est prérempli avec ses matériaux.
@@ -687,6 +743,8 @@ export default function Ventes(p: PropsPro) {
         </div>
       )}
       <div className={carte}><p className="text-gris">{T("Facturé cette année")}</p><p className="text-2xl font-extrabold">{argent(factureAn)}</p></div>
+      <AuMois t={t} />
+      <EnRetard t={t} />
       {toutes.length > 0 && <SousOnglets nom={T("Afficher")} valeur={vue} changer={setVue} choix={[["tout", T("Tout")], ["devis", T("Devis")], ["facture", T("Factures et avoirs")]]} />}
       {liste.length === 0 ? <p>{T("Aucun document pour le moment.")}</p> : <ul className="space-y-3">{liste.slice(0, 200).map((v) => <Ligne key={v.id} v={v} {...p} ouvrir={ouvrir} />)}</ul>}
       <Bloc titre={T("Mes prix")} range nombre={(t.prix ?? []).length}>

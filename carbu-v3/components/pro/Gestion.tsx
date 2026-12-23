@@ -1,5 +1,6 @@
 "use client";
 
+import { CodeQR } from "@/components/pro/CodeQR";
 import { affiche } from "@/lib/pro";
 import { CeQueJeVois } from "@/components/pro/Modules";
 import { FeuilleHeures } from "@/components/pro/Heures";
@@ -55,6 +56,7 @@ function Invitation({ m, structure }: { m: Membre; structure: string }) {
   return (
     <div className="space-y-2">
       <p>{T("Invitation en attente. Envoyez ce lien seulement à cette personne :")}</p>
+      <CodeQR texte={lien} legende="Ou faites scanner ce code avec l'appareil photo de son téléphone." />
       <input readOnly aria-label={T("Lien d'invitation")} className={champ} value={lien} onFocus={(e) => e.currentTarget.select()} />
       <a className="flex min-h-12 items-center justify-center rounded-lg bg-asphalte px-4 font-semibold text-white" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(texte)}`}>{T("Envoyer par WhatsApp")}</a>
       <Partager large texte={() => [texte]} />
