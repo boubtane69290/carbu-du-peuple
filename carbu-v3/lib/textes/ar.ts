@@ -1037,5 +1037,9 @@ const textes: Record<string, string> = {
   "{a} de moins que le prix de l'application": "أقل بـ{a} من سعر التطبيق",
   "{a} de plus que le prix de l'application": "أكثر بـ{a} من سعر التطبيق",
   "{qui}, {quand}": "{qui}، {quand}",
+  "Pas de réseau : voici vos derniers prix, du {date}. Ils ont peut-être changé depuis.": "لا توجد شبكة: هذه آخر أسعارك، بتاريخ {date}. ربما تغيّرت منذ ذلك الحين.",
+  "Aujourd'hui, le moins cher de vos favoris : {prix}. Me prévenir à :": "اليوم، الأرخص في مفضلاتك: {prix}. نبّهني عند:",
+  "Autre prix": "سعر آخر",
+  "Chargement…": "جارٍ التحميل…",
 };
 export default textes;

@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import Carnet, { type Brouillon } from "@/components/Carnet";
+import { lazy, Suspense, useEffect, useState } from "react";
+import type { Brouillon } from "@/components/Carnet";
 import { nomCarburant } from "@/components/ChoixCarburant";
 import Favoris from "@/components/Favoris";
-import MonAuto from "@/components/MonAuto";
-import Reglages from "@/components/Reglages";
+
 import Stations from "@/components/Stations";
 import Urgence from "@/components/Urgence";
 import config from "@/data/config.json";
@@ -15,6 +14,11 @@ import { enPrix, useAlerte } from "@/lib/alerte";
 import { t, useLangue } from "@/lib/langue";
 import { useApparence } from "@/lib/apparence";
 import { usePays } from "@/lib/ou";
+
+// Les onglets secondaires arrivent seulement quand on les ouvre : la recherche s'affiche plus vite.
+const Carnet = lazy(() => import("@/components/Carnet"));
+const MonAuto = lazy(() => import("@/components/MonAuto"));
+const Reglages = lazy(() => import("@/components/Reglages"));
 
 const ONGLETS = [
   { id: "stations", nom: "Stations", trace: "M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 7h5v4H7zM15 12h2a1 1 0 0 1 1 1v4a1.5 1.5 0 0 0 3 0V9l-3-3" },
@@ -91,11 +95,13 @@ export default function App() {
           <Stations noterPlein={noterPlein} />
         </div>
         {onglet === "favoris" && <Favoris noterPlein={noterPlein} chercher={() => aller("stations")} />}
-        {onglet === "carnet" && (
-          <Carnet brouillon={brouillon} oublierBrouillon={() => setBrouillon(null)} />
-        )}
-        {onglet === "auto" && <MonAuto />}
-        {onglet === "infos" && <Reglages langue={langue} setLangue={setLangue} />}
+        <Suspense fallback={<p role="status" className="py-10 text-center text-lg">{t("Chargement…")}</p>}>
+          {onglet === "carnet" && (
+            <Carnet brouillon={brouillon} oublierBrouillon={() => setBrouillon(null)} />
+          )}
+          {onglet === "auto" && <MonAuto />}
+          {onglet === "infos" && <Reglages langue={langue} setLangue={setLangue} />}
+        </Suspense>
       </main>
 
       <nav

@@ -1037,5 +1037,9 @@ const textes: Record<string, string> = {
   "{a} de moins que le prix de l'application": "{a} minna en verðið í appinu",
   "{a} de plus que le prix de l'application": "{a} meira en verðið í appinu",
   "{qui}, {quand}": "{qui}, {quand}",
+  "Pas de réseau : voici vos derniers prix, du {date}. Ils ont peut-être changé depuis.": "Ekkert net: hér eru síðustu verðin þín, frá {date}. Þau gætu hafa breyst síðan.",
+  "Aujourd'hui, le moins cher de vos favoris : {prix}. Me prévenir à :": "Í dag er ódýrust af eftirlætum þínum: {prix}. Láttu mig vita við:",
+  "Autre prix": "Annað verð",
+  "Chargement…": "Hleður…",
 };
 export default textes;

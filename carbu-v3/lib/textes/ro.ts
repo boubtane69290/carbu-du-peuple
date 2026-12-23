@@ -1037,5 +1037,9 @@ const textes: Record<string, string> = {
   "{a} de moins que le prix de l'application": "Cu {a} mai puțin decât prețul din aplicație",
   "{a} de plus que le prix de l'application": "Cu {a} mai mult decât prețul din aplicație",
   "{qui}, {quand}": "{qui}, {quand}",
+  "Pas de réseau : voici vos derniers prix, du {date}. Ils ont peut-être changé depuis.": "Fără rețea: iată ultimele prețuri, din {date}. Este posibil să se fi schimbat între timp.",
+  "Aujourd'hui, le moins cher de vos favoris : {prix}. Me prévenir à :": "Azi, cea mai ieftină dintre favorite: {prix}. Anunță-mă la:",
+  "Autre prix": "Alt preț",
+  "Chargement…": "Se încarcă…",
 };
 export default textes;

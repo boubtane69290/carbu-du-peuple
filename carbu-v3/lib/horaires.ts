@@ -71,3 +71,6 @@ export function ouverture(s: Semaine | undefined, ms = Date.now(), fuseau = "Eur
   const suite = auj.map(([a]) => a).filter((a) => a > min).sort((x, y) => x - y)[0];
   return suite === undefined ? { ouvert: false } : { ouvert: false, a: heure(suite) };
 }
+
+/** Fermée en ce moment, sans automate pour payer par carte : elle ne peut pas être la meilleure, elle passe en bas. */
+export const fermeeMaintenant = (s: { ouverture?: Ouverture | null; automate24h?: boolean }) => s.ouverture?.ouvert === false && !s.automate24h;

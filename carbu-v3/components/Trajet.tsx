@@ -15,6 +15,7 @@ import ListeBornes, { ChoixPuissance } from "@/components/ListeBornes";
 import ListeLieux from "@/components/ListeLieux";
 import { SansAutoroute, Sortie } from "@/components/TrajetPlus";
 import ChoixMontant from "@/components/ChoixMontant";
+import { fermeeMaintenant } from "@/lib/horaires";
 import { COEF_ROUTE, coutReel, economieNette, type Vehicule, vehiculeDe, VOITURE } from "@/lib/economie";
 import type { Reference } from "@/lib/economies";
 import { enDecimal, enDuree, joliNom, prixLitre } from "@/lib/format";
@@ -273,12 +274,14 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
   const prixRoute = resultat ? resultat.moyenne?.prix ?? Math.min(...resultat.stations.map((s) => s.prix)) : 0;
   const pour = (m: number): Vehicule => (m > 0 && prixRoute > 0 ? { ...vehicule, reservoir: Math.round((m / prixRoute) * 100) / 100 } : vehicule);
   const vCalcul = pour(montant);
+  // Vide ou fermée d'après les conducteurs : tout en bas ; fermée en ce moment : juste avant.
+  const bas = (s: StationTrajet) => (resultat && aEviter(s.id, resultat.carburant) ? 2 : fermeeMaintenant(s) ? 1 : 0);
   const liste = resultat
     ? tri === "route"
       ? [...resultat.stations].sort((a, b) => a.kmTrajet - b.kmTrajet)
-      : [...resultat.stations].sort((a, b) => Number(aEviter(a.id, resultat.carburant)) - Number(aEviter(b.id, resultat.carburant)) || (tri === "economie" ? coutReel(a, vCalcul) - coutReel(b, vCalcul) : a.prix - b.prix)) // les vides et les fermées en bas
+      : [...resultat.stations].sort((a, b) => bas(a) - bas(b) || (tri === "economie" ? coutReel(a, vCalcul) - coutReel(b, vCalcul) : a.prix - b.prix)) // les vides et les fermées en bas
     : [];
-  const premiere = (cout: (s: StationTrajet) => number) => (liste.length > 1 ? (liste.filter((s) => !aEviter(s.id, resultat!.carburant)).sort((a, b) => cout(a) - cout(b))[0]?.id ?? null) : null);
+  const premiere = (cout: (s: StationTrajet) => number) => (liste.length > 1 ? (liste.filter((s) => !aEviter(s.id, resultat!.carburant)).sort((a, b) => bas(a) - bas(b) || cout(a) - cout(b))[0]?.id ?? null) : null);
   const meilleure = premiere((s) => coutReel(s, vCalcul));
   const moinsChere = premiere((s) => s.prix);
   useChargerAvis(liste.map((s) => s.id));
@@ -464,7 +467,7 @@ export default function Trajet({ noterPlein }: { noterPlein: (b: Brouillon) => v
             {liste.length > 1 && prixRoute > 0 && (
               <ChoixMontant montant={montant} changer={setMontant} devise={deviseDe(paysDeId(liste[0].id))} face={t("au prix moyen de la route")} ligne={(m) => {
                 const v = pour(m);
-                const s = liste.filter((x) => !aEviter(x.id, resultat.carburant)).sort((a, b) => coutReel(a, v) - coutReel(b, v))[0];
+                const s = liste.filter((x) => !aEviter(x.id, resultat.carburant)).sort((a, b) => bas(a) - bas(b) || coutReel(a, v) - coutReel(b, v))[0];
                 if (!s) return null;
                 const surLaRoute = { ...s, prix: prixRoute, distanceKm: 0 };
                 return { nom: [s.enseigne, joliNom(s.ville)].filter(Boolean).join(", "), litres: m > 0 ? m / s.prix : v.reservoir, net: economieNette(s, surLaRoute, v).net, reference: false };

@@ -1,5 +1,7 @@
 "use client";
 
+import { fermeeMaintenant } from "@/lib/horaires";
+import { sansReseau } from "@/lib/attente";
 import { BoutonPlus } from "@/components/Tiroir";
 import { type FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Annonce, { annonceApres } from "@/components/Annonce";
@@ -63,6 +65,22 @@ function adresse(lieu: Lieu, params: Record<string, string>): URLSearchParams {
   return q;
 }
 
+// La dernière liste de prix, gardée sur le téléphone pour l'afficher sans réseau.
+const DERNIERS = "pf:derniers-prix";
+function garderDerniers(carburant: string, rep: ReponseStations) {
+  try {
+    localStorage.setItem(DERNIERS, JSON.stringify({ carburant, quand: new Date().toISOString(), rep: { ...rep, stations: rep.stations.slice(0, 60) } }));
+  } catch {}
+}
+function lireDerniers(): { carburant: string; quand: string; rep: ReponseStations } | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(DERNIERS) ?? "null");
+    return d && d.rep && Array.isArray(d.rep.stations) ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) => void }) {
   const [carburant, setCarburant] = useStocke<Carburant>("carburant", "Gazole");
   const [electrique, setElectrique] = useStocke<boolean>("electrique", false);
@@ -89,6 +107,17 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
   const [villes, setVilles] = useState<Commune[]>([]);
   const [lieu, setLieu] = useState<Lieu | null>(null);
   const [resultat, setResultat] = useState<ReponseStations | null>(null);
+  const [horsLigne, setHorsLigne] = useState<string | null>(null); // date des prix montrés sans réseau
+  // Ouverte sans réseau : les derniers prix tout de suite.
+  useEffect(() => {
+    if (navigator.onLine) return;
+    const d = lireDerniers();
+    if (d && d.carburant === carburant) {
+      setResultat(d.rep);
+      setHorsLigne(d.quand);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [bornes, setBornes] = useState<ReponseBornes | null>(null);
   const [autour, setAutour] = useState<{ type: LieuProche["type"]; centre: Centre; rep: ReponseLieux | null } | null>(null);
   const td = useTendance(pays);
@@ -138,8 +167,26 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
           if (rep.bornes.length === 0 && rep.centre) await completer("borne", rep.centre, r, aJour, kw);
         }
       } else {
-        const rep = await lireReponse<ReponseStations>(`/api/stations?${adresse(l, { carburant, rayon: String(r), limite: "100", plein: String(vehicule.reservoir), conso: String(vehicule.conso), ...(poidsLourd ? { pl: "1" } : {}), ...enRequete(actifs) })}`);
+        let rep: ReponseStations;
+        try {
+          rep = await lireReponse<ReponseStations>(`/api/stations?${adresse(l, { carburant, rayon: String(r), limite: "100", plein: String(vehicule.reservoir), conso: String(vehicule.conso), ...(poidsLourd ? { pl: "1" } : {}), ...enRequete(actifs) })}`);
+        } catch (e) {
+          // Sans réseau : les derniers prix vus, avec leur date, plutôt qu'un écran vide.
+          const d = lireDerniers();
+          if (sansReseau(e) && d && d.carburant === carburant) {
+            if (aJour()) {
+              setResultat(d.rep);
+              setHorsLigne(d.quand);
+              setBornes(null);
+              setAutour(null);
+            }
+            return;
+          }
+          throw e;
+        }
         if (aJour()) {
+          setHorsLigne(null);
+          garderDerniers(carburant, rep);
           setResultat(rep);
           setBornes(null);
           setAutour(null);
@@ -219,7 +266,9 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
       return s.id === reference.id ? 1 : vautLeDetour(n, detourKm, s.prix, v) ? 2 : 0;
     };
     const gain = (s: StationResultat) => economieNette(s, reference, v).net;
-    return base.filter((s) => !s.autoroute && !aEviter(s.id, resultat!.carburant)).sort((a, b) => utile(b) - utile(a) || gain(b) - gain(a) || a.distanceKm - b.distanceKm)[0] ?? null;
+    const ok = base.filter((s) => !s.autoroute && !aEviter(s.id, resultat!.carburant));
+    const ouvertes = ok.some((s) => !fermeeMaintenant(s)) ? ok.filter((s) => !fermeeMaintenant(s)) : ok;
+    return ouvertes.sort((a, b) => utile(b) - utile(a) || gain(b) - gain(a) || a.distanceKm - b.distanceKm)[0] ?? null;
   }
 
   const { liste, meilleureId, moinsChereId } = useMemo(() => {
@@ -236,9 +285,10 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
       return s.id === reference.id ? 1 : vautLeDetour(n, detourKm, s.prix, vehicule) ? 2 : 0;
     };
     const avantage = (a: StationResultat, b: StationResultat) => utile(b) - utile(a) || gain(b) - gain(a) || a.distanceKm - b.distanceKm;
-    const top = base.filter((s) => !s.autoroute && !aEviter(s.id, resultat.carburant)).sort(avantage)[0] ?? null;
-    // Une station vide ou fermée d'après plusieurs conducteurs passe en bas de la liste.
-    const bas = (s: StationResultat) => Number(aEviter(s.id, resultat.carburant));
+    const ouvertes = base.filter((s) => !s.autoroute && !aEviter(s.id, resultat.carburant));
+    const top = (ouvertes.some((s) => !fermeeMaintenant(s)) ? ouvertes.filter((s) => !fermeeMaintenant(s)) : ouvertes).sort(avantage)[0] ?? null;
+    // Une station vide ou fermée d'après plusieurs conducteurs passe tout en bas ; une station fermée en ce moment, juste avant.
+    const bas = (s: StationResultat) => (aEviter(s.id, resultat.carburant) ? 2 : fermeeMaintenant(s) ? 1 : 0);
     const triee = [...base].sort((a, b) =>
       bas(a) - bas(b) || (tri === "economie"
         ? avantage(a, b)
@@ -246,7 +296,7 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
           ? a.distanceKm - b.distanceKm
           : a.prix - b.prix || a.distanceKm - b.distanceKm),
     );
-    const moinsChere = base.filter((s) => !aEviter(s.id, resultat.carburant)).sort((a, b) => a.prix - b.prix || a.distanceKm - b.distanceKm)[0];
+    const moinsChere = base.filter((s) => !aEviter(s.id, resultat.carburant)).sort((a, b) => bas(a) - bas(b) || a.prix - b.prix || a.distanceKm - b.distanceKm)[0];
     const plusieurs = base.length > 1; // un badge ne veut rien dire sur une station seule
     return { liste: triee, meilleureId: plusieurs && top ? top.id : null, moinsChereId: plusieurs && moinsChere ? moinsChere.id : null };
     // versionAvis : les avis arrivent après la liste
@@ -552,6 +602,13 @@ export default function Recherche({ noterPlein }: { noterPlein: (b: Brouillon) =
                 >
                   {t("Voir les parkings poids lourds dans Google Maps")}
                 </a>
+              )}
+              {horsLigne && (
+                <p role="status" className="mt-2 rounded-lg border-2 border-signal bg-signal/20 p-3 font-semibold">
+                  {t("Pas de réseau : voici vos derniers prix, du {date}. Ils ont peut-être changé depuis.", {
+                    date: new Date(horsLigne).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+                  })}
+                </p>
               )}
               {resultat.perime && (
                 <p className="mt-2 text-perte">

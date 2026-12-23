@@ -86,7 +86,7 @@ export default function Favoris({ noterPlein, chercher }: { noterPlein: (b: Brou
           </button>
         </div>
       )}
-      <Alerte favoris={favoris} carburant={carburant} />
+      <Alerte favoris={favoris} carburant={carburant} actuel={stations[0]?.prix[carburant]?.valeur ?? null} />
       <ul className="space-y-3">
         {stations.map((s) => {
           const p = s.prix[carburant];
