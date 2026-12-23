@@ -2316,5 +2316,13 @@ const textes: Record<string, string> = {
   "Pour qui ? (facultatif)": "لمن؟ (اختياري)",
   "C'est une facture de quoi ?": "هذه فاتورة لماذا؟",
   "Par exemple : repas de midi de l'équipe": "مثلًا: غداء الفريق",
+  "Carte et itinéraire de la journée ({a} arrêts)": "خريطة ومسار اليوم ({a} توقفات)",
+  "{a} est en congé ce jour-là. Prévoir quand même ?": "{a} في إجازة ذلك اليوم. هل تخطط رغم ذلك؟",
+  "{a} a déjà une mission à {b} ce jour-là. Prévoir quand même ?": "لدى {a} مهمة في {b} ذلك اليوم. هل تخطط رغم ذلك؟",
+  "Mission déplacée.": "تم نقل المهمة.",
+  "Touchez maintenant la case où mettre la mission.": "المس الآن الخانة التي تريد وضع المهمة فيها.",
+  "Pour déplacer une mission : glissez-la, ou touchez-la puis touchez la nouvelle case.": "لنقل مهمة: اسحبها، أو المسها ثم المس الخانة الجديدة.",
+  "Qui": "من",
+  "Congé": "إجازة",
 };
 export default textes;

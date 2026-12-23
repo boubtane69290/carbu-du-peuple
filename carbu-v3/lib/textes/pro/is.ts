@@ -2316,5 +2316,13 @@ const textes: Record<string, string> = {
   "Pour qui ? (facultatif)": "Fyrir hverja? (valfrjálst)",
   "C'est une facture de quoi ?": "Fyrir hvað er þessi reikningur?",
   "Par exemple : repas de midi de l'équipe": "Til dæmis: hádegismatur teymisins",
+  "Carte et itinéraire de la journée ({a} arrêts)": "Kort og leið dagsins ({a} viðkomustaðir)",
+  "{a} est en congé ce jour-là. Prévoir quand même ?": "{a} er í leyfi þann dag. Skipuleggja samt?",
+  "{a} a déjà une mission à {b} ce jour-là. Prévoir quand même ?": "{a} er þegar með verkefni kl. {b} þann dag. Skipuleggja samt?",
+  "Mission déplacée.": "Verkefni fært.",
+  "Touchez maintenant la case où mettre la mission.": "Ýttu nú á reitinn þar sem verkefnið á að fara.",
+  "Pour déplacer une mission : glissez-la, ou touchez-la puis touchez la nouvelle case.": "Til að færa verkefni: dragðu það, eða ýttu á það og svo á nýja reitinn.",
+  "Qui": "Hver",
+  "Congé": "Leyfi",
 };
 export default textes;

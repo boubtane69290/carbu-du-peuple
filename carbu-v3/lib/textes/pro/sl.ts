@@ -2316,5 +2316,13 @@ const textes: Record<string, string> = {
   "Pour qui ? (facultatif)": "Za koga? (neobvezno)",
   "C'est une facture de quoi ?": "Za kaj je ta račun?",
   "Par exemple : repas de midi de l'équipe": "Na primer: kosilo ekipe",
+  "Carte et itinéraire de la journée ({a} arrêts)": "Zemljevid in pot dneva ({a} postankov)",
+  "{a} est en congé ce jour-là. Prévoir quand même ?": "{a} je ta dan na dopustu. Vseeno načrtujem?",
+  "{a} a déjà une mission à {b} ce jour-là. Prévoir quand même ?": "{a} ima ta dan že nalogo ob {b}. Vseeno načrtujem?",
+  "Mission déplacée.": "Naloga premaknjena.",
+  "Touchez maintenant la case où mettre la mission.": "Zdaj se dotaknite polja, kamor naj gre naloga.",
+  "Pour déplacer une mission : glissez-la, ou touchez-la puis touchez la nouvelle case.": "Za premik naloge: povlecite jo ali se je dotaknite in nato novega polja.",
+  "Qui": "Kdo",
+  "Congé": "Dopust",
 };
 export default textes;

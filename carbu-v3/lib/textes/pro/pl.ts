@@ -2316,5 +2316,13 @@ const textes: Record<string, string> = {
   "Pour qui ? (facultatif)": "Dla kogo? (opcjonalnie)",
   "C'est une facture de quoi ?": "Za co jest ten rachunek?",
   "Par exemple : repas de midi de l'équipe": "Na przykład: obiad zespołu",
+  "Carte et itinéraire de la journée ({a} arrêts)": "Mapa i trasa dnia ({a} przystanków)",
+  "{a} est en congé ce jour-là. Prévoir quand même ?": "{a} ma tego dnia urlop. Zaplanować mimo to?",
+  "{a} a déjà une mission à {b} ce jour-là. Prévoir quand même ?": "{a} ma już tego dnia zadanie o {b}. Zaplanować mimo to?",
+  "Mission déplacée.": "Zadanie przeniesione.",
+  "Touchez maintenant la case où mettre la mission.": "Teraz dotknij pola, do którego przenieść zadanie.",
+  "Pour déplacer une mission : glissez-la, ou touchez-la puis touchez la nouvelle case.": "Aby przenieść zadanie: przeciągnij je albo dotknij go, a potem nowego pola.",
+  "Qui": "Kto",
+  "Congé": "Urlop",
 };
 export default textes;

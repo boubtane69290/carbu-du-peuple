@@ -11,6 +11,17 @@ const jourIso = (decalage = 0) => new Date(Date.now() + decalage * 86_400_000).t
 const nomJour = (j: string) =>
   j === jourIso() ? T("Aujourd'hui") : j === jourIso(1) ? T("Demain") : new Date(`${j}T12:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
 const itineraire = (adresse: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(adresse)}`;
+/** La tournée du jour dans l'ordre, au départ de là où on est : une seule carte avec tous les arrêts. */
+const parHeure = (a: Mission, b: Mission) => (a.heure || "99").localeCompare(b.heure || "99") || a.ordre - b.ordre;
+export const tournee = (l: Mission[]) => {
+  const arrets = [...l].filter((m) => !m.fait && m.adresse.trim()).sort(parHeure).map((m) => m.adresse.trim());
+  return arrets.length ? `https://www.google.com/maps/dir//${arrets.map((a) => encodeURIComponent(a)).join("/")}` : "";
+};
+function LienTournee({ l }: { l: Mission[] }) {
+  const url = tournee(l);
+  const n = l.filter((m) => !m.fait && m.adresse.trim()).length;
+  return url ? <a href={url} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-3xl bg-route px-4 font-semibold text-white">{T("Carte et itinéraire de la journée ({a} arrêts)", { a: n })}</a> : null;
+}
 
 function Ligne({ m, t, faire, chef }: { m: Mission; chef: boolean } & Pick<PropsPro, "t" | "faire">) {
   const [note, setNote] = useState(m.note);
@@ -55,11 +66,83 @@ export function MesMissions({ t, faire }: PropsPro) {
         return l.length > 0 && (
           <div key={j} className="space-y-2">
             <h3 className="font-semibold first-letter:uppercase">{nomJour(j)}</h3>
-            <ul className="space-y-3">{l.map((m) => <Ligne key={m.id} m={m} t={t} faire={faire} chef={false} />)}</ul>
+            <ul className="space-y-3">{[...l].sort(parHeure).map((m) => <Ligne key={m.id} m={m} t={t} faire={faire} chef={false} />)}</ul>
+            {j === jourIso() && <LienTournee l={l} />}
           </div>
         );
       })}
     </Bloc>
+  );
+}
+
+/** Avant de prévoir : la personne est-elle en congé, ou déjà prise à cette heure ? On prévient, le chef décide. */
+function verifier(t: PropsPro["t"], jour: string, membre: string | null, heure: string, sauf?: string) {
+  if (!membre) return true;
+  const nom = t.membres.find((m) => m.id === membre)?.nom ?? "";
+  const conge = absencesValides(t.absences ?? []).some((a) => a.membre === membre && a.du <= jour && a.au >= jour);
+  if (conge && !confirm(T("{a} est en congé ce jour-là. Prévoir quand même ?", { a: nom }))) return false;
+  const pris = heure.trim() && (t.missions ?? []).some((m) => m.id !== sauf && m.membre === membre && m.jour === jour && m.heure.trim() === heure.trim());
+  if (pris && !confirm(T("{a} a déjà une mission à {b} ce jour-là. Prévoir quand même ?", { a: nom, b: heure.trim() }))) return false;
+  return true;
+}
+
+/** La semaine en tableau : une ligne par personne, une colonne par jour. On glisse une mission (ordinateur),
+ * ou on la touche puis on touche la case où la mettre (téléphone). */
+function SemaineEquipe({ t, faire, semaine }: Pick<PropsPro, "t" | "faire"> & { semaine: string[] }) {
+  const [choisie, setChoisie] = useState<string | null>(null);
+  const missions = t.missions ?? [];
+  const lignes: { id: string | null; nom: string }[] = [{ id: null, nom: T("Toute l'équipe") }, ...t.membres.map((m) => ({ id: m.id, nom: m.nom }))];
+  const enConge = (membre: string | null, j: string) => !!membre && absencesValides(t.absences ?? []).some((a) => a.membre === membre && a.du <= j && a.au >= j);
+  const deplacer = async (id: string, jour: string, membre: string | null) => {
+    setChoisie(null);
+    const m = missions.find((x) => x.id === id);
+    if (!m || (m.jour === jour && m.membre === membre)) return;
+    if (!verifier(t, jour, membre, m.heure, m.id)) return;
+    await faire("mission", { p_structure: t.structure.id, p_id: m.id, p_jour: jour, p_membre: membre, p_vehicule: m.vehicule, p_titre: m.titre, p_adresse: m.adresse, p_detail: m.detail, p_heure: m.heure, p_ordre: missions.filter((x) => x.jour === jour).length }, T("Mission déplacée."));
+  };
+  const nomCourt = (j: string) => new Date(`${j}T12:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric" });
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-gris" role="status">{choisie ? T("Touchez maintenant la case où mettre la mission.") : T("Pour déplacer une mission : glissez-la, ou touchez-la puis touchez la nouvelle case.")}</p>
+      <div className="overflow-x-auto rounded-lg border border-trait bg-white">
+        <table className="w-full min-w-[56rem] border-collapse text-sm">
+          <thead>
+            <tr>
+              <th className="sticky start-0 z-10 w-28 bg-white p-2 text-start">{T("Qui")}</th>
+              {semaine.map((j) => <th key={j} className="p-2 text-start font-semibold first-letter:uppercase">{j === semaine[0] ? T("Aujourd'hui") : nomCourt(j)}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.map((l) => (
+              <tr key={l.id ?? "tous"} className="border-t border-trait align-top">
+                <th scope="row" className="sticky start-0 z-10 bg-white p-2 text-start font-semibold wrap-anywhere">{l.nom}</th>
+                {semaine.map((j) => {
+                  const ici = missions.filter((m) => m.jour === j && m.membre === l.id).sort(parHeure);
+                  const conge = enConge(l.id, j);
+                  return (
+                    <td key={j} aria-label={`${l.nom}, ${nomJour(j)}`}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/plain"); if (id) deplacer(id, j, l.id); }}
+                      onClick={() => choisie && deplacer(choisie, j, l.id)}
+                      className={`min-h-16 space-y-1 p-1 ${conge ? "bg-perte/10" : ""} ${choisie ? "cursor-pointer outline-dashed outline-1 outline-route/40" : ""}`}>
+                      {conge && <p className="text-xs font-semibold text-perte">{T("Congé")}</p>}
+                      {ici.map((m) => (
+                        <button key={m.id} type="button" draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", m.id)}
+                          onClick={(e) => { e.stopPropagation(); setChoisie(choisie === m.id ? null : m.id); }} aria-pressed={choisie === m.id}
+                          className={`block w-full rounded-md border px-2 py-1 text-start text-xs font-semibold wrap-anywhere ${choisie === m.id ? "border-route bg-route text-white" : m.fait ? "border-trait bg-brume text-gris line-through" : "border-asphalte/40 bg-signal/40"}`}>
+                          {[m.heure, m.titre].filter(Boolean).join(" · ")}
+                        </button>
+                      ))}
+                      {!ici.length && !conge && <span className="block min-h-8" />}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -80,24 +163,10 @@ export function PlanMissions({ t, faire }: PropsPro) {
   ];
   const chantiers = t.projets.filter((x) => x.actif);
   const semaine = Array.from({ length: 7 }, (_, i) => jourIso(i));
-  const absents = (j: string) => absencesValides(t.absences ?? []).filter((a) => a.du <= j && a.au >= j).map((a) => t.membres.find((m) => m.id === a.membre)?.nom).filter(Boolean);
   return (
     <>
       <Bloc titre={T("La semaine de l'équipe")} range ouvert>
-        <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
-          {semaine.map((j) => {
-            const l = missions.filter((m) => m.jour === j);
-            const a = absents(j);
-            return (
-              <li key={j} className="px-3 py-2">
-                <p className="font-semibold first-letter:uppercase">{nomJour(j)}</p>
-                {l.length === 0 && a.length === 0 && <p className="text-sm text-gris">{T("Rien de prévu.")}</p>}
-                {l.map((m) => <p key={m.id} className={`text-sm wrap-anywhere ${m.fait ? "text-gris line-through" : ""}`}><b>{m.nom ?? T("Toute l'équipe")}</b> : {[m.heure, m.titre].filter(Boolean).join(", ")}</p>)}
-                {a.length > 0 && <p className="text-sm text-perte">{T("Absents : {a}", { a: a.join(", ") })}</p>}
-              </li>
-            );
-          })}
-        </ul>
+        <SemaineEquipe t={t} faire={faire} semaine={semaine} />
       </Bloc>
       <Bloc titre={T("Nouvelle mission")} range ouvert>
         <Formulaire
@@ -105,6 +174,7 @@ export function PlanMissions({ t, faire }: PropsPro) {
           envoyer={async () => {
             if (titre.trim().length < 2) return T("Indiquez le client ou le lieu.");
             if (!jour) return T("Choisissez le jour.");
+            if (!verifier(t, jour, membre || null, heure)) return;
             const ordre = missions.filter((m) => m.jour === jour).length;
             if (await faire("mission", { p_structure: t.structure.id, p_id: null, p_jour: jour, p_membre: membre || null, p_vehicule: vehicule || null, p_titre: titre, p_adresse: adresse, p_detail: detail, p_heure: heure, p_ordre: ordre }, T("Mission ajoutée."))) {
               setTitre("");
@@ -134,7 +204,8 @@ export function PlanMissions({ t, faire }: PropsPro) {
         const faites = l.filter((m) => m.fait).length;
         return (
           <Bloc key={j} titre={`${nomJour(j)}${l.length ? ` (${faites}/${l.length})` : ""}`} range ouvert={j === jourIso()}>
-            {l.length === 0 ? <p className="text-gris">{T("Aucune mission ce jour-là.")}</p> : <ul className="space-y-3">{l.map((m) => <Ligne key={m.id} m={m} t={t} faire={faire} chef />)}</ul>}
+            {l.length === 0 ? <p className="text-gris">{T("Aucune mission ce jour-là.")}</p> : <ul className="space-y-3">{[...l].sort(parHeure).map((m) => <Ligne key={m.id} m={m} t={t} faire={faire} chef />)}</ul>}
+            <LienTournee l={l} />
             {l.length > 0 && <Partager texte={() => texteJour(j)} nom={T("Envoyer la liste")} />}
           </Bloc>
         );

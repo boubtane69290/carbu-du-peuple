@@ -2316,5 +2316,13 @@ const textes: Record<string, string> = {
   "Pour qui ? (facultatif)": "Kimler için? (isteğe bağlı)",
   "C'est une facture de quoi ?": "Bu fatura ne için?",
   "Par exemple : repas de midi de l'équipe": "Örneğin: ekibin öğle yemeği",
+  "Carte et itinéraire de la journée ({a} arrêts)": "Günün haritası ve rotası ({a} durak)",
+  "{a} est en congé ce jour-là. Prévoir quand même ?": "{a} o gün izinli. Yine de planlansın mı?",
+  "{a} a déjà une mission à {b} ce jour-là. Prévoir quand même ?": "{a} o gün saat {b} için zaten bir görevi var. Yine de planlansın mı?",
+  "Mission déplacée.": "Görev taşındı.",
+  "Touchez maintenant la case où mettre la mission.": "Şimdi görevin gideceği kutuya dokunun.",
+  "Pour déplacer une mission : glissez-la, ou touchez-la puis touchez la nouvelle case.": "Bir görevi taşımak için: sürükleyin ya da ona dokunup yeni kutuya dokunun.",
+  "Qui": "Kim",
+  "Congé": "İzin",
 };
 export default textes;

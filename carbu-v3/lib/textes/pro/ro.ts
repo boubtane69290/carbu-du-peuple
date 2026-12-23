@@ -2316,5 +2316,13 @@ const textes: Record<string, string> = {
   "Pour qui ? (facultatif)": "Pentru cine? (opțional)",
   "C'est une facture de quoi ?": "Pentru ce este factura?",
   "Par exemple : repas de midi de l'équipe": "De exemplu: prânzul echipei",
+  "Carte et itinéraire de la journée ({a} arrêts)": "Harta și traseul zilei ({a} opriri)",
+  "{a} est en congé ce jour-là. Prévoir quand même ?": "{a} este în concediu în acea zi. Planificați totuși?",
+  "{a} a déjà une mission à {b} ce jour-là. Prévoir quand même ?": "{a} are deja o misiune la {b} în acea zi. Planificați totuși?",
+  "Mission déplacée.": "Misiune mutată.",
+  "Touchez maintenant la case où mettre la mission.": "Atingeți acum căsuța în care puneți misiunea.",
+  "Pour déplacer une mission : glissez-la, ou touchez-la puis touchez la nouvelle case.": "Pentru a muta o misiune: trageți-o sau atingeți-o, apoi atingeți noua căsuță.",
+  "Qui": "Cine",
+  "Congé": "Concediu",
 };
 export default textes;

@@ -2316,5 +2316,13 @@ const textes: Record<string, string> = {
   "Pour qui ? (facultatif)": "Voor wie? (optioneel)",
   "C'est une facture de quoi ?": "Waarvoor is deze factuur?",
   "Par exemple : repas de midi de l'équipe": "Bijvoorbeeld: middagmaal van het team",
+  "Carte et itinéraire de la journée ({a} arrêts)": "Kaart en route van de dag ({a} stops)",
+  "{a} est en congé ce jour-là. Prévoir quand même ?": "{a} heeft die dag verlof. Toch plannen?",
+  "{a} a déjà une mission à {b} ce jour-là. Prévoir quand même ?": "{a} heeft die dag al een opdracht om {b}. Toch plannen?",
+  "Mission déplacée.": "Opdracht verplaatst.",
+  "Touchez maintenant la case où mettre la mission.": "Tik nu op het vak waar de opdracht moet komen.",
+  "Pour déplacer une mission : glissez-la, ou touchez-la puis touchez la nouvelle case.": "Om een opdracht te verplaatsen: sleep ze, of tik erop en dan op het nieuwe vak.",
+  "Qui": "Wie",
+  "Congé": "Verlof",
 };
 export default textes;

@@ -2316,5 +2316,13 @@ const textes: Record<string, string> = {
   "Pour qui ? (facultatif)": "Who is it for? (optional)",
   "C'est une facture de quoi ?": "What is this receipt for?",
   "Par exemple : repas de midi de l'équipe": "For example: team lunch",
+  "Carte et itinéraire de la journée ({a} arrêts)": "Map and route for the day ({a} stops)",
+  "{a} est en congé ce jour-là. Prévoir quand même ?": "{a} is on leave that day. Plan anyway?",
+  "{a} a déjà une mission à {b} ce jour-là. Prévoir quand même ?": "{a} already has a job at {b} that day. Plan anyway?",
+  "Mission déplacée.": "Job moved.",
+  "Touchez maintenant la case où mettre la mission.": "Now tap the box where you want the job.",
+  "Pour déplacer une mission : glissez-la, ou touchez-la puis touchez la nouvelle case.": "To move a job: drag it, or tap it then tap the new box.",
+  "Qui": "Who",
+  "Congé": "Leave",
 };
 export default textes;
