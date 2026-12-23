@@ -550,6 +550,8 @@ export interface Vente {
   signe: boolean;
   cree: string;
   conditions?: { acompte?: string; retenue?: number; autoliquidation?: string; tva_reduite?: string; debut?: string; duree?: string };
+  lien?: string | null; // signature à distance
+  reponse_nom?: string | null;
 }
 export interface PrixPro {
   id: string;

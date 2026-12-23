@@ -602,6 +602,9 @@ create index if not exists ventes_structure on carbu.ventes (structure_id, cree_
 alter table carbu.ventes enable row level security;
 -- Acompte, retenue de garantie, autoliquidation, TVA réduite, début et durée des travaux.
 alter table carbu.ventes add column if not exists conditions jsonb not null default '{}';
+-- Signature à distance : un lien secret envoyé au client, et le nom qu'il a écrit en répondant.
+alter table carbu.ventes add column if not exists lien text unique;
+alter table carbu.ventes add column if not exists reponse_nom text;
 
 -- Les prix habituels de l'entreprise, pour remplir un devis en un clic.
 create table if not exists carbu.prix (
@@ -1758,7 +1761,8 @@ begin
       select v.cree_le, jsonb_build_object('id', v.id, 'type', v.type, 'numero', v.numero, 'statut', v.statut, 'emis', v.emis_le, 'date_prestation', v.date_prestation,
         'echeance', v.echeance, 'valable', v.valable_jusqu, 'client_id', v.client_id, 'client', v.client, 'categorie', v.categorie, 'lignes', v.lignes,
         'ht', v.total_ht, 'tva', v.total_tva, 'ttc', v.total_ttc, 'details', v.details, 'objet', v.objet, 'notes', v.notes, 'vendeur', v.vendeur,
-        'source', v.source_id, 'location', v.location_id, 'accepte', v.accepte_le, 'signe', v.signature is not null, 'cree', v.cree_le, 'conditions', v.conditions) as j
+        'source', v.source_id, 'location', v.location_id, 'accepte', v.accepte_le, 'signe', v.signature is not null, 'cree', v.cree_le, 'conditions', v.conditions,
+        'lien', v.lien, 'reponse_nom', v.reponse_nom) as j
       from carbu.ventes v where v.structure_id = p_structure and (v.statut = 'brouillon' or v.cree_le > now() - interval '25 months')
       order by v.cree_le desc limit 3000) x) else '[]' end,
     'prix', case when compta then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'designation', designation, 'unite', unite, 'prix_ht', prix_ht, 'tva', tva) order by designation), '[]')
@@ -2910,6 +2914,52 @@ begin
   delete from carbu.prix where id = v.id;
 end $$;
 
+-- Signature à distance : le lien secret d'un devis envoyé, créé une seule fois.
+create or replace function public.pro_lien_devis(p_id uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v carbu.ventes;
+begin
+  select * into v from carbu.ventes where id = p_id for update;
+  perform carbu.exiger(v.structure_id, 'comptabilite');
+  if v.type <> 'devis' or v.statut = 'brouillon' then raise exception 'Partagez d''abord le devis.'; end if;
+  if v.lien is null then
+    update carbu.ventes set lien = replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '') where id = v.id returning lien into v.lien;
+  end if;
+  return v.lien;
+end $$;
+
+-- Le client ouvre le lien, sans compte : il voit seulement ce devis.
+create or replace function public.pro_devis_public(p_lien text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare v carbu.ventes; n text;
+begin
+  if coalesce(length(p_lien), 0) <> 64 then raise exception 'Ce lien n''est pas valable.'; end if;
+  select * into v from carbu.ventes where lien = p_lien and type = 'devis' and statut <> 'brouillon';
+  if v.id is null then raise exception 'Ce lien n''est pas valable, ou le devis a été retiré.'; end if;
+  select nom into n from carbu.structures where id = v.structure_id;
+  return jsonb_build_object('id', v.id, 'type', v.type, 'numero', v.numero, 'statut', v.statut, 'emis', v.emis_le, 'date_prestation', v.date_prestation,
+    'echeance', v.echeance, 'valable', v.valable_jusqu, 'client_id', null, 'client', v.client, 'categorie', v.categorie, 'lignes', v.lignes,
+    'ht', v.total_ht, 'tva', v.total_tva, 'ttc', v.total_ttc, 'details', v.details, 'objet', v.objet, 'notes', v.notes, 'vendeur', v.vendeur,
+    'source', null, 'location', null, 'accepte', v.accepte_le, 'signe', v.signature is not null, 'cree', v.cree_le, 'conditions', v.conditions,
+    'reponse_nom', v.reponse_nom, 'structure', n);
+end $$;
+
+-- Le client répond depuis le lien : il accepte (nom et signature) ou refuse. Une seule réponse.
+create or replace function public.pro_devis_signer(p_lien text, p_accepte boolean, p_nom text, p_signature text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v carbu.ventes;
+begin
+  if coalesce(length(p_lien), 0) <> 64 then raise exception 'Ce lien n''est pas valable.'; end if;
+  select * into v from carbu.ventes where lien = p_lien and type = 'devis' for update;
+  if v.id is null or v.statut = 'brouillon' then raise exception 'Ce lien n''est pas valable, ou le devis a été retiré.'; end if;
+  if v.statut <> 'emis' then raise exception 'Ce devis a déjà reçu une réponse.'; end if;
+  if p_accepte and v.valable_jusqu < current_date then raise exception 'Ce devis n''est plus valable. Demandez un nouveau devis.'; end if;
+  if length(trim(coalesce(p_nom, ''))) < 2 then raise exception 'Écrivez votre nom.'; end if;
+  if p_accepte and coalesce(p_signature, '') = '' then raise exception 'Signez dans le cadre.'; end if;
+  update carbu.ventes set statut = case when p_accepte then 'accepte' else 'refuse' end, accepte_le = case when p_accepte then now() end,
+    signature = case when p_accepte then carbu.signature(p_signature) end, reponse_nom = left(trim(p_nom), 120), maj = now() where id = v.id;
+end $$;
+
 create or replace function public.pro_vente_signature(p_id uuid) returns text
 language plpgsql stable security definer set search_path = '' as $$
 declare v carbu.ventes;
@@ -2927,7 +2977,7 @@ do $$ declare f record; begin
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.nspname = 'public' then
       execute format('grant execute on function %s to authenticated', f.sig);
-      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire') then execute format('grant execute on function %s to anon', f.sig); end if;
+      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire', 'pro_devis_public', 'pro_devis_signer') then execute format('grant execute on function %s to anon', f.sig); end if;
     end if;
   end loop;
 end $$;

@@ -9,6 +9,7 @@ import { Signature } from "@/components/pro/Signature";
 import { Bloc, Bouton, carte, Choix, Formulaire, Plus, SousOnglets, Texte } from "@/components/pro/ui";
 import { type DocumentDessin, enregistrer, partagerFichier, versImage, versPdf } from "@/lib/dessin-document";
 import { telecharger, versTableur } from "@/lib/export-pro";
+import { partager } from "@/lib/partage";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
 import { base, type LigneVente, type PropsPro, type Tableau, type Vente } from "@/lib/pro";
@@ -312,7 +313,7 @@ function MesPrix({ t, faire }: PropsPro) {
 }
 
 /** Tout ce qui est écrit sur le document, avec les mentions obligatoires : la même liste sert à l'écran, à l'image et au PDF. */
-function lignesDocument(v: Vente, t: Tableau, signature: string | null): DocumentDessin {
+export function lignesDocument(v: Vente, t: Tableau, signature: string | null): DocumentDessin {
   const f = v.vendeur ?? { nom: t.structure.nom, ...(t.facturation ?? {}) };
   const k = v.conditions ?? {};
   const fr = f.franchise === "oui" || k.autoliquidation === "oui";
@@ -374,7 +375,7 @@ function lignesDocument(v: Vente, t: Tableau, signature: string | null): Documen
     signature: v.type === "devis" ? {
       titre: T("Bon pour accord, date et signature du client"),
       image: signature ?? undefined,
-      note: v.statut === "refuse" ? T("Devis refusé par le client.") : v.accepte ? (v.signe ? T("Accepté le {a}", { a: jour(v.accepte) }) : T("Accord du client reçu le {a}, sans signature dans l'application.", { a: jour(v.accepte) })) : undefined,
+      note: v.statut === "refuse" ? (v.reponse_nom ? T("Devis refusé par {a}, depuis le lien envoyé.", { a: v.reponse_nom }) : T("Devis refusé par le client.")) : v.accepte ? (v.reponse_nom && v.signe ? T("Accepté et signé à distance par {a} le {b}", { a: v.reponse_nom, b: jour(v.accepte) }) : v.signe ? T("Accepté le {a}", { a: jour(v.accepte) }) : T("Accord du client reçu le {a}, sans signature dans l'application.", { a: jour(v.accepte) })) : undefined,
     } : undefined,
     rtl: document.documentElement.dir === "rtl",
   };
@@ -382,12 +383,58 @@ function lignesDocument(v: Vente, t: Tableau, signature: string | null): Documen
 
 // Un nom de fichier sans accents : certains téléphones remplacent sinon le nom par « download ».
 const LETTRES: Record<string, string> = { ð: "d", Ð: "D", þ: "th", Þ: "Th", ß: "ss", ł: "l", Ł: "L", đ: "d", Đ: "D", ı: "i", æ: "ae", Æ: "AE", ø: "o", Ø: "O" };
-const nomFichier = (v: Vente, ext: string) => {
+export const nomFichier = (v: Vente, ext: string) => {
   const simple = nomCourt(v).normalize("NFD").replace(/\p{M}/gu, "").replace(/[ðÐþÞßłŁđĐıæÆøØ]/g, (c) => LETTRES[c]).replace(/[^A-Za-z0-9 _-]+/g, " ").replace(/\s+/g, " ").trim();
   return `${/[A-Za-z]{2}/.test(simple.replace(/[DFA]-\d{4}-\d+/, "")) ? simple : v.numero ?? "document"}.${ext}`;
 };
 
 /** Le document tel qu'il est imprimé, avec toutes les mentions obligatoires. */
+/** Le document tel qu'il s'imprime : pour l'entreprise et pour le client qui ouvre le lien. */
+export function VueDocument({ d }: { d: DocumentDessin }) {
+  return (
+    <>
+    <div className="flex flex-wrap justify-between gap-4">
+      <div>
+        {d.logo && <img src={d.logo} alt={T("Logo")} className="mb-2 max-h-20 w-auto object-contain" />}
+        {d.vendeur.map((x, i) => <p key={i} className={i ? "" : "text-lg font-extrabold"}>{x}</p>)}
+      </div>
+      <div className="sm:text-end">
+        {d.client.map((x, i) => <p key={i} className={i ? "" : "font-semibold"}>{x}</p>)}
+      </div>
+    </div>
+    <h2 className="text-2xl font-extrabold">{d.titre}</h2>
+    <div>{d.infos.map((x, i) => <p key={i} className={x.gras ? "font-semibold" : ""}>{x.texte}</p>)}</div>
+    <table className="w-full border-collapse text-start text-[0.8rem] sm:text-[0.95rem]">
+      <thead>
+        <tr className="border-b-2 border-[#141212] text-start">
+          {d.entetes.map((x, i) => <th key={i} className={`py-1 align-bottom ${i ? "ps-2 text-end" : "text-start"}`}>{x}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {d.lignes.map((r, i) => (
+          <tr key={i} className="border-b border-[#e2e1e3] align-top">
+            {r.map((x, j) => <td key={j} className={j ? "py-1 ps-2 text-end whitespace-nowrap" : "py-1 pe-1"}>{x}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <div className="ms-auto max-w-xs space-y-0.5">
+      {d.totaux.map((x, i) => <p key={i} className={`flex justify-between ${x.gras ? "text-lg font-extrabold" : ""}`}><span>{x.libelle}</span><span>{x.valeur}</span></p>)}
+    </div>
+    <div className="space-y-1 text-sm">{d.mentions.map((x, i) => <p key={i} className={`whitespace-pre-line ${x.gras ? "font-semibold" : ""}`}>{x.texte}</p>)}</div>
+    {d.signature && (
+      <div className="grid grid-cols-2 gap-4 pt-4">
+        <div>
+          <p className="font-semibold">{d.signature.titre}</p>
+          {d.signature.image ? <img src={d.signature.image} alt={T("Signature du client")} className="h-24 w-full object-contain" /> : <div className="h-24 border border-dashed border-[#636062]" />}
+          {d.signature.note && <p className="text-sm">{d.signature.note}</p>}
+        </div>
+      </div>
+    )}
+    </>
+  );
+}
+
 function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void }) {
   const [signature, setSignature] = useState<string | null>(null);
   const [etat, setEtat] = useState("");
@@ -426,44 +473,7 @@ function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void })
           <Bouton style="clair" onClick={fermer}>{T("Fermer")}</Bouton>
           <p role="status" className={etat ? "text-sm font-semibold" : "sr-only"}>{etat}</p>
         </div>
-        <div className="flex flex-wrap justify-between gap-4">
-          <div>
-            {d.logo && <img src={d.logo} alt={T("Logo")} className="mb-2 max-h-20 w-auto object-contain" />}
-            {d.vendeur.map((x, i) => <p key={i} className={i ? "" : "text-lg font-extrabold"}>{x}</p>)}
-          </div>
-          <div className="sm:text-end">
-            {d.client.map((x, i) => <p key={i} className={i ? "" : "font-semibold"}>{x}</p>)}
-          </div>
-        </div>
-        <h2 className="text-2xl font-extrabold">{d.titre}</h2>
-        <div>{d.infos.map((x, i) => <p key={i} className={x.gras ? "font-semibold" : ""}>{x.texte}</p>)}</div>
-        <table className="w-full border-collapse text-start text-[0.8rem] sm:text-[0.95rem]">
-          <thead>
-            <tr className="border-b-2 border-[#141212] text-start">
-              {d.entetes.map((x, i) => <th key={i} className={`py-1 align-bottom ${i ? "ps-2 text-end" : "text-start"}`}>{x}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {d.lignes.map((r, i) => (
-              <tr key={i} className="border-b border-[#e2e1e3] align-top">
-                {r.map((x, j) => <td key={j} className={j ? "py-1 ps-2 text-end whitespace-nowrap" : "py-1 pe-1"}>{x}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="ms-auto max-w-xs space-y-0.5">
-          {d.totaux.map((x, i) => <p key={i} className={`flex justify-between ${x.gras ? "text-lg font-extrabold" : ""}`}><span>{x.libelle}</span><span>{x.valeur}</span></p>)}
-        </div>
-        <div className="space-y-1 text-sm">{d.mentions.map((x, i) => <p key={i} className={`whitespace-pre-line ${x.gras ? "font-semibold" : ""}`}>{x.texte}</p>)}</div>
-        {d.signature && (
-          <div className="grid grid-cols-2 gap-4 pt-4">
-            <div>
-              <p className="font-semibold">{d.signature.titre}</p>
-              {d.signature.image ? <img src={d.signature.image} alt={T("Signature du client")} className="h-24 w-full object-contain" /> : <div className="h-24 border border-dashed border-[#636062]" />}
-              {d.signature.note && <p className="text-sm">{d.signature.note}</p>}
-            </div>
-          </div>
-        )}
+        <VueDocument d={d} />
       </div>
     </div>,
     document.body,
@@ -492,6 +502,7 @@ function Accepter({ v, faire, fermer }: { v: Vente; fermer: () => void } & Pick<
 function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente["type"], depart: Partial<Vente>) => void } & PropsPro) {
   const [action, setAction] = useState<"" | "modifier" | "voir" | "accepter" | "acompte">("");
   const [pct, setPct] = useState("30");
+  const [info, setInfo] = useState("");
   const acomptes = (t.ventes ?? []).filter((x) => x.source === v.id && x.conditions?.acompte === "oui" && x.statut === "emis");
   const reprise = { client_id: v.client_id, client: v.client, categorie: v.categorie, details: v.details, objet: v.objet };
   const plusieurs = new Set(v.lignes.map((l) => l.tva)).size > 1;
@@ -539,7 +550,18 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
               if (await faire("emettre", { p_id: v.id }, T("Numéro donné. Appuyez sur « Partager au client ».") )) setAction("voir");
             }}>{T("Partager")}</Bouton>
           )}
-          {v.type === "devis" && v.statut === "emis" && <Bouton onClick={() => setAction("accepter")}>{T("Le client accepte")}</Bouton>}
+          {v.type === "devis" && v.statut === "emis" && <Bouton onClick={async () => {
+            setInfo(T("Un instant…"));
+            try {
+              const lien = await base<string>("lien_devis", { p_id: v.id });
+              const url = `${location.origin}/signer#${lien}`;
+              await partager([T("Voici votre devis {a} de {b}, d'un montant de {c}.", { a: v.numero ?? "", b: t.facturation?.raison || t.structure.nom, c: argent(v.ttc) }), T("Lisez-le, puis acceptez-le en signant sur votre téléphone, ou refusez-le :"), url].join("\n"));
+              setInfo(T("Lien prêt. Dès que le client répond, le devis passe en « Accepté » ou « Refusé »."));
+            } catch (e) {
+              setInfo(e instanceof Error ? T(e.message) : T("L'action n'a pas abouti. Vérifiez les champs, puis réessayez."));
+            }
+          }}>{T("Faire signer à distance")}</Bouton>}
+          {v.type === "devis" && v.statut === "emis" && <Bouton style="clair" onClick={() => setAction("accepter")}>{T("Le client accepte")}</Bouton>}
           {v.type === "devis" && v.statut === "emis" && <Bouton style="clair" onClick={() => confirm(T("Noter que le client refuse ce devis ?")) && faire("devis_reponse", { p_id: v.id, p_accepte: false }, T("Devis noté comme refusé."))}>{T("Le client refuse")}</Bouton>}
           {v.type === "devis" && (v.statut === "accepte" || v.statut === "emis") && (
             <>
@@ -552,6 +574,8 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
           )}
         </div>
       )}
+      {info && <p role="status" className="font-semibold">{info}</p>}
+      {v.reponse_nom && v.statut !== "emis" && <p className="text-sm">{v.statut === "accepte" ? T("Accepté et signé à distance par {a} le {b}", { a: v.reponse_nom, b: jour(v.accepte) }) : T("Devis refusé par {a}, depuis le lien envoyé.", { a: v.reponse_nom })}</p>}
       <Plus>
         <div className="flex flex-wrap items-center gap-x-5">
         {!brouillon && <Partager nom={T("Envoyer au client")} texte={texte} />}
