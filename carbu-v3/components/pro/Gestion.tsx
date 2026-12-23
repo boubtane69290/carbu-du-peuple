@@ -412,7 +412,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
           </Bloc>
         </>
       )}
-      {(droit("equipe") || droit("trajets") || droit("comptabilite")) && <Projets {...p} />}
+      {(droit("equipe") || droit("trajets") || droit("comptabilite")) && !affiche(t, "chantiers") && <Projets {...p} />}
       {(droit("equipe") || droit("trajets") || droit("entretien")) && affiche(t, "stock") && <StockEtOutils {...p} />}
       {droit("equipe") && affiche(t, "heures") && <FeuilleHeures {...p} />}
       {(droit("trajets") || droit("entretien")) && t.structure.secteur !== GARAGE && t.structure.secteur !== "Agence de location" && (affiche(t, "chantiers") || affiche(t, "devis")) && <Clients {...p} />}

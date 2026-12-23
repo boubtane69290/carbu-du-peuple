@@ -338,16 +338,16 @@ function ATraiter({ liste, aller }: { liste: Alerte[]; aller: (o: Alerte["onglet
 }
 
 /** Les gros boutons du haut : ce qu'on fait le plus souvent, en un toucher. */
-function Raccourcis({ t, droit, aller, miens, libres }: PropsPro & { aller: (o: Alerte["onglet"] | "tickets", vue?: string) => void; miens: number; libres: number }) {
+function Raccourcis({ t, droit, aller, miens, libres }: PropsPro & { aller: (o: Alerte["onglet"] | "tickets" | "chantiers", vue?: string) => void; miens: number; libres: number }) {
   const aller_a = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const chef = droit("trajets") || droit("equipe");
   const boutons: [string, () => void, string][] = [
     ...(miens ? [[T("Mon véhicule"), () => aller_a("mon-vehicule"), "M5 17h14M6 17l1.5-6h9L18 17M8 17v2M16 17v2M7 11l1-3h8l1 3"] as [string, () => void, string]]
       : libres ? [[T("Prendre un véhicule"), () => aller_a("vehicules"), "M5 17h14M6 17l1.5-6h9L18 17M8 17v2M16 17v2M7 11l1-3h8l1 3"] as [string, () => void, string]] : []),
-    ...(affiche(t, "chantiers") && (chef || t.projets.some((x) => x.actif)) ? [[T("Mes chantiers"), () => aller_a("chantiers"), "M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"] as [string, () => void, string]] : []),
+    ...(affiche(t, "chantiers") && (chef || t.projets.some((x) => x.actif)) ? [[T("Mes chantiers"), () => aller("chantiers"), "M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"] as [string, () => void, string]] : []),
     [T("Noter un plein"), () => aller("tickets"), "M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 7h5v4H7zM15 12h2a1 1 0 0 1 1 1v4a1.5 1.5 0 0 0 3 0V9l-3-3"],
     ...(droit("comptabilite") && affiche(t, "devis") ? [[T("Faire un devis"), () => aller("devis"), "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"] as [string, () => void, string]] : []),
-    ...(chef && affiche(t, "missions") ? [[T("Planning"), () => aller("flotte", "missions"), "M4 6h16M4 12h16M4 18h10"] as [string, () => void, string]] : []),
+    ...(chef && affiche(t, "missions") ? [[T("Planning de l'équipe"), () => (affiche(t, "chantiers") ? aller("chantiers", "planning") : aller("flotte", "missions")), "M4 6h16M4 12h16M4 18h10"] as [string, () => void, string]] : []),
     ...(!droit("trajets") && !droit("entretien") ? [[T("Écrire au responsable"), () => aller_a("ecrire"), "M4 5h16v11H8l-4 4z"] as [string, () => void, string]] : []),
   ];
   return (
@@ -362,7 +362,7 @@ function Raccourcis({ t, droit, aller, miens, libres }: PropsPro & { aller: (o: 
   );
 }
 
-export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | "tickets", vue?: string) => void }) {
+export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | "tickets" | "chantiers", vue?: string) => void }) {
   const { t, faire } = p;
   const miens = t.vehicules.filter((v) => v.trajet?.membre === t.moi.id);
   const libres = t.vehicules.filter((v) => !v.trajet && !v.loue);
@@ -378,7 +378,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
       <MesMissions {...p} />
       <MesCles t={p.t} faire={p.faire} />
-      {affiche(t, "chantiers") && <div id="chantiers" className="scroll-mt-4"><Chantiers {...p} aller={() => p.aller("devis")} /></div>}
+
       <MesReservations {...p} />
       {miens.length > 0 && (
         <div id="mon-vehicule" className="scroll-mt-4">

@@ -220,7 +220,7 @@ export default function Flotte(p: PropsPro) {
   const liste = trouves.filter(garde).sort((a, b) => ordre(a) - ordre(b));
   return (
     <div className="space-y-2.5">
-      <SousOnglets nom={T("Flotte")} valeur={vue} changer={setVue} choix={[["vehicules", T("Véhicules")], ["planning", T("Planning")], ["etats", T("État des lieux")], ["historique", T("Historique")], ...(affiche(t, "missions") || vue === "missions" ? [["missions", T("Missions")] as ["missions", string]] : []), ...(t.structure.secteur !== "Famille" || (t.locations ?? []).length > 0 ? [["locations", T("Locations")] as ["locations", string]] : []), ["usage", T("Coûts et usage")]]} />
+      <SousOnglets nom={T("Flotte")} valeur={vue} changer={setVue} choix={[["vehicules", T("Véhicules")], ["planning", T("Planning des véhicules")], ["etats", T("État des lieux")], ["historique", T("Historique")], ...(affiche(t, "missions") || vue === "missions" ? [["missions", T("Planning de l'équipe")] as ["missions", string]] : []), ...(t.structure.secteur !== "Famille" || (t.locations ?? []).length > 0 ? [["locations", T("Locations")] as ["locations", string]] : []), ["usage", T("Coûts et usage")]]} />
       {vue === "missions" && <PlanMissions {...p} />}
       {vue === "locations" && <Locations {...p} />}
       {vue === "vehicules" && (

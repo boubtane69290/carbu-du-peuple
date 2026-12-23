@@ -333,7 +333,7 @@ export default function Chantiers(props: PropsPro & { aller?: () => void }) {
           </div>
           <MateriauxPartout {...props} actifs={actifs} />
           {actifs.length === 0 ? (
-            <p>{T("Aucun chantier en cours. Le responsable en ajoute dans l'onglet Gestion, rubrique « Chantiers, clients et tournées ».")}</p>
+            <p>{T("Aucun chantier en cours. Le responsable en ajoute plus bas, dans « Chantiers, clients et tournées ».")}</p>
           ) : (
             <ul className="space-y-2">
               {actifs.map((p) => {

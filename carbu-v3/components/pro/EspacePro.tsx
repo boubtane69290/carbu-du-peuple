@@ -31,7 +31,9 @@ import { useStocke } from "@/lib/stockage";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 
 type Ecran = "chargement" | "connexion" | "motdepasse" | "creation" | "choix" | "tableau";
-import { Menu, type Onglet } from "@/components/pro/Menu";
+import { MenuPanneau, type Onglet } from "@/components/pro/Menu";
+import { Cloche } from "@/components/pro/Cloche";
+import OngletChantiers from "@/components/pro/OngletChantiers";
 interface Espace {
   id: string;
   nom: string;
@@ -250,25 +252,29 @@ export default function EspacePro() {
         gestion: urgentes.filter((a) => a.onglet === "gestion").length,
       }
     : null;
-  const onglets: [Onglet, string, boolean][] = [
-    ["journee", T("Ma journée"), true],
-    ["flotte", T("Flotte"), droit("trajets")],
-    ["suivi", T("Suivi"), droit("trajets") || droit("entretien")],
-    ["tickets", T("Tickets"), true],
-    ["devis", T("Devis et factures"), droit("comptabilite") && (!t || affiche(t, "devis"))],
-    ["gestion", droit("equipe") ? T("Gestion") : T("Compte"), true],
+  // Tous les onglets possibles, du plus utile au moins utile : les 4 premiers vont dans la barre du bas, le reste dans « Plus ».
+  const onglets: [Onglet, string, boolean, string][] = [
+    ["journee", T("Ma journée"), true, "M3 11.5 12 4l9 7.5M5 10v10h14V10M10 20v-6h4v6"],
+    ["chantiers", T("Chantiers"), !!t && affiche(t, "chantiers"), "M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"],
+    ["devis", T("Devis"), droit("comptabilite") && (!t || affiche(t, "devis")), "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"],
+    ["tickets", T("Frais"), true, "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"],
+    ["flotte", T("Flotte"), droit("trajets"), "M3 16V7h11v9M14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
+    ["suivi", T("Suivi"), droit("trajets") || droit("entretien"), "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"],
+    ["gestion", droit("equipe") ? T("Gestion") : T("Compte"), true, "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"],
   ];
-  const visibles = onglets.filter(([, , v]) => v).length;
+  const disponibles = onglets.filter(([, , v]) => v);
+  const barre = disponibles.slice(0, 4);
+  const [menu, setMenu] = useState(false);
 
   return (
     <div className="mx-auto min-h-dvh max-w-xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <header className="bg-brume px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-4">
         <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-3">
-            {t && ecran === "tableau" && <Menu t={t} visibles={onglets.filter(([, , v]) => v).map(([o]) => o)} aller={setOnglet} />}
-            <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">{T("Changer de mode")}</Link>
+          <Link href="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">{T("Changer de mode")}</Link>
+          <span className="flex items-center gap-2">
+            <ChoixLangue valeur={langue} changer={setLangue} style="max-w-[9rem] border border-gris/40 bg-white" />
+            {t && ecran === "tableau" && <Cloche t={t} droit={droit} aller={(o) => { setOnglet(o); window.scrollTo(0, 0); }} />}
           </span>
-          <ChoixLangue valeur={langue} changer={setLangue} style="max-w-[50%] border border-gris/40 bg-white" />
         </div>
         <h1 className="mt-2 text-3xl leading-tight font-extrabold">{t && ecran === "tableau" ? t.structure.nom : T("Espace Pro, Flottes & Locations")}</h1>
       </header>
@@ -370,11 +376,13 @@ export default function EspacePro() {
                 faire={faire}
                 aller={(o, vue) => {
                   if (o === "flotte" && vue) try { sessionStorage.setItem("fx-flotte-vue", vue); } catch {}
+                  if (o === "chantiers" && vue) try { sessionStorage.setItem("fx-chantiers-vue", vue); } catch {}
                   setOnglet(o);
                   window.scrollTo(0, 0);
                 }}
               />
             )}
+            {onglet === "chantiers" && affiche(t, "chantiers") && <OngletChantiers t={t} droit={droit} faire={faire} aller={() => setOnglet("devis")} />}
             {onglet === "flotte" && droit("trajets") && <Flotte t={t} droit={droit} faire={faire} />}
             {onglet === "suivi" && (droit("trajets") || droit("entretien")) && <Suivi t={t} droit={droit} faire={faire} />}
             {onglet === "tickets" && <Tickets t={t} droit={droit} faire={faire} />}
@@ -385,11 +393,12 @@ export default function EspacePro() {
           </>
         )}
       </main>
+      {menu && t && <MenuPanneau t={t} droit={droit} pages={disponibles.slice(4).map(([o, n, , tr]) => [o, n, tr])} visibles={disponibles.map(([o]) => o)} aller={(o) => { setOnglet(o); setInfo(null); window.scrollTo(0, 0); }} fermer={() => setMenu(false)} />}
 
       {ecran === "tableau" && t && (
         <nav aria-label={T("Espace Pro")} className="fixed inset-x-0 bottom-0 z-10 border-t border-trait bg-white pb-[env(safe-area-inset-bottom)]">
           <ul className="mx-auto flex max-w-xl">
-            {onglets.filter(([, , visible]) => visible).map(([id, nom]) => (
+            {barre.map(([id, nom, , trace]) => (
               <li key={id} className="flex-1">
                 <button
                   type="button"
@@ -399,18 +408,26 @@ export default function EspacePro() {
                     setInfo(null);
                     window.scrollTo(0, 0);
                   }}
-                  className={`relative flex h-16 w-full items-center justify-center gap-1 border-t-2 px-0.5 text-center leading-tight hyphens-auto [overflow-wrap:anywhere] ${visibles > 5 ? "text-[0.8rem]" : "text-[0.95rem]"} ${onglet === id ? "border-route font-extrabold" : "border-transparent text-gris"}`}
+                  className={`relative flex h-16 w-full flex-col items-center justify-center gap-0.5 border-t-2 px-0.5 text-center text-[0.8rem] leading-tight font-semibold ${onglet === id ? "border-route text-route" : "border-transparent text-gris"}`}
                 >
-                  {nom}
-                  {!!alertes?.[id] && (
-                    <span className="absolute end-1 top-0.5 grid min-w-5 place-items-center rounded-full bg-perte px-1 text-sm font-semibold text-white">
-                      {alertes[id]}
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={trace} /></svg>
+                  <span className="max-w-full truncate">{nom}</span>
+                  {!!alertes?.[id as keyof typeof alertes] && (
+                    <span className="absolute end-2 top-1 grid min-w-5 place-items-center rounded-full bg-perte px-1 text-xs font-semibold text-white">
+                      {alertes[id as keyof typeof alertes]}
                       <span className="sr-only">{" "}{T("à traiter")}</span>
                     </span>
                   )}
                 </button>
               </li>
             ))}
+            <li className="flex-1">
+              <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog"
+                className={`relative flex h-16 w-full flex-col items-center justify-center gap-0.5 border-t-2 px-0.5 text-center text-[0.8rem] leading-tight font-semibold ${!barre.some(([id]) => id === onglet) ? "border-route text-route" : "border-transparent text-gris"}`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+                <span>{T("Plus")}</span>
+              </button>
+            </li>
           </ul>
         </nav>
       )}
