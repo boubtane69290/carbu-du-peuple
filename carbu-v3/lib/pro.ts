@@ -322,6 +322,8 @@ export interface Projet {
   client?: string | null;
   client_nom?: string | null;
   client_telephone?: string | null;
+  lien?: string | null; // accès du sous-traitant
+  lien_nom?: string | null;
   note?: string;
 }
 export type Sorte = "tache" | "materiau" | "course" | "bord" | "stock" | "outil";

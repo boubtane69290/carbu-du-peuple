@@ -156,6 +156,9 @@ create index if not exists projets_structure on carbu.projets (structure_id);
 alter table carbu.projets add column if not exists adresse text not null default '';
 alter table carbu.projets add column if not exists client_id uuid;
 alter table carbu.projets add column if not exists note text not null default '';
+-- Accès d'un sous-traitant : un lien secret limité à ce chantier, que le responsable peut couper.
+alter table carbu.projets add column if not exists lien text unique;
+alter table carbu.projets add column if not exists lien_nom text not null default '';
 
 -- Péage, parking, lavage, AdBlue : les dépenses qui ne sont pas du carburant.
 create table if not exists carbu.frais (
@@ -667,6 +670,7 @@ create table if not exists carbu.elements (
   fait_le timestamptz,
   cree_le timestamptz not null default now()
 );
+alter table carbu.elements add column if not exists fait_nom text not null default ''; -- coché par un sous-traitant
 create index if not exists elements_structure on carbu.elements (structure_id, sorte);
 alter table carbu.elements enable row level security;
 
@@ -1771,11 +1775,12 @@ begin
       where v.structure_id = p_structure and v.actif),
     -- Le nom et le téléphone du client du chantier : l'équipe sur place peut l'appeler.
     'projets', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'actif', actif, 'adresse', adresse, 'client', client_id, 'note', note,
-        'client_nom', (select c.nom from carbu.clients c where c.id = client_id), 'client_telephone', (select c.telephone from carbu.clients c where c.id = client_id)) order by nom), '[]')
+        'client_nom', (select c.nom from carbu.clients c where c.id = client_id), 'client_telephone', (select c.telephone from carbu.clients c where c.id = client_id),
+        'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end) order by nom), '[]')
       from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta)),
     'elements', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'sorte', e.sorte, 'projet', e.projet_id, 'vehicule', e.vehicule_id, 'libelle', e.libelle,
         'quantite', e.quantite, 'unite', e.unite, 'prix_ht', case when compta or trajets then e.prix_ht end, 'seuil', e.seuil, 'etat', e.etat,
-        'membre', e.membre_id, 'nom', m.nom, 'depuis', e.depuis, 'fait_par', f.nom, 'fait_le', e.fait_le, 'cree_par', e.cree_par) order by e.cree_le), '[]')
+        'membre', e.membre_id, 'nom', m.nom, 'depuis', e.depuis, 'fait_par', coalesce(f.nom, nullif(e.fait_nom, '')), 'fait_le', e.fait_le, 'cree_par', e.cree_par) order by e.cree_le), '[]')
       from carbu.elements e left join carbu.membres m on m.id = e.membre_id left join carbu.membres f on f.id = e.fait_par
       where e.structure_id = p_structure and (e.etat = 'a_faire' or e.sorte in ('bord', 'stock', 'outil', 'materiau') or e.fait_le > now() - interval '30 days')),
     'reservations', (select coalesce(jsonb_agg(x.j order by x.debut), '[]') from (
@@ -3130,7 +3135,7 @@ begin
     end if;
     update carbu.elements set membre_id = p_membre, depuis = case when p_membre is null then null else now() end, fait_par = moi.id, fait_le = now() where id = e.id;
   else
-    update carbu.elements set etat = p_etat, fait_par = case when p_etat = 'a_faire' then null else moi.id end,
+    update carbu.elements set etat = p_etat, fait_par = case when p_etat = 'a_faire' then null else moi.id end, fait_nom = '',
       fait_le = case when p_etat = 'a_faire' then null else now() end where id = e.id;
   end if;
 end $$;
@@ -3307,6 +3312,56 @@ begin
   delete from carbu.modeles where id = m.id;
 end $$;
 
+-- Le responsable crée ou coupe le lien d'un sous-traitant pour un chantier.
+create or replace function public.pro_lien_chantier(p_id uuid, p_nom text, p_couper boolean default false) returns text
+language plpgsql security definer set search_path = '' as $$
+declare p carbu.projets; moi carbu.membres;
+begin
+  select * into p from carbu.projets where id = p_id for update;
+  if not found then raise exception 'Ce chantier ou ce client n''existe plus.'; end if;
+  moi := carbu.moi(p.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p_couper then
+    update carbu.projets set lien = null, lien_nom = '' where id = p.id;
+    return null;
+  end if;
+  if length(trim(coalesce(p_nom, ''))) < 2 then raise exception 'Écrivez le nom du sous-traitant.'; end if;
+  update carbu.projets set lien = coalesce(lien, replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')),
+    lien_nom = left(trim(p_nom), 120) where id = p.id returning lien into p.lien;
+  return p.lien;
+end $$;
+
+-- Le sous-traitant ouvre le lien, sans compte : ce chantier seulement, sans prix ni client.
+create or replace function public.pro_chantier_public(p_lien text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare p carbu.projets;
+begin
+  if coalesce(length(p_lien), 0) <> 64 then raise exception 'Ce lien n''est pas valable.'; end if;
+  select * into p from carbu.projets where lien = p_lien and actif;
+  if not found then raise exception 'Ce lien n''est plus valable. Demandez-en un nouveau à l''entreprise.'; end if;
+  return jsonb_build_object('nom', p.nom, 'adresse', p.adresse, 'note', p.note, 'pour', p.lien_nom,
+    'entreprise', (select nom from carbu.structures where id = p.structure_id),
+    'taches', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'libelle', e.libelle, 'etat', e.etat, 'fait_le', e.fait_le,
+        'fait_par', coalesce(m.nom, nullif(e.fait_nom, ''))) order by e.cree_le), '[]')
+      from carbu.elements e left join carbu.membres m on m.id = e.fait_par where e.projet_id = p.id and e.sorte = 'tache'),
+    'materiaux', (select coalesce(jsonb_agg(jsonb_build_object('libelle', e.libelle, 'quantite', e.quantite, 'unite', e.unite, 'etat', e.etat) order by e.cree_le), '[]')
+      from carbu.elements e where e.projet_id = p.id and e.sorte = 'materiau'));
+end $$;
+
+-- Le sous-traitant coche une tâche de ce chantier. Son nom est gardé avec la tâche.
+create or replace function public.pro_chantier_tache(p_lien text, p_id uuid, p_fait boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare p carbu.projets;
+begin
+  if coalesce(length(p_lien), 0) <> 64 then raise exception 'Ce lien n''est pas valable.'; end if;
+  select * into p from carbu.projets where lien = p_lien and actif;
+  if not found then raise exception 'Ce lien n''est plus valable. Demandez-en un nouveau à l''entreprise.'; end if;
+  update carbu.elements set etat = case when p_fait then 'fait' else 'a_faire' end, fait_par = null,
+    fait_nom = case when p_fait then left(p.lien_nom || ' (sous-traitant)', 160) else '' end, fait_le = case when p_fait then now() end
+    where id = p_id and projet_id = p.id and sorte = 'tache';
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+end $$;
+
 create or replace function public.pro_vente_signature(p_id uuid) returns text
 language plpgsql stable security definer set search_path = '' as $$
 declare v carbu.ventes;
@@ -3324,7 +3379,7 @@ do $$ declare f record; begin
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.nspname = 'public' then
       execute format('grant execute on function %s to authenticated', f.sig);
-      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire', 'pro_devis_public', 'pro_devis_signer') then execute format('grant execute on function %s to anon', f.sig); end if;
+      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire', 'pro_devis_public', 'pro_devis_signer', 'pro_chantier_public', 'pro_chantier_tache') then execute format('grant execute on function %s to anon', f.sig); end if;
     end if;
   end loop;
 end $$;

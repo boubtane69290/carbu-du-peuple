@@ -7,8 +7,9 @@ import { useState } from "react";
 import { Coche } from "@/components/pro/Accueil";
 import { Bloc, Bouton, carte, Choix, Formulaire, SousOnglets, Texte } from "@/components/pro/ui";
 import { locale, t as T } from "@/lib/langue";
+import { partager } from "@/lib/partage";
 import { argent } from "@/lib/monnaie-pro";
-import type { Element, LigneVente, Projet, PropsPro, Sorte, Tableau } from "@/lib/pro";
+import { base, type Element, type LigneVente, type Projet, type PropsPro, type Sorte, type Tableau } from "@/lib/pro";
 
 const chef = (droit: PropsPro["droit"]) => droit("trajets") || droit("equipe") || droit("entretien") || droit("comptabilite");
 const nombre = (s: string) => (s.trim() ? Number(s.replace(/\s/g, "").replace(",", ".")) : null);
@@ -132,6 +133,45 @@ function Marge({ t, p, materiaux }: { t: Tableau; p: Projet; materiaux: number }
   );
 }
 
+/** Un lien pour un sous-traitant : il voit ce chantier seulement, sans prix ni client, et coche ses tâches. */
+function SousTraitant({ faire, p }: Pick<PropsPro, "t" | "faire"> & { p: Projet }) {
+  const [nom, setNom] = useState(p.lien_nom ?? "");
+  const [ouvert, setOuvert] = useState(false);
+  const [info, setInfo] = useState("");
+  const envoyer = async (lien: string) => {
+    await partager([T("Bonjour {a}, voici le chantier « {b} » :", { a: p.lien_nom || nom, b: p.nom }), T("Vous y trouvez l'adresse, les tâches et les matériaux. Cochez les tâches faites."), `${location.origin}/chantier#${lien}`].join("\n"));
+  };
+  if (p.lien) return (
+    <div className="space-y-2 rounded-lg bg-brume p-3">
+      <p>{T("Accès ouvert pour {a}.", { a: p.lien_nom ?? "" })}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Bouton style="clair" onClick={() => envoyer(p.lien!)}>{T("Envoyer le lien")}</Bouton>
+        <Bouton style="clair" onClick={() => confirm(T("Couper l'accès de {a} ? Le lien ne marchera plus.", { a: p.lien_nom ?? "" })) && faire("lien_chantier", { p_id: p.id, p_nom: "", p_couper: true }, T("Accès coupé."))}>{T("Couper l'accès")}</Bouton>
+      </div>
+    </div>
+  );
+  if (!ouvert) return <button type="button" onClick={() => setOuvert(true)} className="min-h-11 font-semibold underline underline-offset-4">{T("Donner accès à un sous-traitant")}</button>;
+  return (
+    <div className="space-y-2 rounded-lg bg-brume p-3">
+      <p className="text-sm">{T("Il verra l'adresse, la note, les tâches et les matériaux de ce chantier seulement. Pas les prix, pas le client, pas le reste de l'entreprise.")}</p>
+      <Formulaire bouton={T("Créer le lien")} annuler={() => setOuvert(false)} envoyer={async () => {
+        if (nom.trim().length < 2) return T("Écrivez le nom du sous-traitant.");
+        try {
+          const lien = await base<string>("lien_chantier", { p_id: p.id, p_nom: nom, p_couper: false });
+          await envoyer(lien);
+          await faire("fiche_chantier", { p_id: p.id, p_adresse: p.adresse ?? "", p_client: p.client ?? null, p_note: p.note ?? "" }, T("Lien créé. Vous pouvez couper l'accès à tout moment."));
+          setOuvert(false);
+        } catch (e) {
+          setInfo(e instanceof Error ? e.message : "");
+        }
+      }}>
+        <Texte nom={T("Nom du sous-traitant")} maxLength={120} valeur={nom} changer={setNom} />
+      </Formulaire>
+      {info && <p role="alert" className="text-perte">{info}</p>}
+    </div>
+  );
+}
+
 function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fermer: () => void; aller?: () => void }) {
   const [vue, setVue] = useState<"tache" | "materiau" | "course" | "photos" | "documents">("tache");
   const [modifier, setModifier] = useState(false);
@@ -176,6 +216,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
           </label>
         </Formulaire>
       )}
+      {(droit("trajets") || droit("equipe")) && <SousTraitant t={t} faire={faire} p={p} />}
       <SousOnglets nom={T("Listes du chantier")} valeur={vue} changer={setVue} choix={[
         ["tache", `${T("Tâches")} (${liste(t, "tache", (e) => e.projet === p.id && e.etat === "a_faire").length})`],
         ["materiau", `${T("Matériaux")} (${materiaux.filter((e) => e.etat === "a_faire").length})`],
