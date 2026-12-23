@@ -9,6 +9,7 @@ import { Signature } from "@/components/pro/Signature";
 import { Bloc, Bouton, carte, Choix, Formulaire, Plus, SousOnglets, Texte } from "@/components/pro/ui";
 import { type DocumentDessin, enregistrer, partagerFichier, versImage, versPdf } from "@/lib/dessin-document";
 import { telecharger, versTableur } from "@/lib/export-pro";
+import { nomFec, versFec } from "@/lib/fec";
 import { partager } from "@/lib/partage";
 import { useStocke } from "@/lib/stockage";
 import { Dicter, suite } from "@/components/pro/Dicter";
@@ -335,6 +336,13 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
           <Choix nom={T("Ce que vous vendez")} valeur={categorie} changer={(x) => setCategorie(x as Vente["categorie"])} options={NOMS_CATEGORIE.map(([k, n]) => [k, T(n)])} />
           {categorie !== "PS" && <Texte nom={T("Adresse de livraison, si elle est différente")} maxLength={300} valeur={libre.livraison ?? ""} changer={(x) => setLibre({ ...libre, livraison: x })} />}
           {m.details.map((d) => <Texte key={d} nom={T(NOMS_DETAILS[d])} maxLength={120} valeur={details[d] ?? ""} changer={(x) => setDetails({ ...details, [d]: x })} />)}
+          {Object.keys(details).filter((d) => !m.details.includes(d)).map((d) => (
+            <div key={d} className="flex items-end gap-2">
+              <div className="min-w-0 flex-1"><Texte nom={NOMS_DETAILS[d] ? T(NOMS_DETAILS[d]) : d} maxLength={120} valeur={details[d] ?? ""} changer={(x) => setDetails({ ...details, [d]: x })} /></div>
+              <button type="button" onClick={() => { const x = { ...details }; delete x[d]; setDetails(x); }} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>
+            </div>
+          ))}
+          <ChampLibre ajouter={(nom, valeur) => setDetails({ ...details, [nom]: valeur })} pris={Object.keys(details)} />
           <Texte nom={T("Date de la prestation ou de la vente")} type="date" valeur={datePrestation} changer={setDatePrestation} />
           {type === "facture" && (
             <ChoixLibre nom={T("Date limite de paiement")} valeur={echeance} changer={setEcheance} type="date"
@@ -387,6 +395,25 @@ function MesPrix({ t, faire }: PropsPro) {
 }
 
 /** Tout ce qui est écrit sur le document, avec les mentions obligatoires : la même liste sert à l'écran, à l'image et au PDF. */
+/** Un champ de plus sur le document : « N° de commande », « Référence client », ce que le client demande. */
+function ChampLibre({ ajouter, pris }: { ajouter: (nom: string, valeur: string) => void; pris: string[] }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [nom, setNom] = useState("");
+  const [valeur, setValeur] = useState("");
+  if (pris.length >= 12) return null;
+  if (!ouvert) return <button type="button" onClick={() => setOuvert(true)} className="min-h-11 font-semibold underline underline-offset-4">{T("Ajouter un champ (n° de commande, référence…)")}</button>;
+  return (
+    <div className="space-y-2 rounded-lg bg-brume p-3">
+      <Texte nom={T("Nom du champ")} placeholder={T("N° de commande")} maxLength={40} valeur={nom} changer={setNom} />
+      <Texte nom={T("Valeur")} maxLength={120} valeur={valeur} changer={setValeur} />
+      <div className="grid grid-cols-2 gap-2">
+        <Bouton onClick={() => { const n = nom.trim(); if (n.length < 2 || pris.includes(n) || !valeur.trim()) return; ajouter(n, valeur.trim()); setNom(""); setValeur(""); setOuvert(false); }}>{T("Ajouter")}</Bouton>
+        <Bouton style="clair" onClick={() => setOuvert(false)}>{T("Annuler")}</Bouton>
+      </div>
+    </div>
+  );
+}
+
 type Saisie = LigneVente & { saisie: string; saisieAchat: string; saisieRemise: string };
 const versSaisie = (l: LigneVente): Saisie => ({ ...l, saisie: l.prix_ht ? String(l.prix_ht) : "", saisieAchat: l.achat != null ? String(l.achat) : "", saisieRemise: l.remise ? String(l.remise) : "" });
 
@@ -436,7 +463,7 @@ export function lignesDocument(v: Vente, t: Tableau, signature: string | null): 
       ...oui(v.type === "facture" && k.situation, { texte: T("Avancement total des travaux : {a} %", { a: (k.situation ?? 0).toLocaleString(locale()) }), gras: true }),
       { texte: T(NOMS_CATEGORIE.find(([c]) => c === v.categorie)![1]) },
       ...oui(v.objet, { texte: v.objet, gras: true }),
-      ...Object.entries(v.details).map(([d, x]) => ({ texte: `${T(NOMS_DETAILS[d] ?? d)} : ${x}` })),
+      ...Object.entries(v.details).map(([d, x]) => ({ texte: `${NOMS_DETAILS[d] ? T(NOMS_DETAILS[d]) : d} : ${x}` })),
       ...oui(v.type === "devis" && k.debut, { texte: T("Début des travaux : {a}", { a: jour(k.debut ?? null) }) }),
       ...oui(v.type === "devis" && k.duree, { texte: T("Durée des travaux : {a}", { a: k.duree ?? "" }) }),
     ],
@@ -744,27 +771,58 @@ function AuMois({ t }: { t: Tableau }) {
   );
 }
 
-/** Factures dont la date de paiement est passée. FULLX ne note pas les paiements : on vérifie, on relance, ou on cache. */
+/** Factures dont la date de paiement est passée. FULLX ne note pas les paiements : on vérifie, on relance, ou on cache.
+ * Trois niveaux de relance selon le retard : un rappel aimable, une relance ferme, puis une mise en demeure. */
+export function niveauRelance(jours: number): 1 | 2 | 3 {
+  return jours >= 30 ? 3 : jours >= 15 ? 2 : 1;
+}
+const NIVEAUX = { 1: "Rappel aimable", 2: "Relance ferme", 3: "Mise en demeure" } as const;
+
+function messageRelance(v: Vente, t: Tableau, niveau: 1 | 2 | 3) {
+  const nom = t.facturation?.raison || t.structure.nom;
+  const base = { a: v.numero ?? "", b: argent(v.ttc), c: jour(v.echeance) };
+  if (niveau === 1) return [T("Bonjour, sauf erreur de notre part, la facture {a} de {b} n'est pas encore réglée. Elle était à payer avant le {c}.", base), T("Merci de faire le nécessaire. Si c'est déjà fait, ne tenez pas compte de ce message."), nom];
+  if (niveau === 2) return [T("Bonjour, malgré notre premier rappel, la facture {a} de {b}, à payer avant le {c}, reste impayée.", base), T("Merci de la régler sous 8 jours ou de nous dire quand le paiement sera fait."), nom];
+  return [
+    T("Mise en demeure de payer"),
+    T("Malgré nos relances, la facture {a} de {b}, à payer avant le {c}, n'est toujours pas réglée.", base),
+    T("Nous vous mettons en demeure de la payer sous 8 jours à compter de ce message."),
+    v.client.pro === "oui" ? T("Des pénalités de retard et une indemnité forfaitaire de 40 € pour frais de recouvrement s'appliquent, comme indiqué sur la facture.") : T("Sans paiement dans ce délai, nous engagerons les démarches de recouvrement."),
+    nom,
+  ];
+}
+
 function EnRetard({ t }: { t: Tableau }) {
   const [vues, setVues] = useStocke<string[]>("pro-payees", []);
+  const [relances, setRelances] = useStocke<Record<string, string[]>>("pro-relances", {});
   const auj = new Date().toLocaleDateString("sv-SE");
+  const ilYa7 = new Date(Date.now() - 7 * 86_400_000).toLocaleDateString("sv-SE");
   const liste = (t.ventes ?? []).filter((v) => v.type === "facture" && v.statut === "emis" && v.echeance && v.echeance < auj && !vues.includes(v.id));
   if (!liste.length) return null;
+  const derniere = (id: string) => (relances[id] ?? []).at(-1);
+  // À relancer aujourd'hui : jamais relancée, ou pas depuis 7 jours.
+  const aFaire = liste.filter((v) => (derniere(v.id) ?? "") < ilYa7);
+  const retard = (v: Vente) => Math.floor((Date.parse(auj) - Date.parse(v.echeance!)) / 86_400_000);
   return (
     <div className={`${carte} border-s-8 border-s-perte`}>
-      <h3 className="text-lg font-extrabold">{T("Date de paiement passée ({a})", { a: liste.length })}</h3>
-      <p className="text-sm text-gris">{T("Vérifiez que ces factures sont payées. Sinon, relancez le client.")}</p>
+      <h3 className="text-lg font-extrabold">{T("À relancer aujourd'hui ({a})", { a: aFaire.length })}</h3>
+      <p className="text-sm text-gris">{T("Factures dont la date de paiement est passée : {a}. Vérifiez qu'elles sont payées, sinon relancez le client.", { a: liste.length })}</p>
       <ul className="space-y-2">
-        {liste.slice(0, 20).map((v) => (
-          <li key={v.id} className="space-y-1 rounded-lg bg-brume p-3">
-            <p className="font-semibold wrap-anywhere">{nomCourt(v)} · {v.client.nom} · {argent(v.ttc)}</p>
-            <p className="text-sm">{T("À payer avant le {a}.", { a: jour(v.echeance) })}</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Bouton style="clair" onClick={() => partager([T("Bonjour, sauf erreur de notre part, la facture {a} de {b} n'est pas encore réglée. Elle était à payer avant le {c}.", { a: v.numero ?? "", b: argent(v.ttc), c: jour(v.echeance) }), T("Merci de faire le nécessaire. Si c'est déjà fait, ne tenez pas compte de ce message."), t.facturation?.raison || t.structure.nom].join("\n"))}>{T("Relancer")}</Bouton>
-              <Bouton style="clair" onClick={() => setVues([...vues, v.id].slice(-500))}>{T("C'est payé, cacher")}</Bouton>
-            </div>
-          </li>
-        ))}
+        {[...aFaire, ...liste.filter((v) => !aFaire.includes(v))].slice(0, 30).map((v) => {
+          const n = Math.max(niveauRelance(retard(v)), Math.min(3, (relances[v.id]?.length ?? 0) + 1) as 1 | 2 | 3) as 1 | 2 | 3;
+          const d = derniere(v.id);
+          return (
+            <li key={v.id} className={`space-y-1 rounded-lg p-3 ${aFaire.includes(v) ? "bg-brume" : "bg-white opacity-80"}`}>
+              <p className="font-semibold wrap-anywhere">{nomCourt(v)} · {v.client.nom} · {argent(v.ttc)}</p>
+              <p className="text-sm">{T("À payer avant le {a}.", { a: jour(v.echeance) })} {T("Retard : {a} jour(s).", { a: retard(v) })}</p>
+              {d && <p className="text-sm text-gris">{T("Relancée {a} fois, la dernière le {b}.", { a: relances[v.id].length, b: jour(d) })}</p>}
+              <div className="grid grid-cols-2 gap-2">
+                <Bouton style="clair" onClick={async () => { await partager(messageRelance(v, t, n).join("\n")); setRelances({ ...relances, [v.id]: [...(relances[v.id] ?? []), auj].slice(-10) }); }}>{T(NIVEAUX[n])}</Bouton>
+                <Bouton style="clair" onClick={() => setVues([...vues, v.id].slice(-500))}>{T("C'est payé, cacher")}</Bouton>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -871,6 +929,12 @@ export default function Ventes(p: PropsPro) {
       )}
       <Bloc titre={T("Pour le comptable et la loi")} range>
         {toutes.some((v) => v.statut !== "brouillon" && v.type !== "devis") && <Bouton style="clair" onClick={exporter}>{T("Télécharger les factures pour Excel (CSV)")}</Bouton>}
+        {toutes.some((v) => v.statut !== "brouillon" && v.type !== "devis") && (
+          <>
+            <Bouton style="clair" onClick={() => telecharger(nomFec(t.facturation?.siren ?? "", an), versFec(toutes, an))}>{T("Journal des ventes au format FEC")}</Bouton>
+            <p className="text-sm text-gris">{T("Pour votre comptable : les écritures de vos ventes de l'année, prêtes à importer. Il y ajoute vos achats et votre banque.")}</p>
+          </>
+        )}
         {complet && p.droit("equipe") && !infos && <Bouton style="clair" onClick={() => setInfos(true)}>{T("Modifier mes informations de facturation")}</Bouton>}
         <ul className="list-disc space-y-1 ps-5 text-sm">
           <li>{T("Gardez vos factures 10 ans : téléchargez-les chaque année.")}</li>

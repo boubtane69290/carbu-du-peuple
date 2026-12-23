@@ -3036,7 +3036,10 @@ begin
     raise exception 'Un avoir corrige une facture émise.';
   end if;
   select coalesce(jsonb_object_agg(key, left(trim(value), 120)), '{}') into d from jsonb_each_text(case when jsonb_typeof(p_details) = 'object' then p_details else '{}' end)
-    where key in ('plaque', 'vehicule', 'km', 'depart', 'arrivee', 'distance', 'heure', 'reference', 'chantier', 'commande') and trim(coalesce(value, '')) <> '';
+    -- Les champs connus, et les champs libres que l'entreprise nomme elle-même (« N° de commande »…).
+    where (key in ('plaque', 'vehicule', 'km', 'depart', 'arrivee', 'distance', 'heure', 'reference', 'chantier', 'commande')
+      or (length(trim(key)) between 2 and 40 and key !~ '[[:cntrl:]]')) and trim(coalesce(value, '')) <> '';
+  if (select count(*) from jsonb_object_keys(d)) > 12 then raise exception 'Pas plus de 12 champs sur un document.'; end if;
   if p_source is not null and not exists (select 1 from carbu.ventes where id = p_source and structure_id = p_structure) then raise exception 'Document introuvable.'; end if;
   if p_location is not null and not exists (select 1 from carbu.locations where id = p_location and structure_id = p_structure) then raise exception 'Contrat introuvable.'; end if;
   if p_id is null then
