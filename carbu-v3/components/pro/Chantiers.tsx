@@ -1,6 +1,7 @@
 "use client";
 // Chantiers : la fiche (adresse, client, note), les tâches à cocher, les matériaux, et la liste de courses de l'équipe.
 // Le contenu des camionnettes se règle dans la fiche du véhicule et se vérifie à la prise et au retour.
+import { DocumentsChantier, PhotosChantier } from "@/components/pro/DocsChantier";
 import { useState } from "react";
 import { Coche } from "@/components/pro/Accueil";
 import { Bloc, Bouton, carte, Choix, Formulaire, SousOnglets, Texte } from "@/components/pro/ui";
@@ -106,7 +107,7 @@ export function Liste({ elements, faire, droit, t, vide }: PropsPro & { elements
 }
 
 function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fermer: () => void; aller?: () => void }) {
-  const [vue, setVue] = useState<"tache" | "materiau" | "course">("tache");
+  const [vue, setVue] = useState<"tache" | "materiau" | "course" | "photos" | "documents">("tache");
   const [modifier, setModifier] = useState(false);
   const [adresse, setAdresse] = useState(p.adresse ?? "");
   const [client, setClient] = useState(p.client ?? "");
@@ -115,11 +116,11 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
   const materiaux = liste(t, "materiau", (e) => e.projet === p.id);
   const total = materiaux.reduce((s, e) => s + (e.prix_ht ?? 0) * (e.quantite ?? 1), 0);
   const peutDevis = droit("comptabilite") && materiaux.length > 0;
-  const versDevis = () => {
-    const lignes: LigneVente[] = materiaux.map((e) => ({ designation: e.libelle, quantite: e.quantite ?? 1, unite: e.unite || "u", prix_ht: e.prix_ht ?? 0, tva: 20 }));
-    try { sessionStorage.setItem("fx-devis-depart", JSON.stringify({ lignes, objet: p.nom, client_id: p.client ?? null })); } catch {}
+  const versVentes = (type: "devis" | "facture", lignes: LigneVente[]) => {
+    try { sessionStorage.setItem("fx-devis-depart", JSON.stringify({ __type: type, lignes, objet: p.nom, client_id: p.client ?? null })); } catch {}
     aller?.();
   };
+  const versDevis = () => versVentes("devis", materiaux.map((e) => ({ designation: e.libelle, quantite: e.quantite ?? 1, unite: e.unite || "u", prix_ht: e.prix_ht ?? 0, tva: 20 })));
   return (
     <div className={`${carte} border-s-8 border-s-route`}>
       <div className="flex items-start justify-between gap-3">
@@ -152,6 +153,8 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         ["tache", `${T("Tâches")} (${liste(t, "tache", (e) => e.projet === p.id && e.etat === "a_faire").length})`],
         ["materiau", `${T("Matériaux")} (${materiaux.filter((e) => e.etat === "a_faire").length})`],
         ["course", `${T("Courses")} (${liste(t, "course", (e) => e.projet === p.id && e.etat === "a_faire").length})`],
+        ["photos", `${T("Photos")} (${(t.photos_chantier ?? []).filter((x) => x.projet === p.id).length})`],
+        ["documents", T("Bons et PV")],
       ]} />
       {vue === "tache" && <Liste t={t} faire={faire} droit={droit} elements={liste(t, "tache", (e) => e.projet === p.id)} vide="Aucune tâche. Ajoutez ce qu'il faut faire sur ce chantier." />}
       {vue === "materiau" && (
@@ -162,7 +165,9 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         </>
       )}
       {vue === "course" && <Liste t={t} faire={faire} droit={droit} elements={liste(t, "course", (e) => e.projet === p.id)} vide="Rien à acheter pour ce chantier." />}
-      <Ajouter t={t} faire={faire} droit={droit} sorte={vue} projet={p.id} key={vue} />
+      {vue === "photos" && <PhotosChantier t={t} faire={faire} droit={droit} p={p} />}
+      {vue === "documents" && <DocumentsChantier t={t} faire={faire} droit={droit} p={p} aller={versVentes} />}
+      {(vue === "tache" || vue === "materiau" || vue === "course") && <Ajouter t={t} faire={faire} droit={droit} sorte={vue} projet={p.id} key={vue} />}
     </div>
   );
 }

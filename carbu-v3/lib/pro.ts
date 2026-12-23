@@ -283,6 +283,25 @@ export interface Pointage {
   pause: number;
   corrige: boolean;
 }
+export interface Rapport {
+  id: string;
+  projet: string | null;
+  sorte: "bon" | "pv";
+  contenu: { date?: string; travaux?: string; heures?: string; materiel?: string; reserves?: string; sans_reserve?: boolean; adresse?: string; client?: string };
+  signe: boolean;
+  signe_nom: string;
+  par: string | null;
+  cree: string;
+}
+export interface PhotoChantier {
+  id: string;
+  projet: string;
+  moment: "avant" | "pendant" | "apres";
+  legende: string;
+  par: string | null;
+  membre: string | null;
+  cree: string;
+}
 export interface Absence {
   id: string;
   membre: string;
@@ -604,6 +623,8 @@ export interface Tableau {
   prix?: PrixPro[];
   elements?: Element[];
   pointages?: Pointage[];
+  rapports?: Rapport[];
+  photos_chantier?: PhotoChantier[];
   facturation?: Record<string, string> | null;
   rendez_vous?: RendezVous[];
   moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[] };

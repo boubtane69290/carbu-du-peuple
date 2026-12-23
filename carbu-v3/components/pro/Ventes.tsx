@@ -404,7 +404,7 @@ export function VueDocument({ d }: { d: DocumentDessin }) {
     </div>
     <h2 className="text-2xl font-extrabold">{d.titre}</h2>
     <div>{d.infos.map((x, i) => <p key={i} className={x.gras ? "font-semibold" : ""}>{x.texte}</p>)}</div>
-    <table className="w-full border-collapse text-start text-[0.8rem] sm:text-[0.95rem]">
+    {d.entetes.length > 0 && <table className="w-full border-collapse text-start text-[0.8rem] sm:text-[0.95rem]">
       <thead>
         <tr className="border-b-2 border-[#141212] text-start">
           {d.entetes.map((x, i) => <th key={i} className={`py-1 align-bottom ${i ? "ps-2 text-end" : "text-start"}`}>{x}</th>)}
@@ -417,7 +417,7 @@ export function VueDocument({ d }: { d: DocumentDessin }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </table>}
     <div className="ms-auto max-w-xs space-y-0.5">
       {d.totaux.map((x, i) => <p key={i} className={`flex justify-between ${x.gras ? "text-lg font-extrabold" : ""}`}><span>{x.libelle}</span><span>{x.valeur}</span></p>)}
     </div>
@@ -600,7 +600,8 @@ export default function Ventes(p: PropsPro) {
       const d = sessionStorage.getItem("fx-devis-depart");
       if (!d) return null;
       sessionStorage.removeItem("fx-devis-depart");
-      return { type: "devis", depart: JSON.parse(d) };
+      const { __type, ...depart } = JSON.parse(d);
+      return { type: __type === "facture" ? "facture" : "devis", depart };
     } catch {
       return null;
     }

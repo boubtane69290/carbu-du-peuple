@@ -12,6 +12,7 @@ export interface DocumentDessin {
   totaux: { libelle: string; valeur: string; gras?: boolean }[];
   mentions: { texte: string; gras?: boolean }[];
   signature?: { titre: string; image?: string; note?: string };
+  photos?: { image: string; legende: string }[]; // rapport photo : deux par ligne
   rtl?: boolean;
 }
 
@@ -127,7 +128,7 @@ export async function dessiner(d: DocumentDessin): Promise<{ toile: HTMLCanvasEl
     g.fillRect(MARGE, y, L - 2 * MARGE, 3);
     y += 12;
   };
-  enTete();
+  if (n) enTete();
   for (const r of d.lignes) {
     f(24);
     const morceaux = couper(g, r[0], largeurs[0] - 20);
@@ -159,6 +160,34 @@ export async function dessiner(d: DocumentDessin): Promise<{ toile: HTMLCanvasEl
     }
     y += 6;
     coupes.push(y);
+  }
+
+  // Deux photos par ligne ; le PDF peut couper entre deux lignes.
+  if (d.photos?.length) {
+    const w = (L - 2 * MARGE - 30) / 2;
+    for (let i = 0; i < d.photos.length && y < 11000; i += 2) {
+      let h = 0;
+      for (const [k, p] of d.photos.slice(i, i + 2).entries()) {
+        const img = await charger(p.image);
+        const x = d.rtl ? L - MARGE - w - k * (w + 30) : MARGE + k * (w + 30);
+        let ph = 0;
+        if (img) {
+          ph = Math.min(w * 0.9, (img.height * w) / img.width);
+          const pw = (img.width * ph) / img.height;
+          g.drawImage(img, x + (w - pw) / 2, y, pw, ph);
+        }
+        f(20);
+        let ly = y + ph + 8;
+        for (const l of couper(g, p.legende, w).slice(0, 3)) {
+          g.textAlign = d.rtl ? "right" : "left";
+          g.fillText(l, d.rtl ? x + w : x, ly);
+          ly += 26;
+        }
+        h = Math.max(h, ly - y);
+      }
+      y += h + 24;
+      coupes.push(y);
+    }
   }
 
   if (d.signature) {

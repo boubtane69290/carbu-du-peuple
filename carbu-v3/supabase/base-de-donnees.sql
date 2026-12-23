@@ -659,6 +659,35 @@ create table if not exists carbu.elements (
 create index if not exists elements_structure on carbu.elements (structure_id, sorte);
 alter table carbu.elements enable row level security;
 
+-- Bon d'intervention et procès-verbal de réception, signés par le client sur le téléphone.
+create table if not exists carbu.rapports (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  projet_id uuid references carbu.projets on delete set null,
+  sorte text not null check (sorte in ('bon', 'pv')),
+  contenu jsonb not null default '{}' check (length(contenu::text) < 20000),
+  signature bytea,
+  signe_nom text not null default '',
+  cree_par uuid references carbu.membres on delete set null,
+  cree_le timestamptz not null default now()
+);
+create index if not exists rapports_structure on carbu.rapports (structure_id, cree_le desc);
+alter table carbu.rapports enable row level security;
+
+-- Photos du chantier (avant, pendant, après), pour le rapport photo envoyé au client.
+create table if not exists carbu.photos_chantier (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  projet_id uuid not null references carbu.projets on delete cascade,
+  membre_id uuid references carbu.membres on delete set null,
+  moment text not null default 'pendant' check (moment in ('avant', 'pendant', 'apres')),
+  legende text not null default '',
+  donnees bytea not null,
+  cree_le timestamptz not null default now()
+);
+create index if not exists photos_chantier_projet on carbu.photos_chantier (projet_id, cree_le);
+alter table carbu.photos_chantier enable row level security;
+
 -- Rendez-vous à l'atelier.
 create table if not exists carbu.rendez_vous (
   id uuid primary key default gen_random_uuid(),
@@ -1756,6 +1785,14 @@ begin
       from carbu.sinistres where structure_id = p_structure and entretien),
     'avances', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'nom', m.nom, 'le', o.le, 'montant', o.montant, 'detail', o.detail) order by o.le desc), '[]')
       from carbu.avances o join carbu.membres m on m.id = o.membre_id where o.structure_id = p_structure and (compta or o.membre_id = moi.id)),
+    'rapports', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'projet', r.projet_id, 'sorte', r.sorte, 'contenu', r.contenu, 'signe', r.signature is not null,
+        'signe_nom', r.signe_nom, 'par', m.nom, 'cree', r.cree_le) order by r.cree_le desc), '[]')
+      from carbu.rapports r left join carbu.membres m on m.id = r.cree_par
+      where r.structure_id = p_structure and r.cree_le > now() - interval '25 months'),
+    'photos_chantier', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'projet', x.projet_id, 'moment', x.moment, 'legende', x.legende, 'par', m.nom,
+        'membre', x.membre_id, 'cree', x.cree_le) order by x.cree_le), '[]')
+      from carbu.photos_chantier x join carbu.projets p on p.id = x.projet_id and p.actif left join carbu.membres m on m.id = x.membre_id
+      where x.structure_id = p_structure),
     'pointages', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'nom', m.nom, 'debut', o.debut, 'fin', o.fin, 'pause', o.pause_min,
         'corrige', o.corrige_par is not null) order by o.debut desc), '[]')
       from carbu.pointages o join carbu.membres m on m.id = o.membre_id
@@ -3145,6 +3182,85 @@ begin
   else
     update carbu.pointages set debut = p_debut, fin = p_fin, pause_min = greatest(0, least(coalesce(p_pause, 0), 600)), corrige_par = moi.id where id = o.id;
   end if;
+end $$;
+
+-- Bon d'intervention ou PV de réception, avec le nom et la signature du client.
+create or replace function public.pro_rapport(p_structure uuid, p_projet uuid, p_sorte text, p_contenu jsonb, p_nom text, p_signature text default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid;
+begin
+  if p_sorte not in ('bon', 'pv') then raise exception 'Cette action n''est pas possible.'; end if;
+  perform carbu.verifier_projet(p_structure, p_projet);
+  if jsonb_typeof(p_contenu) <> 'object' or length(p_contenu::text) >= 20000 then raise exception 'Le document est trop long.'; end if;
+  if length(trim(coalesce(p_nom, ''))) < 2 then raise exception 'Écrivez le nom du client.'; end if;
+  if (select count(*) from carbu.rapports where structure_id = p_structure and cree_le > now() - interval '1 day') >= 200 then
+    raise exception 'Trop de documents aujourd''hui. Réessayez demain.';
+  end if;
+  insert into carbu.rapports (structure_id, projet_id, sorte, contenu, signature, signe_nom, cree_par)
+    values (p_structure, p_projet, p_sorte, p_contenu, carbu.signature(p_signature), left(trim(p_nom), 120), moi.id) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.pro_rapport_signature(p_id uuid) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare r carbu.rapports;
+begin
+  select * into r from carbu.rapports where id = p_id;
+  if not found then raise exception 'Ce document n''existe plus.'; end if;
+  perform carbu.moi(r.structure_id);
+  return case when r.signature is not null then 'data:image/jpeg;base64,' || replace(encode(r.signature, 'base64'), E'\n', '') end;
+end $$;
+
+create or replace function public.pro_supprimer_rapport(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r carbu.rapports; moi carbu.membres;
+begin
+  select * into r from carbu.rapports where id = p_id;
+  if not found then return; end if;
+  moi := carbu.moi(r.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) and (r.cree_par is distinct from moi.id or r.cree_le < now() - interval '1 day') then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  delete from carbu.rapports where id = r.id;
+end $$;
+
+-- Une photo du chantier, déjà réduite sur le téléphone. 80 photos au plus par chantier.
+create or replace function public.pro_photo_chantier(p_projet uuid, p_moment text, p_legende text, p_photo text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare p carbu.projets; moi carbu.membres; d record; v_id uuid;
+begin
+  select * into p from carbu.projets where id = p_projet;
+  if not found then raise exception 'Ce chantier ou ce client n''existe plus.'; end if;
+  moi := carbu.moi(p.structure_id);
+  if p_moment not in ('avant', 'pendant', 'apres') then raise exception 'Cette action n''est pas possible.'; end if;
+  if (select count(*) from carbu.photos_chantier where projet_id = p.id) >= 80 then raise exception 'Ce chantier a déjà 80 photos. Supprimez-en.'; end if;
+  select * into d from carbu.decoder(p_photo, false);
+  insert into carbu.photos_chantier (structure_id, projet_id, membre_id, moment, legende, donnees)
+    values (p.structure_id, p.id, moi.id, p_moment, left(trim(coalesce(p_legende, '')), 200), d.donnees) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.pro_voir_photo_chantier(p_id uuid) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare x carbu.photos_chantier;
+begin
+  select * into x from carbu.photos_chantier where id = p_id;
+  if not found then raise exception 'Cette photo n''existe plus.'; end if;
+  perform carbu.moi(x.structure_id);
+  return 'data:image/jpeg;base64,' || replace(encode(x.donnees, 'base64'), E'\n', '');
+end $$;
+
+create or replace function public.pro_supprimer_photo_chantier(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare x carbu.photos_chantier; moi carbu.membres;
+begin
+  select * into x from carbu.photos_chantier where id = p_id;
+  if not found then return; end if;
+  moi := carbu.moi(x.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) and x.membre_id is distinct from moi.id then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  delete from carbu.photos_chantier where id = x.id;
 end $$;
 
 create or replace function public.pro_vente_signature(p_id uuid) returns text
