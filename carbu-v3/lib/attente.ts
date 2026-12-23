@@ -3,7 +3,7 @@
 import { base } from "@/lib/pro";
 
 /** Ce qui peut attendre sans risque : une seule ligne ajoutée, rien n'est modifié ni supprimé. */
-export const PEUT_ATTENDRE = new Set(["ticket", "frais", "ik", "recharge"]);
+export const PEUT_ATTENDRE = new Set(["ticket", "frais", "ik", "recharge", "element", "element_etat"]);
 const CLE = "fullx-attente";
 const HORS_LIGNE = "Pas de connexion internet. Vérifiez votre réseau, puis réessayez.";
 

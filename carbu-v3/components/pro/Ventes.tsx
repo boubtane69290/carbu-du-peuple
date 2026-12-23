@@ -594,7 +594,17 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
 
 export default function Ventes(p: PropsPro) {
   const { t } = p;
-  const [nouveau, setNouveau] = useState<{ type: Vente["type"]; depart?: Partial<Vente> } | null>(null);
+  // Arrivé depuis un chantier : le devis est prérempli avec ses matériaux.
+  const [nouveau, setNouveau] = useState<{ type: Vente["type"]; depart?: Partial<Vente> } | null>(() => {
+    try {
+      const d = sessionStorage.getItem("fx-devis-depart");
+      if (!d) return null;
+      sessionStorage.removeItem("fx-devis-depart");
+      return { type: "devis", depart: JSON.parse(d) };
+    } catch {
+      return null;
+    }
+  });
   const [infos, setInfos] = useState(false);
   const [vue, setVue] = useState<"tout" | "devis" | "facture">("tout");
   const toutes = t.ventes ?? [];

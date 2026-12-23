@@ -1,5 +1,6 @@
 "use client";
 
+import { ContenuBord, StockEtOutils } from "@/components/pro/Chantiers";
 import { CRITAIR, PNEUS } from "@/components/pro/InfosVehicule";
 import { promesse } from "@/components/pro/Questions";
 import Partager from "@/components/Partager";
@@ -384,7 +385,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
                       <Bouton style="clair" onClick={() => setOuvert(`parc:${v.id}`)}>{T("Dépôt, note, location")}</Bouton>
                       <Bouton style="clair" onClick={() => setOuvert(`copie:${v.id}`)}>{T("Copier")}</Bouton>
                     </div>
-                    {ouvert === `parc:${v.id}` && <FicheParc v={v} fermer={fermer} {...p} />}
+                    {ouvert === `parc:${v.id}` && <><FicheParc v={v} fermer={fermer} {...p} /><ContenuBord {...p} vehicule={v.id} /></>}
                     {ouvert === `copie:${v.id}` && <FicheVehicule modele={v} fermer={fermer} {...p} />}
                   </Plus>
                 </div>
@@ -405,6 +406,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
         </>
       )}
       {(droit("equipe") || droit("trajets") || droit("comptabilite")) && <Projets {...p} />}
+      {(droit("equipe") || droit("trajets") || droit("entretien")) && <StockEtOutils {...p} />}
       {droit("equipe") && <ReglagesEntreprise {...p} />}
       {miens.validites.length + miens.materiel.length > 0 && (
         <Bloc titre={T("Vos documents et votre matériel")} range nombre={miens.validites.length + miens.materiel.length}>

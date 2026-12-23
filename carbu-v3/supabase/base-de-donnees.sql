@@ -152,6 +152,10 @@ create table if not exists carbu.projets (
   cree_le timestamptz not null default now()
 );
 create index if not exists projets_structure on carbu.projets (structure_id);
+-- La fiche du chantier : adresse (pour y aller), client, note.
+alter table carbu.projets add column if not exists adresse text not null default '';
+alter table carbu.projets add column if not exists client_id uuid;
+alter table carbu.projets add column if not exists note text not null default '';
 
 -- Péage, parking, lavage, AdBlue : les dépenses qui ne sont pas du carburant.
 create table if not exists carbu.frais (
@@ -618,6 +622,29 @@ create table if not exists carbu.prix (
 );
 create index if not exists prix_structure on carbu.prix (structure_id, designation);
 alter table carbu.prix enable row level security;
+
+-- Les listes : tâches et matériaux d'un chantier, courses de l'équipe, contenu d'un véhicule, stock du dépôt, outils prêtés.
+create table if not exists carbu.elements (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  sorte text not null check (sorte in ('tache', 'materiau', 'course', 'bord', 'stock', 'outil')),
+  projet_id uuid references carbu.projets on delete cascade,
+  vehicule_id uuid references carbu.vehicules on delete cascade,
+  libelle text not null check (length(trim(libelle)) between 1 and 200),
+  quantite numeric(12, 2),
+  unite text not null default '',
+  prix_ht numeric(12, 2),
+  seuil numeric(12, 2), -- stock : prévenir sous cette quantité
+  etat text not null default 'a_faire' check (etat in ('a_faire', 'fait', 'achete', 'pose')),
+  membre_id uuid references carbu.membres on delete set null, -- outil : qui l'a
+  depuis timestamptz,
+  cree_par uuid references carbu.membres on delete set null,
+  fait_par uuid references carbu.membres on delete set null,
+  fait_le timestamptz,
+  cree_le timestamptz not null default now()
+);
+create index if not exists elements_structure on carbu.elements (structure_id, sorte);
+alter table carbu.elements enable row level security;
 
 -- Rendez-vous à l'atelier.
 create table if not exists carbu.rendez_vous (
@@ -1689,8 +1716,15 @@ begin
       left join lateral (select lieu_retour, fin, propre, niveaux from carbu.attributions
         where vehicule_id = v.id and fin is not null order by fin desc limit 1) z on true
       where v.structure_id = p_structure and v.actif),
-    'projets', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'actif', actif) order by nom), '[]')
+    -- Le nom et le téléphone du client du chantier : l'équipe sur place peut l'appeler.
+    'projets', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'actif', actif, 'adresse', adresse, 'client', client_id, 'note', note,
+        'client_nom', (select c.nom from carbu.clients c where c.id = client_id), 'client_telephone', (select c.telephone from carbu.clients c where c.id = client_id)) order by nom), '[]')
       from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta)),
+    'elements', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'sorte', e.sorte, 'projet', e.projet_id, 'vehicule', e.vehicule_id, 'libelle', e.libelle,
+        'quantite', e.quantite, 'unite', e.unite, 'prix_ht', case when compta or trajets then e.prix_ht end, 'seuil', e.seuil, 'etat', e.etat,
+        'membre', e.membre_id, 'nom', m.nom, 'depuis', e.depuis, 'fait_par', f.nom, 'fait_le', e.fait_le, 'cree_par', e.cree_par) order by e.cree_le), '[]')
+      from carbu.elements e left join carbu.membres m on m.id = e.membre_id left join carbu.membres f on f.id = e.fait_par
+      where e.structure_id = p_structure and (e.etat = 'a_faire' or e.sorte in ('bord', 'stock', 'outil', 'materiau') or e.fait_le > now() - interval '30 days')),
     'reservations', (select coalesce(jsonb_agg(x.j order by x.debut), '[]') from (
       select r.debut, jsonb_build_object('id', r.id, 'vehicule', r.vehicule_id, 'debut', r.debut, 'fin', r.fin, 'pour_moi', r.membre_id = moi.id,
         'nom', case when trajets or r.membre_id = moi.id then m.nom end, 'statut', r.statut, 'motif', case when trajets or r.membre_id = moi.id then r.motif end) as j
@@ -2958,6 +2992,105 @@ begin
   if p_accepte and coalesce(p_signature, '') = '' then raise exception 'Signez dans le cadre.'; end if;
   update carbu.ventes set statut = case when p_accepte then 'accepte' else 'refuse' end, accepte_le = case when p_accepte then now() end,
     signature = case when p_accepte then carbu.signature(p_signature) end, reponse_nom = left(trim(p_nom), 120), maj = now() where id = v.id;
+end $$;
+
+-- Fiche du chantier : adresse, client, note.
+create or replace function public.pro_fiche_chantier(p_id uuid, p_adresse text, p_client uuid, p_note text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare p carbu.projets; moi carbu.membres;
+begin
+  select * into p from carbu.projets where id = p_id;
+  if not found then raise exception 'Ce chantier ou ce client n''existe plus.'; end if;
+  moi := carbu.moi(p.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  if p_client is not null and not exists (select 1 from carbu.clients where id = p_client and structure_id = p.structure_id) then
+    raise exception 'Client introuvable.';
+  end if;
+  update carbu.projets set adresse = left(trim(coalesce(p_adresse, '')), 300), client_id = p_client, note = left(trim(coalesce(p_note, '')), 2000) where id = p.id;
+end $$;
+
+-- Ajouter ou modifier une ligne de liste. Tout le monde peut ajouter une tâche, un matériau ou une course ;
+-- le contenu des véhicules, le stock et les outils sont tenus par les responsables.
+create or replace function public.pro_element(p_structure uuid, p_id uuid, p_sorte text, p_projet uuid, p_vehicule uuid, p_libelle text,
+  p_quantite numeric default null, p_unite text default '', p_prix numeric default null, p_seuil numeric default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); chef boolean; v_id uuid; e carbu.elements;
+begin
+  chef := carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite');
+  if p_sorte not in ('tache', 'materiau', 'course', 'bord', 'stock', 'outil') then raise exception 'Cette liste n''existe pas.'; end if;
+  if p_sorte in ('bord', 'stock', 'outil') and not chef then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if length(trim(coalesce(p_libelle, ''))) < 1 then raise exception 'Écrivez ce qu''il faut.'; end if;
+  if coalesce(abs(p_quantite), 0) > 1000000 or coalesce(abs(p_prix), 0) > 1000000 or coalesce(abs(p_seuil), 0) > 1000000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  perform carbu.verifier_projet(p_structure, p_projet);
+  if p_sorte in ('tache', 'materiau') and p_projet is null then raise exception 'Choisissez le chantier.'; end if;
+  if p_sorte = 'bord' and (p_vehicule is null or not exists (select 1 from carbu.vehicules where id = p_vehicule and structure_id = p_structure)) then
+    raise exception 'Véhicule introuvable.';
+  end if;
+  if p_id is null then
+    if (select count(*) from carbu.elements where structure_id = p_structure) >= 5000 then raise exception 'Vos listes sont pleines. Supprimez des lignes terminées.'; end if;
+    insert into carbu.elements (structure_id, sorte, projet_id, vehicule_id, libelle, quantite, unite, prix_ht, seuil, cree_par)
+      values (p_structure, p_sorte, case when p_sorte in ('bord', 'stock', 'outil') then null else p_projet end, case when p_sorte = 'bord' then p_vehicule end,
+        left(trim(p_libelle), 200), p_quantite, left(trim(coalesce(p_unite, '')), 20), case when chef then p_prix end, p_seuil, moi.id)
+      returning id into v_id;
+  else
+    select * into e from carbu.elements where id = p_id and structure_id = p_structure;
+    if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+    if not chef and e.cree_par is distinct from moi.id then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+    update carbu.elements set libelle = left(trim(p_libelle), 200), quantite = p_quantite, unite = left(trim(coalesce(p_unite, '')), 20),
+      prix_ht = case when chef then p_prix else prix_ht end, seuil = p_seuil where id = e.id returning id into v_id;
+  end if;
+  return v_id;
+end $$;
+
+-- Cocher : tâche faite, course achetée, matériau posé. Stock : nouvelle quantité. Outil : prêté à quelqu'un, ou rendu.
+create or replace function public.pro_element_etat(p_id uuid, p_etat text, p_quantite numeric default null, p_membre uuid default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare e carbu.elements; moi carbu.membres;
+begin
+  select * into e from carbu.elements where id = p_id;
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  moi := carbu.moi(e.structure_id);
+  if p_etat not in ('a_faire', 'fait', 'achete', 'pose') then raise exception 'Cette action n''est pas possible.'; end if;
+  if e.sorte = 'stock' then
+    if p_quantite is null or p_quantite < 0 or p_quantite > 1000000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+    update carbu.elements set quantite = p_quantite, fait_par = moi.id, fait_le = now() where id = e.id;
+  elsif e.sorte = 'outil' then
+    if p_membre is not null and not exists (select 1 from carbu.membres where id = p_membre and structure_id = e.structure_id and actif) then
+      raise exception 'Personne introuvable dans l''équipe.';
+    end if;
+    update carbu.elements set membre_id = p_membre, depuis = case when p_membre is null then null else now() end, fait_par = moi.id, fait_le = now() where id = e.id;
+  else
+    update carbu.elements set etat = p_etat, fait_par = case when p_etat = 'a_faire' then null else moi.id end,
+      fait_le = case when p_etat = 'a_faire' then null else now() end where id = e.id;
+  end if;
+end $$;
+
+create or replace function public.pro_supprimer_element(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare e carbu.elements; moi carbu.membres;
+begin
+  select * into e from carbu.elements where id = p_id;
+  if not found then return; end if;
+  moi := carbu.moi(e.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite')) and e.cree_par is distinct from moi.id then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  delete from carbu.elements where id = e.id;
+end $$;
+
+-- Contenu du véhicule vérifié à la prise ou au retour : ce qui manque est signalé à l'entretien.
+create or replace function public.pro_manque_bord(p_vehicule uuid, p_manque text[], p_retour boolean default false) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_structure uuid; moi carbu.membres;
+begin
+  select structure_id into v_structure from carbu.vehicules where id = p_vehicule;
+  moi := carbu.moi(v_structure);
+  if coalesce(array_length(p_manque, 1), 0) = 0 then return; end if;
+  insert into carbu.messages (structure_id, type, de_membre, vehicule_id, texte, categorie)
+    values (v_structure, 'probleme', moi.id, p_vehicule,
+      left(case when p_retour then 'Manque à bord au retour : ' else 'Manque à bord au départ : ' end || array_to_string(p_manque[1:50], ', '), 1000), 'controle');
 end $$;
 
 create or replace function public.pro_vente_signature(p_id uuid) returns text

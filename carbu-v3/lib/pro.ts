@@ -290,6 +290,31 @@ export interface Projet {
   id: string;
   nom: string;
   actif: boolean;
+  adresse?: string;
+  client?: string | null;
+  client_nom?: string | null;
+  client_telephone?: string | null;
+  note?: string;
+}
+export type Sorte = "tache" | "materiau" | "course" | "bord" | "stock" | "outil";
+/** Une ligne de liste : tâche, matériau, course, contenu d'un véhicule, stock, outil. */
+export interface Element {
+  id: string;
+  sorte: Sorte;
+  projet: string | null;
+  vehicule: string | null;
+  libelle: string;
+  quantite: number | null;
+  unite: string;
+  prix_ht: number | null;
+  seuil: number | null;
+  etat: "a_faire" | "fait" | "achete" | "pose";
+  membre: string | null;
+  nom: string | null;
+  depuis: string | null;
+  fait_par: string | null;
+  fait_le: string | null;
+  cree_par: string | null;
 }
 export interface Reservation {
   id: string;
@@ -568,6 +593,7 @@ export interface Tableau {
   voitures_clients?: VoitureClient[];
   ventes?: Vente[];
   prix?: PrixPro[];
+  elements?: Element[];
   facturation?: Record<string, string> | null;
   rendez_vous?: RendezVous[];
   moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[] };

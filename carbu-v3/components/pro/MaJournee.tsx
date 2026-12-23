@@ -1,5 +1,6 @@
 "use client";
 
+import Chantiers, { VerifBord } from "@/components/pro/Chantiers";
 import MesReservations from "@/components/pro/Reservations";
 import PhotoCompteur from "@/components/pro/PhotoCompteur";
 import { MesMissions } from "@/components/pro/Missions";
@@ -63,6 +64,7 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
   const [photos, setPhotos] = useState<PhotosEtat>({});
   const [propre, setPropre] = useState(false);
   const [niveaux, setNiveaux] = useState<string[]>([]);
+  const [manque, setManque] = useState<string[]>([]);
   const projet = t.projets.find((x) => x.id === trajet.projet)?.nom;
   const fermer = () => {
     setAction("");
@@ -152,7 +154,8 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
             const ici = action === "deposer" ? await position() : SANS_POSITION;
             const perso = kmPerso.trim() ? entier(kmPerso) : null;
             if (kmPerso.trim() && (perso === null || perso > n - trajet.km!)) return T("Les kilomètres personnels dépassent ceux du trajet.");
-            await faire("deposer", { p_attribution: trajet.id, p_km: n, ...ici, p_domicile: action === "domicile", p_photos: enListe(photos), p_propre: propre, p_niveaux: niveaux, p_km_perso: perso, p_cles: cles }, T("Véhicule déposé."));
+            if (await faire("deposer", { p_attribution: trajet.id, p_km: n, ...ici, p_domicile: action === "domicile", p_photos: enListe(photos), p_propre: propre, p_niveaux: niveaux, p_km_perso: perso, p_cles: cles }, T("Véhicule déposé.")) && manque.length)
+              await faire("manque_bord", { p_vehicule: v.id, p_manque: manque, p_retour: true }, T("Véhicule déposé. Ce qui manque est signalé à votre responsable."));
           }}
         >
           <Texte nom={T("Kilométrage du compteur")} aide={T("Dernier relevé : {a}", { a: enKmPro(v.km) })} inputMode="numeric" valeur={km} changer={setKm} />
@@ -165,6 +168,7 @@ function EnCours({ v, t, faire }: { v: Vehicule } & PropsPro) {
             <datalist id="lieux-cles">{LIEUX_CLES.map((x) => <option key={x} value={T(x)} />)}</datalist>
           </label>
           <ControleRetour propre={propre} changerPropre={setPropre} niveaux={niveaux} changerNiveaux={setNiveaux} />
+          <VerifBord t={t} vehicule={v.id} manque={manque} changer={setManque} />
           <p className="text-[0.95rem] text-gris">
             {action === "deposer"
               ? T("Votre position est lue une seule fois, pour vérifier que vous êtes au dépôt. Elle n'est pas enregistrée.")
@@ -233,6 +237,7 @@ function ControleDepart({ points, valeur, changer }: { points: string[]; valeur:
 function Libre({ v, t, faire }: { v: Vehicule; t: Tableau; faire: PropsPro["faire"] }) {
   const [photos, setPhotos] = useState<PhotosEtat>({});
   const [controle, setControle] = useState<Controle>({ etat: {}, note: "" });
+  const [manque, setManque] = useState<string[]>([]);
   const [projet, champProjet, retenir] = useProjet(t);
   const suivante = t.reservations.find((r) => r.vehicule === v.id && r.statut !== "demandee");
   const [ouvert, setOuvert] = useState(false);
@@ -275,13 +280,18 @@ function Libre({ v, t, faire }: { v: Vehicule; t: Tableau; faire: PropsPro["fair
             const points = t.structure.controle ?? [];
             if (points.some((x) => !(x in controle.etat))) return T("Cochez chaque point du contrôle avant le départ.");
             const p_controle = points.length ? { ok: points.filter((x) => controle.etat[x]), ko: points.filter((x) => !controle.etat[x]), note: controle.note } : null;
-            if (await faire("prendre", { p_vehicule: v.id, p_km: n, p_lat, p_lng, p_projet: projet, p_photos: enListe(photos), p_controle }, points.some((x) => !controle.etat[x]) ? T("Véhicule pris. Le problème est signalé à votre responsable.") : T("Véhicule pris. Bonne route."))) retenir();
+            const signale = points.some((x) => !controle.etat[x]) || manque.length > 0;
+            if (await faire("prendre", { p_vehicule: v.id, p_km: n, p_lat, p_lng, p_projet: projet, p_photos: enListe(photos), p_controle }, signale ? T("Véhicule pris. Le problème est signalé à votre responsable.") : T("Véhicule pris. Bonne route."))) {
+              retenir();
+              if (manque.length) await faire("manque_bord", { p_vehicule: v.id, p_manque: manque, p_retour: false }, T("Véhicule pris. Le problème est signalé à votre responsable."));
+            }
           }}
         >
           <Texte nom={T("Kilométrage du compteur")} aide={T("Dernier relevé : {a}", { a: enKmPro(v.km) })} inputMode="numeric" valeur={km} changer={setKm} />
           <PhotoCompteur dernier={v.km} lu={(x) => setKm(String(x))} />
           <Regles texte={t.structure.regles} />
           {(t.structure.controle ?? []).length > 0 && <ControleDepart points={t.structure.controle!} valeur={controle} changer={setControle} />}
+          <VerifBord t={t} vehicule={v.id} manque={manque} changer={setManque} />
           {champProjet}
           {v.etat !== "non" && <EtatDesLieux v={v} photos={photos} changer={setPhotos} />}
           <p className="text-[0.95rem] text-gris">{T("Votre position est lue une seule fois, pour noter le dépôt de départ. Elle n'est pas enregistrée.")}</p>
@@ -335,6 +345,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"], v
       <Recus {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
       <MesMissions {...p} />
+      <Chantiers {...p} aller={() => p.aller("devis")} />
       <MesReservations {...p} />
       {miens.length > 0 && (
         <Bloc titre={miens.length === 1 ? T("Votre véhicule") : T("Vos véhicules")}>
