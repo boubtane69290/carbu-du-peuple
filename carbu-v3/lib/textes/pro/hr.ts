@@ -2072,5 +2072,10 @@ const textes: Record<string, string> = {
   "Dernière fois": "Zadnji put",
   "Sans nouvelles depuis 6 mois ({a})": "Bez kontakta 6 mjeseci ({a})",
   "Exporter la liste (tableur)": "Izvezi popis (tablica)",
+  "Matériaux à acheter": "Materijal za kupnju",
+  "Matériaux à acheter sur tous les chantiers": "Materijal za kupnju za sva gradilišta",
+  "Liste de courses": "Popis za kupnju",
+  "Avancement": "Napredak",
+  "{a} % fait": "{a} % gotovo",
 };
 export default textes;

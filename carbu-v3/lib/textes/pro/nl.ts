@@ -2072,5 +2072,10 @@ const textes: Record<string, string> = {
   "Dernière fois": "Laatste keer",
   "Sans nouvelles depuis 6 mois ({a})": "Al 6 maanden geen contact ({a})",
   "Exporter la liste (tableur)": "Lijst exporteren (spreadsheet)",
+  "Matériaux à acheter": "Te kopen materialen",
+  "Matériaux à acheter sur tous les chantiers": "Te kopen materialen voor alle werven",
+  "Liste de courses": "Boodschappenlijst",
+  "Avancement": "Voortgang",
+  "{a} % fait": "{a} % klaar",
 };
 export default textes;

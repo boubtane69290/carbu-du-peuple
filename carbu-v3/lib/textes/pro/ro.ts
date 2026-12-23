@@ -2072,5 +2072,10 @@ const textes: Record<string, string> = {
   "Dernière fois": "Ultima dată",
   "Sans nouvelles depuis 6 mois ({a})": "Fără vești de 6 luni ({a})",
   "Exporter la liste (tableur)": "Exportă lista (tabel)",
+  "Matériaux à acheter": "Materiale de cumpărat",
+  "Matériaux à acheter sur tous les chantiers": "Materiale de cumpărat pentru toate șantierele",
+  "Liste de courses": "Listă de cumpărături",
+  "Avancement": "Progres",
+  "{a} % fait": "{a} % gata",
 };
 export default textes;

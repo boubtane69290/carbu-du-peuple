@@ -2072,5 +2072,10 @@ const textes: Record<string, string> = {
   "Dernière fois": "Last time",
   "Sans nouvelles depuis 6 mois ({a})": "No contact for 6 months ({a})",
   "Exporter la liste (tableur)": "Export the list (spreadsheet)",
+  "Matériaux à acheter": "Materials to buy",
+  "Matériaux à acheter sur tous les chantiers": "Materials to buy for all sites",
+  "Liste de courses": "Shopping list",
+  "Avancement": "Progress",
+  "{a} % fait": "{a}% done",
 };
 export default textes;

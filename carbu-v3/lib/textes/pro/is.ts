@@ -2072,5 +2072,10 @@ const textes: Record<string, string> = {
   "Dernière fois": "Síðast",
   "Sans nouvelles depuis 6 mois ({a})": "Ekkert samband í 6 mánuði ({a})",
   "Exporter la liste (tableur)": "Flytja út listann (töflureiknir)",
+  "Matériaux à acheter": "Efni til að kaupa",
+  "Matériaux à acheter sur tous les chantiers": "Efni til að kaupa fyrir alla verkstaði",
+  "Liste de courses": "Innkaupalisti",
+  "Avancement": "Framvinda",
+  "{a} % fait": "{a} % lokið",
 };
 export default textes;

@@ -242,6 +242,37 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
   );
 }
 
+const ligneAchat = (e: Element) => `- ${e.libelle}${e.quantite != null ? ` : ${String(e.quantite).replace(".", ",")}${e.unite ? ` ${e.unite}` : ""}` : ""}`;
+
+/** Avant d'aller chez le fournisseur : tous les matériaux à acheter, chantier par chantier. */
+function MateriauxPartout(props: PropsPro & { actifs: Projet[] }) {
+  const { t, actifs } = props;
+  const [voir, setVoir] = useState(false);
+  const groupes = actifs.map((p) => ({ p, e: liste(t, "materiau", (e) => e.projet === p.id && e.etat === "a_faire") })).filter((g) => g.e.length > 0);
+  const n = groupes.reduce((s, g) => s + g.e.length, 0);
+  if (n === 0) return null;
+  const texte = [T("Matériaux à acheter"), ...groupes.flatMap((g) => ["", g.p.nom, ...g.e.map(ligneAchat)])].join("\n");
+  return (
+    <div className={carte}>
+      <button type="button" aria-expanded={voir} onClick={() => setVoir(!voir)} className="flex min-h-11 w-full items-center justify-between gap-3 text-start">
+        <span className="text-lg font-extrabold">{T("Matériaux à acheter sur tous les chantiers")}</span>
+        <span className="rounded-full bg-signal px-3 py-0.5 text-sm font-semibold">{n}</span>
+      </button>
+      {voir && (
+        <>
+          {groupes.map((g) => (
+            <div key={g.p.id} className="space-y-1">
+              <h4 className="font-semibold wrap-anywhere">{g.p.nom}</h4>
+              <Liste {...props} elements={g.e} vide="" />
+            </div>
+          ))}
+          <button type="button" onClick={() => partager(texte)} className="min-h-11 font-semibold underline underline-offset-4">{T("Envoyer la liste")}</button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Dans « Ma journée » : les chantiers en cours et les courses de toute l'équipe. */
 export default function Chantiers(props: PropsPro & { aller?: () => void }) {
   const { t, droit } = props;
@@ -264,8 +295,10 @@ export default function Chantiers(props: PropsPro & { aller?: () => void }) {
             </div>
             <Liste {...props} elements={courses ? liste(t, "course") : aAcheter} vide="Rien à acheter. Ajoutez ce qui manque, l'équipe le verra." />
             {liste(t, "course").length > aAcheter.length && <button type="button" onClick={() => setCourses(!courses)} className="min-h-11 font-semibold underline underline-offset-4">{courses ? T("Cacher ce qui est acheté") : T("Voir aussi ce qui est acheté")}</button>}
+            {aAcheter.length > 0 && <button type="button" onClick={() => partager([T("Liste de courses"), ...aAcheter.map(ligneAchat)].join("\n"))} className="min-h-11 font-semibold underline underline-offset-4">{T("Envoyer la liste")}</button>}
             <Ajouter {...props} sorte="course" />
           </div>
+          <MateriauxPartout {...props} actifs={actifs} />
           {actifs.length === 0 ? (
             <p>{T("Aucun chantier en cours. Le responsable en ajoute dans l'onglet Gestion, rubrique « Chantiers, clients et tournées ».")}</p>
           ) : (
@@ -273,12 +306,20 @@ export default function Chantiers(props: PropsPro & { aller?: () => void }) {
               {actifs.map((p) => {
                 const n = liste(t, "tache", (e) => e.projet === p.id && e.etat === "a_faire").length;
                 const m = liste(t, "materiau", (e) => e.projet === p.id && e.etat === "a_faire").length;
+                const toutes = liste(t, "tache", (e) => e.projet === p.id).length;
+                const pct = toutes ? Math.round(((toutes - n) / toutes) * 100) : null;
                 return (
                   <li key={p.id}>
                     <button type="button" onClick={() => setOuvert(p.id)} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border border-trait bg-white px-4 py-2 text-start">
                       <span className="min-w-0">
                         <span className="block font-semibold wrap-anywhere">{p.nom}</span>
                         {p.adresse && <span className="block text-sm text-gris wrap-anywhere">{p.adresse}</span>}
+                        {pct !== null && (
+                          <span className="mt-1 flex items-center gap-2 text-sm">
+                            <span role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={T("Avancement")} className="h-2 w-24 overflow-hidden rounded-full bg-brume"><span className="block h-full bg-gain" style={{ width: `${pct}%` }} /></span>
+                            {T("{a} % fait", { a: pct })}
+                          </span>
+                        )}
                       </span>
                       <span className="shrink-0 text-end text-sm">
                         <span className="block">{T("{a} tâches", { a: n })}</span>

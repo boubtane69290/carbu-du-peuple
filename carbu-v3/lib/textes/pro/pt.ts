@@ -2072,5 +2072,10 @@ const textes: Record<string, string> = {
   "Dernière fois": "Última vez",
   "Sans nouvelles depuis 6 mois ({a})": "Sem notícias há 6 meses ({a})",
   "Exporter la liste (tableur)": "Exportar a lista (folha de cálculo)",
+  "Matériaux à acheter": "Materiais a comprar",
+  "Matériaux à acheter sur tous les chantiers": "Materiais a comprar para todas as obras",
+  "Liste de courses": "Lista de compras",
+  "Avancement": "Progresso",
+  "{a} % fait": "{a} % feito",
 };
 export default textes;

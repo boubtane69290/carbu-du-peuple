@@ -2072,5 +2072,10 @@ const textes: Record<string, string> = {
   "Dernière fois": "Son kez",
   "Sans nouvelles depuis 6 mois ({a})": "6 aydır haber yok ({a})",
   "Exporter la liste (tableur)": "Listeyi dışa aktar (tablo)",
+  "Matériaux à acheter": "Alınacak malzemeler",
+  "Matériaux à acheter sur tous les chantiers": "Tüm şantiyeler için alınacak malzemeler",
+  "Liste de courses": "Alışveriş listesi",
+  "Avancement": "İlerleme",
+  "{a} % fait": "%{a} tamamlandı",
 };
 export default textes;

@@ -1867,7 +1867,9 @@ begin
         'quantite', e.quantite, 'unite', e.unite, 'prix_ht', case when compta or trajets then e.prix_ht end, 'seuil', e.seuil, 'etat', e.etat,
         'membre', e.membre_id, 'nom', m.nom, 'depuis', e.depuis, 'fait_par', coalesce(f.nom, nullif(e.fait_nom, '')), 'fait_le', e.fait_le, 'cree_par', e.cree_par) order by e.cree_le), '[]')
       from carbu.elements e left join carbu.membres m on m.id = e.membre_id left join carbu.membres f on f.id = e.fait_par
-      where e.structure_id = p_structure and (e.etat = 'a_faire' or e.sorte in ('bord', 'stock', 'outil', 'materiau') or e.fait_le > now() - interval '30 days')),
+      where e.structure_id = p_structure and (e.etat = 'a_faire' or e.sorte in ('bord', 'stock', 'outil', 'materiau') or e.fait_le > now() - interval '30 days'
+        -- Toutes les tâches des chantiers en cours, pour montrer l'avancement.
+        or (e.sorte = 'tache' and exists (select 1 from carbu.projets pp where pp.id = e.projet_id and pp.actif)))),
     'reservations', (select coalesce(jsonb_agg(x.j order by x.debut), '[]') from (
       select r.debut, jsonb_build_object('id', r.id, 'vehicule', r.vehicule_id, 'debut', r.debut, 'fin', r.fin, 'pour_moi', r.membre_id = moi.id,
         'nom', case when trajets or r.membre_id = moi.id then m.nom end, 'statut', r.statut, 'motif', case when trajets or r.membre_id = moi.id then r.motif end) as j
