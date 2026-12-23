@@ -2,6 +2,7 @@
 // Dicter au lieu de taper : le micro du téléphone écrit le texte. Rien ne s'affiche si le navigateur ne sait pas le faire.
 import { useEffect, useRef, useState } from "react";
 import { langueCourante, t as T } from "@/lib/langue";
+import { useStocke } from "@/lib/stockage";
 
 type Reco = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
 const REGIONS: Record<string, string> = { fr: "fr-FR", en: "en-GB", es: "es-ES", de: "de-DE", ar: "ar-SA", it: "it-IT", pt: "pt-PT", nl: "nl-NL", tr: "tr-TR", pl: "pl-PL", ro: "ro-RO", hr: "hr-HR", sl: "sl-SI", is: "is-IS" };
@@ -47,3 +48,37 @@ export function Dicter({ ajouter, continu = false, libelle }: { ajouter: (texte:
 
 /** Ajoute le texte dicté à la fin, avec un espace. */
 export const suite = (avant: string, texte: string) => (avant.trim() ? `${avant.trimEnd()} ${texte}` : texte);
+
+const DE_BASE = [
+  "Travaux réalisés conformément au devis.",
+  "Chantier laissé propre, gravats évacués.",
+  "Le client a été prévenu et a donné son accord.",
+  "Pièce commandée, intervention à reprogrammer.",
+  "Merci pour votre confiance.",
+];
+
+/** Les phrases qu'on écrit tout le temps : un clic pour les ajouter. Gardées sur ce téléphone. */
+export function PhrasesPretes({ texte, ajouter }: { texte: string; ajouter: (phrase: string) => void }) {
+  const [mes, setMes] = useStocke<string[]>("pro-phrases", []);
+  const [ouvert, setOuvert] = useState(false);
+  const toutes = [...mes, ...DE_BASE.map((x) => T(x)).filter((x) => !mes.includes(x))];
+  const neuf = texte.trim();
+  return (
+    <div className="space-y-2">
+      <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="min-h-11 font-semibold underline underline-offset-4">{T("Phrases toutes prêtes")}</button>
+      {ouvert && (
+        <div className="space-y-2 rounded-lg bg-brume p-3">
+          <div className="flex flex-wrap gap-2">
+            {toutes.map((x) => (
+              <span key={x} className="inline-flex items-center rounded-3xl border border-asphalte bg-white">
+                <button type="button" onClick={() => ajouter(x)} className="min-h-11 px-3 text-start text-sm font-semibold">{x}</button>
+                {mes.includes(x) && <button type="button" aria-label={T("Retirer « {a} »", { a: x })} onClick={() => setMes(mes.filter((y) => y !== x))} className="min-h-11 px-2 text-sm">×</button>}
+              </span>
+            ))}
+          </div>
+          {neuf.length > 3 && !toutes.includes(neuf) && <button type="button" onClick={() => setMes([neuf.slice(0, 300), ...mes].slice(0, 30))} className="min-h-11 font-semibold underline underline-offset-4">{T("Garder ce texte comme phrase toute prête")}</button>}
+        </div>
+      )}
+    </div>
+  );
+}

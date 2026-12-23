@@ -1,7 +1,7 @@
 "use client";
 // Sur la fiche du chantier : le bon d'intervention et le PV de réception signés par le client, et le rapport photo.
 import { lireFichier, pourEnvoi } from "@/lib/stockage-fichiers";
-import { Dicter, suite } from "@/components/pro/Dicter";
+import { Dicter, PhrasesPretes, suite } from "@/components/pro/Dicter";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { Coche } from "@/components/pro/Accueil";
@@ -108,6 +108,7 @@ function Nouveau({ t, faire, p, sorte, fermer }: Pick<PropsPro, "t" | "faire"> &
       {aide && <span className="block text-sm text-gris">{aide}</span>}
       <textarea value={v} rows={3} maxLength={4000} onChange={(e) => c(e.currentTarget.value)} className="mt-1 w-full rounded-lg border border-gris/60 bg-white p-3" />
       <Dicter ajouter={(x) => c(suite(v, x))} />
+      <PhrasesPretes texte={v} ajouter={(x) => c(suite(v, x))} />
     </label>
   );
   return (

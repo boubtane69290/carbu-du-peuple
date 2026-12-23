@@ -3309,17 +3309,20 @@ begin
 end $$;
 
 -- Début ou fin de journée : un seul bouton. Une journée oubliée se ferme toute seule après 16 heures.
-create or replace function public.pro_pointer(p_structure uuid, p_pause int default 0) returns text
+-- p_quand : l'heure du clic, quand le pointage a attendu le retour du réseau (12 heures au plus).
+drop function if exists public.pro_pointer(uuid, int);
+create or replace function public.pro_pointer(p_structure uuid, p_pause int default 0, p_quand timestamptz default null) returns text
 language plpgsql security definer set search_path = '' as $$
 declare moi carbu.membres := carbu.moi(p_structure); o carbu.pointages;
+  q timestamptz := case when p_quand between now() - interval '12 hours' and now() + interval '5 minutes' then least(p_quand, now()) else now() end;
 begin
   select * into o from carbu.pointages where membre_id = moi.id and fin is null order by debut desc limit 1 for update;
-  if found and o.debut > now() - interval '16 hours' then
-    update carbu.pointages set fin = now(), pause_min = greatest(0, least(coalesce(p_pause, 0), 600)) where id = o.id;
+  if found and o.debut > q - interval '16 hours' and q > o.debut then
+    update carbu.pointages set fin = q, pause_min = greatest(0, least(coalesce(p_pause, 0), 600)) where id = o.id;
     return 'fin';
   end if;
-  if found then update carbu.pointages set fin = o.debut + interval '16 hours' where id = o.id; end if;
-  insert into carbu.pointages (structure_id, membre_id) values (p_structure, moi.id);
+  if found then update carbu.pointages set fin = least(o.debut + interval '16 hours', greatest(q, o.debut)) where id = o.id; end if;
+  insert into carbu.pointages (structure_id, membre_id, debut) values (p_structure, moi.id, q);
   return 'debut';
 end $$;
 

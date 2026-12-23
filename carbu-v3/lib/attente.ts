@@ -3,7 +3,8 @@
 import { base } from "@/lib/pro";
 
 /** Ce qui peut attendre sans risque : une seule ligne ajoutée, rien n'est modifié ni supprimé. */
-export const PEUT_ATTENDRE = new Set(["ticket", "frais", "ik", "recharge", "element", "element_etat"]);
+// Le pointage garde l'heure du clic ; une photo de chantier attend aussi, tant qu'il reste de la place.
+export const PEUT_ATTENDRE = new Set(["ticket", "frais", "ik", "recharge", "element", "element_etat", "pointer", "photo_chantier"]);
 const CLE = "fullx-attente";
 const HORS_LIGNE = "Pas de connexion internet. Vérifiez votre réseau, puis réessayez.";
 
@@ -30,7 +31,10 @@ export const sansReseau = (e: unknown) => (typeof navigator !== "undefined" && !
 /** Garde l'envoi sur le téléphone. Faux s'il n'y a plus de place. */
 export function mettreEnAttente(espace: string, fonction: string, args: Record<string, unknown>): boolean {
   try {
-    ecrire([...enAttente(), { id: crypto.randomUUID(), espace, fonction, args, le: new Date().toISOString() }]);
+    const l = [...enAttente(), { id: crypto.randomUUID(), espace, fonction, args, le: new Date().toISOString() }];
+    // Les photos prennent de la place : au-delà de 4 Mo en attente, on refuse plutôt que de tout perdre.
+    if (JSON.stringify(l).length > 4_000_000) return false;
+    ecrire(l);
     return true;
   } catch {
     return false;

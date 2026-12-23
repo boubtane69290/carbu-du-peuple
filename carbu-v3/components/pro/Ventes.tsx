@@ -13,7 +13,7 @@ import { comprendre, type Dictee, type LigneDictee } from "@/lib/dictee-devis";
 import { nomFec, versFec } from "@/lib/fec";
 import { partager } from "@/lib/partage";
 import { useStocke } from "@/lib/stockage";
-import { Dicter, suite } from "@/components/pro/Dicter";
+import { Dicter, PhrasesPretes, suite } from "@/components/pro/Dicter";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
 import { base, type LigneVente, type PropsPro, type Tableau, type Vente } from "@/lib/pro";
@@ -373,6 +373,7 @@ export function Editeur({ t, faire, v, type, fermer, depart }: PropsPro & { v?: 
             <textarea className="mt-1 min-h-24 w-full rounded-lg border border-gris/60 bg-white p-3" maxLength={1500} value={notes} onChange={(e) => setNotes(e.currentTarget.value)} />
           </label>
           <Dicter ajouter={(x) => setNotes(suite(notes, x).slice(0, 1500))} />
+          <PhrasesPretes texte={notes} ajouter={(x) => setNotes(suite(notes, x).slice(0, 1500))} />
         </Bloc>
       </Formulaire>
     </div>

@@ -3,6 +3,7 @@
 import { affiche } from "@/lib/pro";
 import Garage from "@/components/pro/Garage";
 import { enAttente, envoyerAttente, mettreEnAttente, PEUT_ATTENDRE, sansReseau } from "@/lib/attente";
+import { dernierEspace, effacerTableau, garderTableau, lireTableau } from "@/lib/copie-locale";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import Atelier from "@/components/pro/Atelier";
@@ -19,7 +20,7 @@ import Tickets from "@/components/pro/Tickets";
 import Ventes from "@/components/pro/Ventes";
 import { Notifications } from "@/components/pro/Messages";
 import { Bouton } from "@/components/pro/ui";
-import { base, deconnecter, type Droit, GARAGE, ErreurPro, estConnecte, lireLienEmail, proConfigure, type PropsPro, type Tableau } from "@/lib/pro";
+import { base, deconnecter, type Droit, type Element as Ligne, GARAGE, ErreurPro, estConnecte, lireLienEmail, proConfigure, type PropsPro, type Tableau } from "@/lib/pro";
 import { attendreLien, lienAttendu } from "@/lib/compte";
 import { eteindre, prevenir } from "@/lib/notifications";
 import { useLangue } from "@/lib/langue";
@@ -27,7 +28,7 @@ import { fixerMonnaie } from "@/lib/monnaie-pro";
 import { TEXTES_PRO } from "@/lib/langue-pro";
 import ChoixLangue from "@/components/ChoixLangue";
 import { useStocke } from "@/lib/stockage";
-import { serveur as S, t as T } from "@/lib/langue";
+import { locale, serveur as S, t as T } from "@/lib/langue";
 
 type Ecran = "chargement" | "connexion" | "motdepasse" | "creation" | "choix" | "tableau";
 type Onglet = "journee" | "flotte" | "suivi" | "tickets" | "devis" | "gestion";
@@ -45,6 +46,20 @@ export default function EspacePro() {
   const [espaces, setEspaces] = useState<Espace[]>([]);
   const [espace, setEspace] = useStocke<string>("pro-espace", "");
   const [t, setT] = useState<Tableau | null>(null);
+  // Sans réseau : la dernière copie reçue, et l'heure où elle a été reçue.
+  const [copieDu, setCopieDu] = useState<string | null>(null);
+  const [enLigne, setEnLigne] = useState(true);
+  useEffect(() => {
+    const maj = () => setEnLigne(navigator.onLine);
+    maj();
+    window.addEventListener("online", maj);
+    window.addEventListener("offline", maj);
+    return () => { window.removeEventListener("online", maj); window.removeEventListener("offline", maj); };
+  }, []);
+  useEffect(() => {
+    if (t && espace && !copieDu) garderTableau(espace, t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
   const [onglet, setOnglet] = useState<Onglet>("journee");
   const [invitation, setInvitation] = useState<{ structure: string; nom: string } | null>(null);
   const [essai, setEssai] = useState(0);
@@ -60,7 +75,15 @@ export default function EspacePro() {
 
   const ouvrirEspace = useCallback(
     async (id: string) => {
-      setT(await base<Tableau>("tableau", { p_structure: id }));
+      try {
+        setT(await base<Tableau>("tableau", { p_structure: id }));
+        setCopieDu(null);
+      } catch (e) {
+        const c = lireTableau(id);
+        if (!c || !sansReseau(e)) throw e;
+        setT(c.t);
+        setCopieDu(c.le);
+      }
       setEspace(id);
       setEcran("tableau");
     },
@@ -83,7 +106,15 @@ export default function EspacePro() {
           oublierInvitation();
           setInvitation(null);
         }
-        const liste = await base<Espace[]>("mes_espaces");
+        let liste: Espace[];
+        try {
+          liste = await base<Espace[]>("mes_espaces");
+        } catch (e) {
+          // Sans réseau, on rouvre le dernier espace avec sa copie.
+          const dernier = prefere || dernierEspace();
+          if (sansReseau(e) && dernier && lireTableau(dernier)) return await ouvrirEspace(dernier);
+          throw e;
+        }
         setEspaces(liste);
         const choisi = liste.find((x) => x.id === prefere) ?? (liste.length === 1 ? liste[0] : undefined);
         if (choisi) await ouvrirEspace(choisi.id);
@@ -146,7 +177,7 @@ export default function EspacePro() {
       if (!enAttente(espace).length) return compterAttente();
       const r = await envoyerAttente();
       compterAttente();
-      if (r.envoyes) base<Tableau>("tableau", { p_structure: espace }).then(setT).catch(() => {});
+      if (r.envoyes || copieDu) base<Tableau>("tableau", { p_structure: espace }).then((x) => { setT(x); setCopieDu(null); }).catch(() => {});
       if (r.refus.length) setInfo({ texte: `${T("Un envoi fait sans réseau a été refusé :")} ${r.refus.map((x) => S(x)).join(" ")}`, erreur: true });
       else if (r.envoyes) setInfo({ texte: T("{a} envoi(s) fait(s) sans réseau sont arrivés.", { a: r.envoyes }), erreur: false });
     };
@@ -167,6 +198,9 @@ export default function EspacePro() {
         if (!PEUT_ATTENDRE.has(fonction) || !sansReseau(e)) throw e;
         if (!mettreEnAttente(espace, fonction, args)) throw new Error(T("Pas de réseau, et plus de place sur le téléphone. Réessayez plus tard."));
         compterAttente();
+        // L'écran montre tout de suite ce qui a été coché ou ajouté.
+        if (fonction === "element_etat") setT((x) => x && { ...x, elements: (x.elements ?? []).map((e) => (e.id === args.p_id ? { ...e, etat: args.p_etat as Ligne["etat"] } : e)) });
+        if (fonction === "element" && !args.p_id) setT((x) => x && { ...x, elements: [...(x.elements ?? []), { id: `attente-${Date.now()}`, sorte: args.p_sorte, projet: args.p_projet ?? null, vehicule: args.p_vehicule ?? null, libelle: String(args.p_libelle), quantite: (args.p_quantite as number) ?? null, unite: String(args.p_unite ?? ""), prix_ht: (args.p_prix as number) ?? null, seuil: (args.p_seuil as number) ?? null, etat: "a_faire", membre: null, nom: null, depuis: null, fait_par: null } as unknown as Ligne] });
         setInfo({ texte: T("Pas de réseau : c'est gardé sur ce téléphone. Ce sera envoyé tout seul dès le retour du réseau."), erreur: false });
         return true;
       }
@@ -185,6 +219,7 @@ export default function EspacePro() {
     await eteindre().catch(() => {}); // avant : il faut encore être connecté
     deconnecter();
     setT(null);
+    effacerTableau();
     setEspace("");
     setOnglet("journee");
     setInfo(null);
@@ -247,7 +282,14 @@ export default function EspacePro() {
       </div>
 
       <main className="px-3 py-4">
-        {attente > 0 && ecran === "tableau" && <p role="status" className="mb-3 rounded-lg border-s-8 border-s-signal bg-white px-4 py-3 font-semibold">{T("{a} en attente de réseau, gardé(s) sur ce téléphone.", { a: attente })}</p>}
+        {ecran === "tableau" && (!enLigne || copieDu) && (
+          <p role="status" className="mb-3 rounded-lg border-s-8 border-s-perte bg-white px-4 py-3">
+            <span className="block font-extrabold">{T("Hors ligne")}{attente > 0 ? ` : ${T("{a} action(s) en attente", { a: attente })}` : ""}</span>
+            {copieDu && <span className="block text-sm">{T("Vous voyez les données du {a}.", { a: new Date(copieDu).toLocaleString(locale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) })}</span>}
+            <span className="block text-sm">{T("Cochez, pointez, prenez des photos : tout part tout seul dès le retour du réseau.")}</span>
+          </p>
+        )}
+        {attente > 0 && enLigne && !copieDu && ecran === "tableau" && <p role="status" className="mb-3 rounded-lg border-s-8 border-s-signal bg-white px-4 py-3 font-semibold">{T("{a} en attente de réseau, gardé(s) sur ce téléphone.", { a: attente })}</p>}
         {ecran === "chargement" && <p role="status" className="py-8 text-center text-lg">{T("Un instant…")}</p>}
         {ecran === "connexion" && (
           <div id="compte">

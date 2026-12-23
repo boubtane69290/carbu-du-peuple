@@ -30,13 +30,13 @@ export function MaJourneeTravail({ t, faire }: PropsPro) {
         <p className="font-semibold">{ouvert ? T("Journée commencée à {a}", { a: heure(ouvert.debut) }) : T("Journée pas commencée")}</p>
         <p className="text-sm text-gris">{T("Ce mois : {a}", { a: enHeures(total) })}</p>
       </div>
-      {!ouvert && <Bouton onClick={() => faire("pointer", { p_structure: t.structure.id, p_pause: 0 }, T("Bonne journée. L'heure de début est notée."))}>{T("Commencer ma journée")}</Bouton>}
+      {!ouvert && <Bouton onClick={() => faire("pointer", { p_structure: t.structure.id, p_pause: 0, p_quand: new Date().toISOString() }, T("Bonne journée. L'heure de début est notée."))}>{T("Commencer ma journée")}</Bouton>}
       {ouvert && !finir && <Bouton style="clair" onClick={() => setFinir(true)}>{T("Finir ma journée")}</Bouton>}
       {ouvert && finir && (
         <Formulaire bouton={T("Confirmer la fin de journée")} annuler={() => setFinir(false)} envoyer={async () => {
           const n = Number(pause.replace(",", "."));
           if (!Number.isFinite(n) || n < 0 || n > 600) return T("Écrivez la pause en minutes.");
-          if (await faire("pointer", { p_structure: t.structure.id, p_pause: Math.round(n) }, T("Journée finie. Bonne soirée."))) setFinir(false);
+          if (await faire("pointer", { p_structure: t.structure.id, p_pause: Math.round(n), p_quand: new Date().toISOString() }, T("Journée finie. Bonne soirée."))) setFinir(false);
         }}>
           <ChoixLibre nom={T("Pause (minutes)")} valeur={pause} changer={setPause} type="nombre" max={600} options={[["0", T("Pas de pause")], ["30", "30 min"], ["45", "45 min"], ["60", "1 h"], ["90", "1 h 30"]]} />
         </Formulaire>
@@ -86,7 +86,7 @@ export function FeuilleHeures({ t, faire }: PropsPro) {
       {tous.length > 0 && <Bouton style="clair" onClick={exporter}>{T("Télécharger les heures pour Excel (CSV)")}</Bouton>}
       <p className="text-sm text-gris">{T("Le salarié voit ses propres heures. Une correction est marquée « corrigé ».")}</p>
       {t.moi.role === "patron" && !(t.pointages ?? []).some((p) => p.membre === t.moi.id) && (
-        <button type="button" onClick={() => faire("pointer", { p_structure: t.structure.id, p_pause: 0 }, T("Bonne journée. L'heure de début est notée."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Noter aussi mes heures")}</button>
+        <button type="button" onClick={() => faire("pointer", { p_structure: t.structure.id, p_pause: 0, p_quand: new Date().toISOString() }, T("Bonne journée. L'heure de début est notée."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Noter aussi mes heures")}</button>
       )}
     </Bloc>
   );

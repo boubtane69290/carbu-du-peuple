@@ -9,6 +9,7 @@ import { Bloc, Bouton, carte, Choix, Formulaire, SousOnglets, Texte } from "@/co
 import { locale, t as T } from "@/lib/langue";
 import { partager } from "@/lib/partage";
 import { argent } from "@/lib/monnaie-pro";
+import { MODELES_CHANTIER } from "@/lib/modeles-chantier";
 import { base, type Element, type LigneVente, type Projet, type PropsPro, type Sorte, type Tableau } from "@/lib/pro";
 
 const chef = (droit: PropsPro["droit"]) => droit("trajets") || droit("equipe") || droit("entretien") || droit("comptabilite");
@@ -172,6 +173,33 @@ function SousTraitant({ faire, p }: Pick<PropsPro, "t" | "faire"> & { p: Projet 
   );
 }
 
+/** Un chantier vide démarre avec une liste type : tâches et matériaux, à adapter ensuite. */
+function AvecModele({ t, faire, p }: PropsPro & { p: Projet }) {
+  const [choix, setChoix] = useState("");
+  const [envoi, setEnvoi] = useState(false);
+  const remplir = async () => {
+    const m = MODELES_CHANTIER.find((x) => x.nom === choix);
+    if (!m || envoi) return;
+    setEnvoi(true);
+    const lignes = [...m.taches.map((x) => ["tache", x, null, ""] as const), ...m.materiaux.map(([x, q, u]) => ["materiau", x, q, u] as const)];
+    try {
+      for (const [sorte, libelle, q, u] of lignes.slice(0, -1)) await base("element", { p_structure: t.structure.id, p_id: null, p_sorte: sorte, p_projet: p.id, p_vehicule: null, p_libelle: T(libelle), p_quantite: q, p_unite: u, p_prix: null, p_seuil: null });
+      const [sorte, libelle, q, u] = lignes[lignes.length - 1];
+      await faire("element", { p_structure: t.structure.id, p_id: null, p_sorte: sorte, p_projet: p.id, p_vehicule: null, p_libelle: T(libelle), p_quantite: q, p_unite: u, p_prix: null, p_seuil: null }, T("Liste « {a} » ajoutée. Adaptez-la à ce chantier.", { a: T(m.nom) }));
+    } catch {
+      await faire("tableau", { p_structure: t.structure.id }, "");
+    } finally {
+      setEnvoi(false);
+    }
+  };
+  return (
+    <div className="space-y-2 rounded-lg bg-brume p-3">
+      <Choix nom={T("Démarrer avec une liste type")} valeur={choix} changer={setChoix} vide={T("Choisir")} options={MODELES_CHANTIER.map((m) => [m.nom, T(m.nom)])} />
+      {choix && <Bouton style="clair" onClick={remplir}>{envoi ? T("Un instant…") : T("Ajouter les tâches et les matériaux")}</Bouton>}
+    </div>
+  );
+}
+
 function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fermer: () => void; aller?: () => void }) {
   const [vue, setVue] = useState<"tache" | "materiau" | "course" | "photos" | "documents">("tache");
   const [modifier, setModifier] = useState(false);
@@ -218,6 +246,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         </Formulaire>
       )}
       {(droit("trajets") || droit("equipe")) && <SousTraitant t={t} faire={faire} p={p} />}
+      {chef(droit) && liste(t, "tache", (e) => e.projet === p.id).length + materiaux.length === 0 && <AvecModele {...{ t, faire, droit }} p={p} />}
       {chef(droit) && <button type="button" onClick={() => confirm(T("Créer un nouveau chantier avec les mêmes tâches et matériaux ?")) && faire("dupliquer_chantier", { p_id: p.id }, T("Chantier copié : « {a} (copie) ». Ajoutez son adresse.", { a: p.nom }))} className="min-h-11 font-semibold underline underline-offset-4">{T("Dupliquer ce chantier")}</button>}
       <SousOnglets nom={T("Listes du chantier")} valeur={vue} changer={setVue} choix={[
         ["tache", `${T("Tâches")} (${liste(t, "tache", (e) => e.projet === p.id && e.etat === "a_faire").length})`],
