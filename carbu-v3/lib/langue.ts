@@ -24,6 +24,7 @@ export const LANGUES = [
   { id: "ru", nom: "Русский", locale: "ru-RU" },
   { id: "zh", nom: "中文", locale: "zh-CN" },
   { id: "sq", nom: "Shqip", locale: "sq-AL" },
+  { id: "bg", nom: "Български", locale: "bg-BG" },
 ] as const;
 export type Langue = (typeof LANGUES)[number]["id"];
 
@@ -43,6 +44,7 @@ const CHARGER: Record<Exclude<Langue, "fr">, () => Promise<{ default: Textes }>>
   is: async () => ({ default: { ...(await import("@/lib/textes/noms-is")).default, ...(await import("@/lib/textes/is")).default } }),
   tr: () => import("@/lib/textes/tr"),
   ar: () => import("@/lib/textes/ar"),
+  bg: () => import("@/lib/textes/bg"),
   sq: () => import("@/lib/textes/sq"),
   zh: () => import("@/lib/textes/zh"),
   ru: () => import("@/lib/textes/ru"),

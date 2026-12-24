@@ -17,4 +17,5 @@ export const TEXTES_PAGES = {
   ru: () => import("@/lib/textes/pages/ru"),
   zh: () => import("@/lib/textes/pages/zh"),
   sq: () => import("@/lib/textes/pages/sq"),
+  bg: () => import("@/lib/textes/pages/bg"),
 };
