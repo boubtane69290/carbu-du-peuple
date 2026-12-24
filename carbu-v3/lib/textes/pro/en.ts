@@ -3204,5 +3204,14 @@ const textes: Record<string, string> = {
   "Chantier créé avec les tâches et les matériaux du devis.": "Job site created with the tasks and materials from the quote.",
   "Ouvrir le chantier": "Open the job site",
   "Créer le chantier depuis ce devis": "Create the job site from this quote",
+  "Bonjour, ici {a} de {b}. Je suis désolé, j'ai du retard : j'arrive vers {c}.": "Hello, this is {a} from {b}. I'm sorry, I'm running late: I'll arrive around {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b} à {c}.": "Hello, {a} confirms your appointment on {b} at {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b}.": "Hello, {a} confirms your appointment on {b}.",
+  "Bonjour, l'intervention est terminée. Merci pour votre accueil. {a}": "Hello, the job is finished. Thank you for having us. {a}",
+  "J'arrive": "I'm on my way",
+  "Je suis en retard": "I'm running late",
+  "Rendez-vous confirmé": "Appointment confirmed",
+  "J'arrive dans": "I'll arrive in",
+  "1 h 30": "1 h 30",
 };
 export default textes;

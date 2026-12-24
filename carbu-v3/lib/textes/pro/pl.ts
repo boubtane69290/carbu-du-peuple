@@ -3204,5 +3204,14 @@ const textes: Record<string, string> = {
   "Chantier créé avec les tâches et les matériaux du devis.": "Budowa utworzona z zadaniami i materiałami z wyceny.",
   "Ouvrir le chantier": "Otwórz budowę",
   "Créer le chantier depuis ce devis": "Utwórz budowę z tej wyceny",
+  "Bonjour, ici {a} de {b}. Je suis désolé, j'ai du retard : j'arrive vers {c}.": "Dzień dobry, tu {a} z {b}. Przepraszam, mam opóźnienie: będę około {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b} à {c}.": "Dzień dobry, {a} potwierdza wizytę {b} o {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b}.": "Dzień dobry, {a} potwierdza wizytę {b}.",
+  "Bonjour, l'intervention est terminée. Merci pour votre accueil. {a}": "Dzień dobry, prace zakończone. Dziękujemy za gościnę. {a}",
+  "J'arrive": "Jadę",
+  "Je suis en retard": "Mam opóźnienie",
+  "Rendez-vous confirmé": "Wizyta potwierdzona",
+  "J'arrive dans": "Będę za",
+  "1 h 30": "1 h 30",
 };
 export default textes;

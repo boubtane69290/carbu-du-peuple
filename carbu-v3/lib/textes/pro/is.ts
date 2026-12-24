@@ -3204,5 +3204,14 @@ const textes: Record<string, string> = {
   "Chantier créé avec les tâches et les matériaux du devis.": "Verkstaður búinn til með verkum og efni úr tilboðinu.",
   "Ouvrir le chantier": "Opna verkstaðinn",
   "Créer le chantier depuis ce devis": "Búa til verkstað úr þessu tilboði",
+  "Bonjour, ici {a} de {b}. Je suis désolé, j'ai du retard : j'arrive vers {c}.": "Halló, þetta er {a} frá {b}. Því miður er ég seinn: ég kem um {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b} à {c}.": "Halló, {a} staðfestir tímann þinn {b} kl. {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b}.": "Halló, {a} staðfestir tímann þinn {b}.",
+  "Bonjour, l'intervention est terminée. Merci pour votre accueil. {a}": "Halló, verkinu er lokið. Takk fyrir móttökurnar. {a}",
+  "J'arrive": "Ég er á leiðinni",
+  "Je suis en retard": "Ég er seinn",
+  "Rendez-vous confirmé": "Tími staðfestur",
+  "J'arrive dans": "Ég kem eftir",
+  "1 h 30": "1 klst. 30",
 };
 export default textes;

@@ -3204,5 +3204,14 @@ const textes: Record<string, string> = {
   "Chantier créé avec les tâches et les matériaux du devis.": "Gradbišče ustvarjeno z nalogami in materiali iz ponudbe.",
   "Ouvrir le chantier": "Odpri gradbišče",
   "Créer le chantier depuis ce devis": "Ustvari gradbišče iz te ponudbe",
+  "Bonjour, ici {a} de {b}. Je suis désolé, j'ai du retard : j'arrive vers {c}.": "Pozdravljeni, tukaj {a} iz {b}. Oprostite, zamujam: prišel bom okoli {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b} à {c}.": "Pozdravljeni, {a} potrjuje vaš termin {b} ob {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b}.": "Pozdravljeni, {a} potrjuje vaš termin {b}.",
+  "Bonjour, l'intervention est terminée. Merci pour votre accueil. {a}": "Pozdravljeni, poseg je končan. Hvala za gostoljubje. {a}",
+  "J'arrive": "Prihajam",
+  "Je suis en retard": "Zamujam",
+  "Rendez-vous confirmé": "Termin potrjen",
+  "J'arrive dans": "Prispem čez",
+  "1 h 30": "1 h 30",
 };
 export default textes;

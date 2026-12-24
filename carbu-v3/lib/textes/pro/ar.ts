@@ -3204,5 +3204,14 @@ const textes: Record<string, string> = {
   "Chantier créé avec les tâches et les matériaux du devis.": "تم إنشاء الورشة بمهام ومواد عرض السعر.",
   "Ouvrir le chantier": "فتح الورشة",
   "Créer le chantier depuis ce devis": "إنشاء الورشة من عرض السعر هذا",
+  "Bonjour, ici {a} de {b}. Je suis désolé, j'ai du retard : j'arrive vers {c}.": "مرحباً، معك {a} من {b}. آسف، أنا متأخر: سأصل حوالي {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b} à {c}.": "مرحباً، تؤكد {a} موعدك يوم {b} على الساعة {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b}.": "مرحباً، تؤكد {a} موعدك يوم {b}.",
+  "Bonjour, l'intervention est terminée. Merci pour votre accueil. {a}": "مرحباً، انتهى التدخل. شكراً على حسن الاستقبال. {a}",
+  "J'arrive": "أنا قادم",
+  "Je suis en retard": "أنا متأخر",
+  "Rendez-vous confirmé": "تم تأكيد الموعد",
+  "J'arrive dans": "سأصل خلال",
+  "1 h 30": "ساعة و30 دقيقة",
 };
 export default textes;

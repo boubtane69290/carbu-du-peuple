@@ -3204,5 +3204,14 @@ const textes: Record<string, string> = {
   "Chantier créé avec les tâches et les matériaux du devis.": "Șantier creat cu sarcinile și materialele din deviz.",
   "Ouvrir le chantier": "Deschideți șantierul",
   "Créer le chantier depuis ce devis": "Creați șantierul din acest deviz",
+  "Bonjour, ici {a} de {b}. Je suis désolé, j'ai du retard : j'arrive vers {c}.": "Bună ziua, sunt {a} de la {b}. Îmi pare rău, am întârziere: ajung pe la {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b} à {c}.": "Bună ziua, {a} vă confirmă programarea din {b} la ora {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b}.": "Bună ziua, {a} vă confirmă programarea din {b}.",
+  "Bonjour, l'intervention est terminée. Merci pour votre accueil. {a}": "Bună ziua, intervenția s-a încheiat. Vă mulțumim pentru primire. {a}",
+  "J'arrive": "Sosesc",
+  "Je suis en retard": "Am întârziere",
+  "Rendez-vous confirmé": "Programare confirmată",
+  "J'arrive dans": "Ajung în",
+  "1 h 30": "1 h 30",
 };
 export default textes;

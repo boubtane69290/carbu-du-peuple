@@ -3,6 +3,8 @@
 import { RendezVousEnLigne } from "@/components/pro/Rdv27";
 import { APrevoirChezClient } from "@/components/pro/Fidelite21";
 import { useState } from "react";
+import { PrevenirClient } from "@/components/pro/Prevenir31";
+import { telValable } from "@/lib/contact";
 import Partager from "@/components/Partager";
 import { Bloc, Bouton, carte, Choix, Formulaire, nomVehicule, Texte } from "@/components/pro/ui";
 import { locale, t as T } from "@/lib/langue";
@@ -28,6 +30,8 @@ function LienTournee({ l }: { l: Mission[] }) {
 function Ligne({ m, t, faire, chef }: { m: Mission; chef: boolean } & Pick<PropsPro, "t" | "faire">) {
   const [note, setNote] = useState(m.note);
   const [ouvert, setOuvert] = useState(false);
+  const [prevenir, setPrevenir] = useState(false);
+  const telClient = (t.clients ?? []).find((x) => x.id === m.client)?.telephone;
   const v = t.vehicules.find((x) => x.id === m.vehicule);
   const peut = chef || !m.membre || m.membre === t.moi.id;
   return (
@@ -45,9 +49,11 @@ function Ligne({ m, t, faire, chef }: { m: Mission; chef: boolean } & Pick<Props
       <div className="flex flex-wrap gap-2">
         {m.adresse && <a href={itineraire(m.adresse)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-3xl border border-asphalte px-4 font-semibold">{T("Itinéraire")}</a>}
         {peut && !m.fait && <button type="button" onClick={() => setOuvert(!ouvert)} className="min-h-11 rounded-3xl bg-asphalte px-4 font-semibold text-white">{T("C'est fait")}</button>}
+        {telValable(telClient ?? "") && <button type="button" aria-expanded={prevenir} onClick={() => setPrevenir(!prevenir)} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">{T("Prévenir le client")}</button>}
         {peut && m.fait && <button type="button" onClick={() => faire("mission_faite", { p_id: m.id, p_fait: false, p_note: m.note }, T("C'est noté."))} className="min-h-11 rounded-3xl border border-gris/60 px-4 font-semibold">{T("Pas encore fait")}</button>}
         {chef && <button type="button" onClick={() => confirm(T("Supprimer cette mission ?")) && faire("supprimer_mission", { p_id: m.id }, T("Mission supprimée."))} className="min-h-11 px-2 font-semibold underline underline-offset-4">{T("Supprimer")}</button>}
       </div>
+      {prevenir && <PrevenirClient t={t} m={m} />}
       {ouvert && (
         <Formulaire bouton={T("Confirmer")} annuler={() => setOuvert(false)} envoyer={async () => { if (await faire("mission_faite", { p_id: m.id, p_fait: true, p_note: note }, T("Mission faite."))) setOuvert(false); }}>
           <Texte nom={T("Un mot pour le responsable")} placeholder={T("Facultatif : client absent, colis laissé à l'accueil…")} maxLength={300} valeur={note} changer={setNote} />

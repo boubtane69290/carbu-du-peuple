@@ -3204,5 +3204,14 @@ const textes: Record<string, string> = {
   "Chantier créé avec les tâches et les matériaux du devis.": "Werf aangemaakt met de taken en materialen van de offerte.",
   "Ouvrir le chantier": "Werf openen",
   "Créer le chantier depuis ce devis": "Werf aanmaken vanuit deze offerte",
+  "Bonjour, ici {a} de {b}. Je suis désolé, j'ai du retard : j'arrive vers {c}.": "Hallo, met {a} van {b}. Sorry, ik heb vertraging: ik ben er rond {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b} à {c}.": "Hallo, {a} bevestigt uw afspraak op {b} om {c}.",
+  "Bonjour, {a} confirme votre rendez-vous le {b}.": "Hallo, {a} bevestigt uw afspraak op {b}.",
+  "Bonjour, l'intervention est terminée. Merci pour votre accueil. {a}": "Hallo, de interventie is klaar. Bedankt voor de ontvangst. {a}",
+  "J'arrive": "Ik kom eraan",
+  "Je suis en retard": "Ik heb vertraging",
+  "Rendez-vous confirmé": "Afspraak bevestigd",
+  "J'arrive dans": "Ik ben er over",
+  "1 h 30": "1 u 30",
 };
 export default textes;
