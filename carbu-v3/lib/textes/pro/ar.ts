@@ -3043,5 +3043,15 @@ const textes: Record<string, string> = {
   "Le client sait qu'il doit informer ses salariés ou visiteurs": "يعلم العميل أنه يجب إبلاغ موظفيه أو زواره",
   "Alarme et vidéosurveillance": "الإنذار والمراقبة بالفيديو",
   "Matériel posé chez les clients, mise en service signée, règles de la vidéo.": "المعدات المركبة لدى العملاء، تشغيل موقّع، قواعد الفيديو.",
+  "Pour bien démarrer": "للبدء بشكل جيد",
+  "facultatif": "اختياري",
+  "Masquer cette liste": "إخفاء هذه القائمة",
+  "Aucun véhicule pour le moment. Ajoutez votre véhicule dans Gestion, « Véhicules ».": "لا توجد مركبة حالياً. أضف مركبتك في الإدارة، «المركبات».",
+  "Ajoutez d'abord votre véhicule dans Gestion, « Véhicules ». Pour un péage ou un repas, choisissez « Autre frais ».": "أضف مركبتك أولاً في الإدارة، «المركبات». لرسوم الطريق أو وجبة، اختر «مصاريف أخرى».",
+  "Ajouter votre véhicule": "أضف مركبتك",
+  "Remplir vos informations (nom, adresse, SIREN)": "املأ معلوماتك (الاسم، العنوان، رقم SIREN)",
+  "Ajouter votre premier client": "أضف عميلك الأول",
+  "Faire votre premier devis": "أنشئ أول عرض سعر",
+  "Inviter un apprenti ou un salarié": "ادعُ متدرباً أو موظفاً",
 };
 export default textes;

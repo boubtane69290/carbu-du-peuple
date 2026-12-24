@@ -187,6 +187,7 @@ export default function Atelier({ t, faire }: PropsPro) {
   const envoyer = (id: string | null, statut: string, f: FicheAtelier | null, succes: string) => faire("atelier", { p_structure: t.structure.id, p_id: id, p_statut: statut, p_fiche: f }, succes);
 
   if (!garage && !montre) {
+    if (!voitures.length) return null;
     return (
       <div className="mb-6">
         <Bouton style="clair" onClick={() => setMontre(true)}>{T("Atelier : à réparer, à vendre, à livrer ({a})", { a: voitures.filter((v) => v.statut !== "livree").length })}</Bouton>

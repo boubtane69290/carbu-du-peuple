@@ -3043,5 +3043,15 @@ const textes: Record<string, string> = {
   "Le client sait qu'il doit informer ses salariés ou visiteurs": "Clientul știe că trebuie să-și informeze angajații sau vizitatorii",
   "Alarme et vidéosurveillance": "Alarmă și supraveghere video",
   "Matériel posé chez les clients, mise en service signée, règles de la vidéo.": "Echipamente la clienți, punere în funcțiune semnată, reguli video.",
+  "Pour bien démarrer": "Pentru un început bun",
+  "facultatif": "opțional",
+  "Masquer cette liste": "Ascunde această listă",
+  "Aucun véhicule pour le moment. Ajoutez votre véhicule dans Gestion, « Véhicules ».": "Niciun vehicul deocamdată. Adăugați vehiculul în Gestiune, „Vehicule”.",
+  "Ajoutez d'abord votre véhicule dans Gestion, « Véhicules ». Pour un péage ou un repas, choisissez « Autre frais ».": "Adăugați mai întâi vehiculul în Gestiune, „Vehicule”. Pentru taxă de drum sau masă, alegeți „Altă cheltuială”.",
+  "Ajouter votre véhicule": "Adăugați vehiculul",
+  "Remplir vos informations (nom, adresse, SIREN)": "Completați datele (nume, adresă, SIREN)",
+  "Ajouter votre premier client": "Adăugați primul client",
+  "Faire votre premier devis": "Faceți primul deviz",
+  "Inviter un apprenti ou un salarié": "Invitați un ucenic sau un angajat",
 };
 export default textes;

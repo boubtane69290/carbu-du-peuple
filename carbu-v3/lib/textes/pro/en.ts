@@ -3043,5 +3043,15 @@ const textes: Record<string, string> = {
   "Le client sait qu'il doit informer ses salariés ou visiteurs": "The customer knows they must inform employees or visitors",
   "Alarme et vidéosurveillance": "Alarm and video surveillance",
   "Matériel posé chez les clients, mise en service signée, règles de la vidéo.": "Equipment installed at customers, signed commissioning, video rules.",
+  "Pour bien démarrer": "Getting started",
+  "facultatif": "optional",
+  "Masquer cette liste": "Hide this list",
+  "Aucun véhicule pour le moment. Ajoutez votre véhicule dans Gestion, « Véhicules ».": "No vehicle yet. Add your vehicle in Management, “Vehicles”.",
+  "Ajoutez d'abord votre véhicule dans Gestion, « Véhicules ». Pour un péage ou un repas, choisissez « Autre frais ».": "First add your vehicle in Management, “Vehicles”. For a toll or a meal, choose “Other expense”.",
+  "Ajouter votre véhicule": "Add your vehicle",
+  "Remplir vos informations (nom, adresse, SIREN)": "Fill in your details (name, address, company number)",
+  "Ajouter votre premier client": "Add your first customer",
+  "Faire votre premier devis": "Make your first quote",
+  "Inviter un apprenti ou un salarié": "Invite an apprentice or employee",
 };
 export default textes;

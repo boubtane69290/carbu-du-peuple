@@ -3043,5 +3043,15 @@ const textes: Record<string, string> = {
   "Le client sait qu'il doit informer ses salariés ou visiteurs": "Klient wie, że musi poinformować pracowników lub gości",
   "Alarme et vidéosurveillance": "Alarm i monitoring wideo",
   "Matériel posé chez les clients, mise en service signée, règles de la vidéo.": "Sprzęt u klientów, podpisane uruchomienie, zasady monitoringu.",
+  "Pour bien démarrer": "Na dobry początek",
+  "facultatif": "opcjonalnie",
+  "Masquer cette liste": "Ukryj tę listę",
+  "Aucun véhicule pour le moment. Ajoutez votre véhicule dans Gestion, « Véhicules ».": "Na razie brak pojazdu. Dodaj pojazd w Zarządzaniu, „Pojazdy”.",
+  "Ajoutez d'abord votre véhicule dans Gestion, « Véhicules ». Pour un péage ou un repas, choisissez « Autre frais ».": "Najpierw dodaj pojazd w Zarządzaniu, „Pojazdy”. Dla opłaty drogowej lub posiłku wybierz „Inny wydatek”.",
+  "Ajouter votre véhicule": "Dodaj swój pojazd",
+  "Remplir vos informations (nom, adresse, SIREN)": "Uzupełnij dane (nazwa, adres, SIREN)",
+  "Ajouter votre premier client": "Dodaj pierwszego klienta",
+  "Faire votre premier devis": "Zrób pierwszą wycenę",
+  "Inviter un apprenti ou un salarié": "Zaproś ucznia lub pracownika",
 };
 export default textes;

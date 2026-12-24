@@ -3043,5 +3043,15 @@ const textes: Record<string, string> = {
   "Le client sait qu'il doit informer ses salariés ou visiteurs": "De klant weet dat hij werknemers of bezoekers moet informeren",
   "Alarme et vidéosurveillance": "Alarm en camerabewaking",
   "Matériel posé chez les clients, mise en service signée, règles de la vidéo.": "Apparatuur bij klanten, ondertekende oplevering, cameraregels.",
+  "Pour bien démarrer": "Goed beginnen",
+  "facultatif": "optioneel",
+  "Masquer cette liste": "Deze lijst verbergen",
+  "Aucun véhicule pour le moment. Ajoutez votre véhicule dans Gestion, « Véhicules ».": "Nog geen voertuig. Voeg uw voertuig toe bij Beheer, „Voertuigen”.",
+  "Ajoutez d'abord votre véhicule dans Gestion, « Véhicules ». Pour un péage ou un repas, choisissez « Autre frais ».": "Voeg eerst uw voertuig toe bij Beheer, „Voertuigen”. Voor tol of een maaltijd kiest u „Andere kosten”.",
+  "Ajouter votre véhicule": "Uw voertuig toevoegen",
+  "Remplir vos informations (nom, adresse, SIREN)": "Uw gegevens invullen (naam, adres, SIREN)",
+  "Ajouter votre premier client": "Uw eerste klant toevoegen",
+  "Faire votre premier devis": "Uw eerste offerte maken",
+  "Inviter un apprenti ou un salarié": "Een leerling of medewerker uitnodigen",
 };
 export default textes;

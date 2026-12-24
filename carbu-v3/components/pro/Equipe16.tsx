@@ -21,7 +21,7 @@ export function Annuaire({ t, faire }: PropsPro) {
   const liste = t.annuaire ?? [];
   const moi = liste.find((x) => x.id === t.moi.id);
   const [tel, setTel] = useState<string | null>(null);
-  if (liste.length < 2 && !moi) return null;
+  if (liste.length < 2) return null;
   return (
     <Bloc titre={T("Annuaire de l'équipe")} range nombre={liste.length}>
       <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">

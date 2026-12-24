@@ -3043,5 +3043,15 @@ const textes: Record<string, string> = {
   "Le client sait qu'il doit informer ses salariés ou visiteurs": "Klijent zna da mora obavijestiti zaposlenike ili posjetitelje",
   "Alarme et vidéosurveillance": "Alarm i video nadzor",
   "Matériel posé chez les clients, mise en service signée, règles de la vidéo.": "Oprema kod klijenata, potpisano puštanje u rad, pravila videonadzora.",
+  "Pour bien démarrer": "Za dobar početak",
+  "facultatif": "neobavezno",
+  "Masquer cette liste": "Sakrij ovaj popis",
+  "Aucun véhicule pour le moment. Ajoutez votre véhicule dans Gestion, « Véhicules ».": "Još nema vozila. Dodajte vozilo u Upravljanju, „Vozila”.",
+  "Ajoutez d'abord votre véhicule dans Gestion, « Véhicules ». Pour un péage ou un repas, choisissez « Autre frais ».": "Najprije dodajte vozilo u Upravljanju, „Vozila”. Za cestarinu ili obrok odaberite „Drugi trošak”.",
+  "Ajouter votre véhicule": "Dodajte svoje vozilo",
+  "Remplir vos informations (nom, adresse, SIREN)": "Ispunite podatke (naziv, adresa, SIREN)",
+  "Ajouter votre premier client": "Dodajte prvog klijenta",
+  "Faire votre premier devis": "Napravite prvu ponudu",
+  "Inviter un apprenti ou un salarié": "Pozovite naučnika ili zaposlenika",
 };
 export default textes;

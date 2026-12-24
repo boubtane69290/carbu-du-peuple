@@ -1,5 +1,6 @@
 "use client";
 
+import { PourBienDemarrer } from "@/components/pro/Demarrage";
 import { TourneesDuJour } from "@/components/pro/Tournees22";
 import { RappelsDemain } from "@/components/pro/Fidelite21";
 import { cache } from "@/components/pro/Roles18";
@@ -379,6 +380,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
   return (
     <div className="space-y-2.5">
       <RappelSoir t={t} />
+      {p.droit("equipe") && <PourBienDemarrer t={t} aller={(o) => p.aller(o as Alerte["onglet"])} />}
       <TourneesDuJour t={t} faire={faire} />
       {p.droit("trajets") && <RappelsDemain t={t} />}
       <DiscussionsALire t={t} aller={(id) => { try { sessionStorage.setItem("fx-chantier-ouvrir", id); } catch {} p.aller("chantiers"); }} />
@@ -394,7 +396,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
       {/* Le stock pour l'équipe : prendre une pièce, ranger, transférer, compter sa camionnette. */}
       {!(p.droit("equipe") || p.droit("trajets") || p.droit("entretien") || p.droit("comptabilite")) && affiche(t, "stock") && (t.logistique?.lieux ?? []).length > 0 && <Logistique {...p} />}
 
-      <MesReservations {...p} />
+      {t.vehicules.length > 0 && <MesReservations {...p} />}
       {miens.length > 0 && (
         <div id="mon-vehicule" className="scroll-mt-4">
         <Bloc titre={miens.length === 1 ? T("Votre véhicule") : T("Vos véhicules")}>
@@ -410,7 +412,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
         {libres.length === 0 ? (
           <p>
             {t.vehicules.length === 0
-              ? T("Aucun véhicule n'est enregistré. Le responsable peut en ajouter dans l'onglet Gestion.")
+              ? (p.droit("equipe") ? T("Aucun véhicule pour le moment. Ajoutez votre véhicule dans Gestion, « Véhicules ».") : T("Aucun véhicule n'est enregistré. Le responsable peut en ajouter dans l'onglet Gestion."))
               : T("Tous les véhicules sont pris.")}
           </p>
         ) : (

@@ -139,6 +139,7 @@ function NouveauPlein({ t, faire }: PropsPro) {
       setLecture("echec");
     }
   }
+  if (!t.vehicules.length) return <p className="rounded-lg bg-brume p-3">{T("Ajoutez d'abord votre véhicule dans Gestion, « Véhicules ». Pour un péage ou un repas, choisissez « Autre frais ».")}</p>;
   return (
         <Formulaire
           bouton={T("Enregistrer le ticket")}

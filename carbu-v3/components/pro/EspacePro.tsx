@@ -360,7 +360,9 @@ export default function EspacePro() {
             <CreerStructure
               annuler={espaces.length ? () => setEcran("choix") : undefined}
               suite={(id) => {
-                setOnglet("gestion");
+                // Le nouveau responsable arrive sur « Ma journée », où « Pour bien démarrer » lui montre les premières étapes.
+                setOnglet("journee");
+                window.scrollTo({ top: 0 });
                 demarrer(id);
               }}
             />

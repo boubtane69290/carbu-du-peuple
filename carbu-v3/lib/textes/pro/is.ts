@@ -3043,5 +3043,15 @@ const textes: Record<string, string> = {
   "Le client sait qu'il doit informer ses salariés ou visiteurs": "Viðskiptavinurinn veit að hann á að upplýsa starfsfólk eða gesti",
   "Alarme et vidéosurveillance": "Viðvörunarkerfi og myndavélaeftirlit",
   "Matériel posé chez les clients, mise en service signée, règles de la vidéo.": "Búnaður hjá viðskiptavinum, undirrituð gangsetning, myndavélareglur.",
+  "Pour bien démarrer": "Til að byrja vel",
+  "facultatif": "valfrjálst",
+  "Masquer cette liste": "Fela þennan lista",
+  "Aucun véhicule pour le moment. Ajoutez votre véhicule dans Gestion, « Véhicules ».": "Ekkert ökutæki enn. Bættu ökutækinu við í Stjórnun, „Ökutæki“.",
+  "Ajoutez d'abord votre véhicule dans Gestion, « Véhicules ». Pour un péage ou un repas, choisissez « Autre frais ».": "Bættu fyrst ökutækinu við í Stjórnun, „Ökutæki“. Fyrir veggjald eða máltíð veldu „Annar kostnaður“.",
+  "Ajouter votre véhicule": "Bættu við ökutækinu þínu",
+  "Remplir vos informations (nom, adresse, SIREN)": "Fylltu út upplýsingar (nafn, heimilisfang, SIREN)",
+  "Ajouter votre premier client": "Bættu við fyrsta viðskiptavininum",
+  "Faire votre premier devis": "Gerðu fyrsta tilboðið",
+  "Inviter un apprenti ou un salarié": "Bjóddu nema eða starfsmanni",
 };
 export default textes;

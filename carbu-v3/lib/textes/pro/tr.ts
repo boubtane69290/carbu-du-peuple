@@ -3043,5 +3043,15 @@ const textes: Record<string, string> = {
   "Le client sait qu'il doit informer ses salariés ou visiteurs": "Müşteri çalışanlarını veya ziyaretçilerini bilgilendirmesi gerektiğini biliyor",
   "Alarme et vidéosurveillance": "Alarm ve video gözetim",
   "Matériel posé chez les clients, mise en service signée, règles de la vidéo.": "Müşterilerdeki ekipman, imzalı devreye alma, video kuralları.",
+  "Pour bien démarrer": "İyi bir başlangıç için",
+  "facultatif": "isteğe bağlı",
+  "Masquer cette liste": "Bu listeyi gizle",
+  "Aucun véhicule pour le moment. Ajoutez votre véhicule dans Gestion, « Véhicules ».": "Henüz araç yok. Aracınızı Yönetim, “Araçlar” bölümünden ekleyin.",
+  "Ajoutez d'abord votre véhicule dans Gestion, « Véhicules ». Pour un péage ou un repas, choisissez « Autre frais ».": "Önce aracınızı Yönetim, “Araçlar” bölümünden ekleyin. Otoyol ücreti veya yemek için “Diğer masraf”ı seçin.",
+  "Ajouter votre véhicule": "Aracınızı ekleyin",
+  "Remplir vos informations (nom, adresse, SIREN)": "Bilgilerinizi doldurun (ad, adres, SIREN)",
+  "Ajouter votre premier client": "İlk müşterinizi ekleyin",
+  "Faire votre premier devis": "İlk teklifinizi hazırlayın",
+  "Inviter un apprenti ou un salarié": "Bir çırak veya çalışan davet edin",
 };
 export default textes;

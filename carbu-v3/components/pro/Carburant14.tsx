@@ -104,7 +104,6 @@ export async function noterPrixMin(t: Tableau, carburantPro: string): Promise<{ 
 
 export default function CarburantMoinsCher(p: PropsPro) {
   const { t } = p;
-  if (!t.vehicules.length) return null;
   return (
     <Bloc titre={T("Carburant moins cher")} range>
       <PrixDepots t={t} />
