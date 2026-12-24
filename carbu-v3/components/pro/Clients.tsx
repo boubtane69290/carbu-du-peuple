@@ -1,5 +1,6 @@
 "use client";
 // Clients d'un loueur ou d'un garage : fiche, voitures, rappels acceptés, historique.
+import { useStocke } from "@/lib/stockage";
 import { ApresTravaux } from "@/components/pro/Apres28";
 import { ImportClients } from "@/components/pro/Demarrer25";
 import { MaterielClient } from "@/components/pro/Securite24";
@@ -234,6 +235,7 @@ const REPONSES = ["Merci pour votre message, je vous rappelle aujourd'hui.", "Po
 
 function UneDemande({ d, t, faire }: { d: NonNullable<Tableau["demandes_client"]>[number] } & Pick<PropsPro, "t" | "faire">) {
   const [reponse, setReponse] = useState(d.reponse ?? "");
+  const [mesReponses, setMesReponses] = useStocke<string[]>("pro-reponses-clients", []);
   const [photo, setPhoto] = useState("");
   const client = (t.clients ?? []).find((c) => c.id === d.client);
   const doc = (t.ventes ?? []).find((v) => v.id === d.vente);
@@ -252,7 +254,14 @@ function UneDemande({ d, t, faire }: { d: NonNullable<Tableau["demandes_client"]
       {/* Paquet 33 : répondre vite. Une phrase toute prête ou la voix, puis on relit et on envoie. */}
       <div className="flex flex-wrap gap-2" aria-label={T("Réponses rapides")}>
         {REPONSES.map((x) => <button key={x} type="button" onClick={() => setReponse(suite(reponse, T(x)))} className="min-h-11 rounded-3xl border border-asphalte bg-white px-3 text-start text-sm font-semibold">{T(x)}</button>)}
+        {mesReponses.map((x) => (
+          <span key={x} className="inline-flex items-center rounded-3xl border border-asphalte bg-white">
+            <button type="button" onClick={() => setReponse(suite(reponse, x))} className="min-h-11 ps-3 text-start text-sm font-semibold">{x}</button>
+            <button type="button" aria-label={T("Retirer « {a} »", { a: x })} onClick={() => setMesReponses(mesReponses.filter((y) => y !== x))} className="min-h-11 px-2">×</button>
+          </span>
+        ))}
       </div>
+      {reponse.trim().length > 3 && !mesReponses.includes(reponse.trim()) && <button type="button" onClick={() => setMesReponses([...mesReponses, reponse.trim().slice(0, 200)].slice(-20))} className="min-h-11 text-sm font-semibold underline underline-offset-4">{T("Garder cette réponse pour la prochaine fois")}</button>}
       <Dicter ajouter={(x) => setReponse(suite(reponse, x))} />
       <div className="flex flex-wrap items-center gap-2">
         <Bouton onClick={() => reponse.trim() && faire("repondre_demande", { p_id: d.id, p_reponse: reponse, p_traitee: true }, T("Réponse envoyée dans l'espace du client."))}>{T("Répondre")}</Bouton>

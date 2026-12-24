@@ -46,14 +46,26 @@ const PLURIEL: Record<string, string> = { u: "pièces", h: "heures", jour: "jour
 /** L'unité, au pluriel quand il y en a plus d'une : « 3 heures », « 2 pièces ». */
 const nomUnite = (u: string, q = 1) => (Math.abs(q) > 1 && PLURIEL[u] ? T(PLURIEL[u]) : NOMS_UNITE[u] ? T(NOMS_UNITE[u]) : u);
 
-/** Une liste, avec « Autre » en dernier pour écrire sa propre valeur. */
-function ListeLibre({ nom, valeur, changer, options, autre, placeholder, nombre: chiffre = false }: { nom: string; valeur: string; changer: (v: string) => void; options: [string, string][]; autre: string; placeholder?: string; nombre?: boolean }) {
-  const connu = options.some(([v]) => v === valeur);
+/** Une liste, avec « Autre » en dernier pour écrire sa propre valeur. Avec « memoire », les valeurs écrites
+ * restent proposées la fois suivante sur ce téléphone (paquet 47 : vos propres choix partout). */
+export function ListeLibre({ nom, valeur, changer, options, autre, placeholder, nombre: chiffre = false, memoire, vide, max = 20 }: { nom: string; valeur: string; changer: (v: string) => void; options: [string, string][]; autre: string; placeholder?: string; nombre?: boolean; memoire?: string; vide?: string; max?: number }) {
+  const [miens, setMiens] = useStocke<string[]>(`pro-choix-${memoire ?? "aucun"}`, []);
+  const tous: [string, string][] = [...options, ...(memoire ? miens.filter((x) => !options.some(([v]) => v === x)).map((x) => [x, x] as [string, string]) : [])];
+  const connu = valeur === "" || tous.some(([v]) => v === valeur);
   const [libre, setLibre] = useState(!connu);
+  const garder = () => { const x = valeur.trim(); if (memoire && x && !tous.some(([v]) => v === x)) setMiens([...miens, x].slice(-30)); };
   return (
     <>
-      <Choix nom={nom} valeur={libre ? "*" : valeur} changer={(x) => { if (x === "*") setLibre(true); else { setLibre(false); changer(x); } }} options={[...options, ["*", autre]]} />
-      {libre && <Texte nom={T("Votre choix : {a}", { a: nom })} placeholder={placeholder} inputMode={chiffre ? "decimal" : undefined} maxLength={20} valeur={valeur} changer={changer} />}
+      <Choix nom={nom} valeur={libre ? "*" : valeur} vide={vide} changer={(x) => { if (x === "*") { setLibre(true); changer(""); } else { setLibre(false); changer(x); } }} options={[...tous, ["*", autre]]} />
+      {libre && (
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1"><Texte nom={T("Votre choix : {a}", { a: nom })} placeholder={placeholder} inputMode={chiffre ? "decimal" : undefined} maxLength={max} valeur={valeur} changer={changer} onBlur={garder} /></div>
+          {memoire && <button type="button" onClick={() => { garder(); setLibre(false); }} className="min-h-12 rounded-3xl border border-asphalte px-3 font-semibold">{T("Garder")}</button>}
+        </div>
+      )}
+      {memoire && !libre && miens.includes(valeur) && (
+        <button type="button" onClick={() => { setMiens(miens.filter((x) => x !== valeur)); changer(""); }} className="min-h-11 text-sm font-semibold underline underline-offset-4">{T("Retirer « {a} » de la liste", { a: valeur })}</button>
+      )}
     </>
   );
 }
@@ -94,6 +106,17 @@ async function lireLogo(f: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.85);
 }
 
+/** Un moyen de paiement à soi (« Lydia », « chèque vacances »…). */
+function AutreMoyen({ ajouter }: { ajouter: (x: string) => void }) {
+  const [y, setY] = useState("");
+  return (
+    <div className="flex items-end gap-2">
+      <div className="min-w-0 flex-1"><Texte nom={T("Autre moyen de paiement")} placeholder={T("ex. chèques vacances")} maxLength={30} valeur={y} changer={setY} /></div>
+      <button type="button" onClick={() => { const z = y.trim().replace(/,/g, " "); if (z.length > 1) ajouter(z); setY(""); }} className="min-h-12 rounded-3xl border border-asphalte px-3 font-semibold">{T("Ajouter")}</button>
+    </div>
+  );
+}
+
 /** Les informations légales du vendeur, une seule fois. */
 function InfosFacturation({ t, faire, fermer }: PropsPro & { fermer?: () => void }) {
   const f = t.facturation ?? {};
@@ -131,13 +154,18 @@ function InfosFacturation({ t, faire, fermer }: PropsPro & { fermer?: () => void
           return (
             <>
               <div className="grid grid-cols-2 gap-x-3">{MOYENS_PAIEMENT.map((y) => <Coche key={y} coche={l.includes(y)} changer={(c) => changer(c ? [...l, y] : l.filter((z) => z !== y))}>{T(y)}</Coche>)}</div>
-              {autres.length > 0 && <p className="text-sm text-gris">{T("Aussi : {a}", { a: autres.join(", ") })}</p>}
+              {autres.map((y) => (
+                <span key={y} className="me-2 inline-flex items-center rounded-3xl border border-asphalte bg-white ps-3">
+                  {y}<button type="button" aria-label={T("Retirer « {a} »", { a: y })} onClick={() => setX({ ...x, moyens: l.filter((z) => z !== y).join(", ") })} className="min-h-11 px-3">×</button>
+                </span>
+              ))}
+              <AutreMoyen ajouter={(y) => !l.includes(y) && setX({ ...x, moyens: [...l, y].join(", ") })} />
             </>
           );
         })()}
       </fieldset>
-      <Choix nom={T("Mode de paiement habituel")} valeur={x.mode ?? ""} vide={T("Ne pas l'écrire")} changer={(v) => setX({ ...x, mode: v })} options={MODES_PAIEMENT.map(([k]) => [k, texteMode(k, x.delai)])}
-        aide={T("Écrit sur chaque nouveau devis et facture. Vous pouvez le changer sur chaque document.")} />
+      <ListeLibre memoire="modes" max={80} nom={T("Mode de paiement habituel")} valeur={x.mode ?? ""} vide={T("Ne pas l'écrire")} autre={T("Autre mode de paiement")} placeholder={T("ex. 50 % au début, 50 % à la fin")} changer={(v) => setX({ ...x, mode: v })} options={MODES_PAIEMENT.map(([k]) => [k, texteMode(k, x.delai)])} />
+      <p className="text-sm text-gris">{T("Écrit sur chaque nouveau devis et facture. Vous pouvez le changer sur chaque document.")}</p>
       {champ("avis", T("Lien pour laisser un avis (Google ou autre)"), { placeholder: "https://g.page/r/…", maxLength: 300, inputMode: "url" })}
       {champ("paiement", T("Lien de paiement en ligne (Stripe, SumUp, PayPal…)"), { placeholder: "https://…", maxLength: 300, inputMode: "url", aide: T("Votre propre lien : le client paie chez vous, FULLX ne prend aucun frais. Il apparaît sur les factures dans l'espace client.") })}
       <div className="space-y-2">
@@ -321,7 +349,7 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
               <Dicter ajouter={(x) => changer(i, { designation: suite(l.designation, x) })} />
               <div className="grid grid-cols-2 gap-2">
                 <Texte nom={T("Quantité")} inputMode="decimal" valeur={String(l.quantite)} changer={(x) => changer(i, { quantite: nombre(x || "0") })} />
-                <ListeLibre nom={T("Unité")} valeur={l.unite} changer={(x) => changer(i, { unite: x })} options={UNITES.map((u) => [u, T(NOMS_UNITE[u])])} autre={T("Autre unité")} placeholder={T("ex. sac, palette, passage")} />
+                <ListeLibre memoire="unites" nom={T("Unité")} valeur={l.unite} changer={(x) => changer(i, { unite: x })} options={UNITES.map((u) => [u, T(NOMS_UNITE[u])])} autre={T("Autre unité")} placeholder={T("ex. sac, palette, passage")} />
                 <Texte nom={ttc && !fr ? T("Prix unitaire TTC") : T("Prix unitaire HT")} inputMode="decimal" valeur={l.saisie} changer={(x) => changer(i, { saisie: x })} />
                 {!fr && <ListeLibre nom={T("TVA")} valeur={String(l.tva)} changer={(x) => changer(i, { tva: nombre(x || "0") })} options={TAUX.map((x) => [String(x), `${x.toLocaleString(locale())} %`])} autre={T("Autre taux")} placeholder="8,5" nombre />}
                 {(plus === i || l.saisieRemise || l.saisieAchat) && type !== "avoir" && (
@@ -415,7 +443,7 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
           {categorie !== "PS" && <Texte nom={T("Adresse de livraison, si elle est différente")} maxLength={300} valeur={libre.livraison ?? ""} changer={(x) => setLibre({ ...libre, livraison: x })} />}
           {m.details.map((d) => <Texte key={d} nom={T(NOMS_DETAILS[d])} maxLength={120} valeur={details[d] ?? ""} changer={(x) => setDetails({ ...details, [d]: x })} />)}
           {type !== "avoir" && (
-            <Choix nom={T("Mode de paiement")} valeur={details.mode_paiement ?? ""} vide={T("Ne pas l'écrire")} changer={(x) => { const y = { ...details }; if (x) y.mode_paiement = x; else delete y.mode_paiement; setDetails(y); }}
+            <ListeLibre memoire="modes" max={80} nom={T("Mode de paiement")} valeur={details.mode_paiement ?? ""} vide={T("Ne pas l'écrire")} autre={T("Autre mode de paiement")} placeholder={T("ex. 50 % au début, 50 % à la fin")} changer={(x) => { const y = { ...details }; if (x) y.mode_paiement = x; else delete y.mode_paiement; setDetails(y); }}
               options={MODES_PAIEMENT.map(([k]) => [k, texteMode(k, t.facturation?.delai)])} />
           )}
           {type === "devis" && (
@@ -474,7 +502,7 @@ function MesPrix({ t, faire }: PropsPro) {
       }}>
         <Texte nom={T("Désignation")} maxLength={300} valeur={x.designation} changer={(v) => setX({ ...x, designation: v })} />
         <div className="grid grid-cols-2 gap-2">
-          <ListeLibre nom={T("Unité")} valeur={x.unite} changer={(v) => setX({ ...x, unite: v })} options={UNITES.map((u) => [u, T(NOMS_UNITE[u])])} autre={T("Autre unité")} placeholder={T("ex. sac, palette, passage")} />
+          <ListeLibre memoire="unites" nom={T("Unité")} valeur={x.unite} changer={(v) => setX({ ...x, unite: v })} options={UNITES.map((u) => [u, T(NOMS_UNITE[u])])} autre={T("Autre unité")} placeholder={T("ex. sac, palette, passage")} />
           <Texte nom={T("Prix unitaire HT")} inputMode="decimal" valeur={x.prix} changer={(v) => setX({ ...x, prix: v })} />
           {!franchise(t) && <ListeLibre nom={T("TVA")} valeur={x.tva} changer={(v) => setX({ ...x, tva: v })} options={TAUX.map((v) => [String(v), `${v.toLocaleString(locale())} %`])} autre={T("Autre taux")} placeholder="8,5" nombre />}
         </div>
@@ -536,7 +564,7 @@ function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: Lign
             <Texte nom={T("Téléphone du client")} inputMode="tel" maxLength={30} valeur={compris.client?.telephone ?? ""} changer={(x) => setCompris({ ...compris, client: { nom: compris.client?.nom ?? "", adresse: compris.client?.adresse ?? "", ...compris.client, telephone: x } })} />
             <Texte nom={T("E-mail du client")} type="email" maxLength={120} valeur={compris.client?.email ?? ""} changer={(x) => setCompris({ ...compris, client: { nom: compris.client?.nom ?? "", adresse: compris.client?.adresse ?? "", ...compris.client, email: x } })} />
           </div>
-          <Choix nom={T("Mode de paiement")} valeur={compris.mode ?? ""} vide={T("Ne pas l'écrire")} changer={(x) => setCompris({ ...compris, mode: x || undefined })} options={MODES_PAIEMENT.map(([k]) => [k, texteMode(k)])} />
+          <ListeLibre memoire="modes" max={80} nom={T("Mode de paiement")} valeur={compris.mode ?? ""} vide={T("Ne pas l'écrire")} autre={T("Autre mode de paiement")} changer={(x) => setCompris({ ...compris, mode: x || undefined })} options={MODES_PAIEMENT.map(([k]) => [k, texteMode(k)])} />
           <Texte nom={T("Acompte à la commande (%)")} inputMode="numeric" maxLength={2} placeholder={T("Facultatif : dites « acompte de 30 % »")} valeur={compris.acompte ? String(compris.acompte) : ""} changer={(x) => setCompris({ ...compris, acompte: Number(x.replace(/\D/g, "")) || undefined })} />
           {compris.lignes.map((l, i) => (
             <div key={i} className="space-y-2 rounded-lg bg-brume p-3">

@@ -32,11 +32,12 @@ export function Deplacement({ ajouter, totalHt }: { ajouter: (designation: strin
           <p className="text-sm text-gris">{T("Prix HT de chaque zone. Laissez 0 pour ne pas l'afficher.")}</p>
           {zones.map((z, i) => (
             <label key={i} className="flex items-center justify-between gap-2">
-              <span>{T(z.nom)}</span>
+              <input defaultValue={T(z.nom)} aria-label={T("Nom de la zone {a}", { a: i + 1 })} maxLength={40} onBlur={(e) => { const n = e.currentTarget.value.trim(); if (n.length > 1 && n !== T(z.nom)) setZones(zones.map((y, j) => (j === i ? { ...y, nom: n } : y))); }} className="h-11 min-w-0 flex-1 rounded-lg border border-gris/60 bg-white px-3" />
               <input inputMode="decimal" defaultValue={z.prix || ""} onBlur={(e) => setZones(zones.map((y, j) => (j === i ? { ...y, prix: nombre(e.currentTarget.value) } : y)))}
                 aria-label={T("Prix HT : {a}", { a: T(z.nom) })} className="h-11 w-28 rounded-lg border border-gris/60 bg-white px-3 text-end" />
             </label>
           ))}
+          {zones.length < 8 && <button type="button" onClick={() => setZones([...zones, { nom: T("Zone {a}", { a: zones.length + 1 }), prix: 0 }])} className="min-h-11 font-semibold underline underline-offset-4">{T("Ajouter une zone")}</button>}
           <label className="flex items-center justify-between gap-2">
             <span>{T("Majoration urgence (%)")}</span>
             <input inputMode="decimal" value={taux} onChange={(e) => setTaux(e.currentTarget.value.replace(/[^\d.,]/g, "").slice(0, 5))} className="h-11 w-28 rounded-lg border border-gris/60 bg-white px-3 text-end" />

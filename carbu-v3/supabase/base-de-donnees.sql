@@ -3057,7 +3057,7 @@ begin
         'delai', 'penalites', 'conditions', 'mentions', 'email', 'telephone', 'logo', 'moyens', 'avis', 'paiement', 'rm', 'mode');
   if v ? 'rm' then v := v || jsonb_build_object('rm', upper(regexp_replace(v->>'rm', '\s', '', 'g'))); end if;
   if v ? 'rm' and v->>'rm' !~ '^(\d{2,3}|2A|2B)$' then raise exception 'Le département du Répertoire des métiers : 2 ou 3 chiffres (ex. 69).'; end if;
-  if v ? 'mode' and v->>'mode' not in ('reception', 'fin', 'jours', 'acompte', 'plusieurs', 'comptant') then raise exception 'Cette action n''est pas possible.'; end if;
+  if v ? 'mode' and length(v->>'mode') > 80 then raise exception 'Le mode de paiement est trop long.'; end if;
   if v ? 'avis' and v->>'avis' !~ '^https://[^\s]+$' then raise exception 'Le lien pour les avis doit commencer par https://'; end if;
   if v ? 'paiement' and v->>'paiement' !~ '^https://[^\s]+$' then raise exception 'Le lien de paiement doit commencer par https://'; end if;
   if v ? 'siren' then v := v || jsonb_build_object('siren', regexp_replace(v->>'siren', '\s', '', 'g')); end if;

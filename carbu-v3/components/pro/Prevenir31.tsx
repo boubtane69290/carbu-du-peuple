@@ -3,6 +3,7 @@
 // intervention terminée. Le texte est prêt ; c'est vous qui l'envoyez par SMS ou WhatsApp. Aucune position n'est lue.
 import { useState } from "react";
 import { Choix } from "@/components/pro/ui";
+import { ListeLibre } from "@/components/pro/Ventes";
 import { lienSms, lienWhatsApp, telValable } from "@/lib/contact";
 import { locale, t as T } from "@/lib/langue";
 import type { Mission, Tableau } from "@/lib/pro";
@@ -25,12 +26,12 @@ export function PrevenirClient({ t, m }: { t: Tableau; m: Mission }) {
   const [sorte, setSorte] = useState<Sorte>(m.fait ? "fini" : m.jour > new Date().toLocaleDateString("sv-SE") ? "confirme" : "route");
   const [dans, setDans] = useState("30");
   if (!c || !telValable(c.telephone)) return null;
-  const texte = texteClient(t, m, sorte, Number(dans));
+  const texte = texteClient(t, m, sorte, Number(dans) || 0);
   return (
     <div className="space-y-2 rounded-lg bg-brume p-3">
       <Choix nom={T("Prévenir le client")} valeur={sorte} changer={(v) => setSorte(v as Sorte)}
         options={[["route", T("J'arrive")], ["retard", T("Je suis en retard")], ["confirme", T("Rendez-vous confirmé")], ["fini", T("Intervention terminée")]]} />
-      {(sorte === "route" || sorte === "retard") && <Choix nom={T("J'arrive dans")} valeur={dans} changer={setDans} options={DELAIS.map(([v, n]) => [v, T(n)])} />}
+      {(sorte === "route" || sorte === "retard") && <ListeLibre memoire="delais" nombre nom={T("J'arrive dans (minutes)")} valeur={dans} changer={setDans} options={DELAIS.map(([v, n]) => [v, T(n)])} autre={T("Autre délai")} placeholder="20" max={3} />}
       <p className="rounded-lg bg-white p-2 text-sm">{texte}</p>
       <div className="flex flex-wrap gap-2">
         <a href={lienSms(c.telephone, texte)} className="inline-flex min-h-11 items-center rounded-3xl bg-route px-4 font-semibold text-white">{T("SMS")}</a>

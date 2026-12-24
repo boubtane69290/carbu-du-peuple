@@ -3,7 +3,8 @@
 // depuis son espace client (sans compte). La demande arrive dans la cloche ; l'entreprise confirme (le rendez-vous
 // va au planning) ou refuse (le créneau redevient libre). Rien n'est envoyé tout seul.
 import { useEffect, useState } from "react";
-import { Bloc, Bouton, Choix, Formulaire, Texte } from "@/components/pro/ui";
+import { Bloc, Bouton, Formulaire, Texte } from "@/components/pro/ui";
+import { ListeLibre } from "@/components/pro/Ventes";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 import { base, type PropsPro, type Tableau } from "@/lib/pro";
 
@@ -57,6 +58,7 @@ export function RendezVousEnLigne({ t, faire }: PropsPro) {
       )}
       <Formulaire bouton={T("Proposer ces créneaux")} envoyer={async () => {
         if (!jour || jour < demain) return T("Choisissez un jour à partir de demain.");
+        if (!(Number(duree) >= 15 && Number(duree) <= 600)) return T("La durée va de 15 à 600 minutes.");
         const l = lireHeures(heures);
         if (!l) return T("Écrivez les heures, par exemple : 9h 14h 16h30");
         for (const [i, h] of l.entries()) if (!(await faire("creneau", { p_structure: t.structure.id, p_jour: jour, p_heure: h, p_duree: Number(duree) }, i === l.length - 1 ? T("{a} créneau(x) proposé(s).", { a: l.length }) : undefined))) return;
@@ -64,7 +66,7 @@ export function RendezVousEnLigne({ t, faire }: PropsPro) {
       }}>
         <Texte nom={T("Jour")} type="date" min={demain} valeur={jour} changer={setJour} />
         <Texte nom={T("Heures de début")} aide={T("Plusieurs à la fois : 9h 14h 16h30")} valeur={heures} changer={setHeures} inputMode="text" />
-        <Choix nom={T("Durée")} valeur={duree} changer={setDuree} options={DUREES} />
+        <ListeLibre memoire="durees" nombre nom={T("Durée (minutes)")} valeur={duree} changer={setDuree} options={DUREES} autre={T("Autre durée")} placeholder="45" max={3} />
       </Formulaire>
       <div className="space-y-1">
         <h3 className="font-extrabold">{T("Créneaux libres")}</h3>
