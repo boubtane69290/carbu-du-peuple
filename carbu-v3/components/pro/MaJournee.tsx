@@ -1,5 +1,6 @@
 "use client";
 
+import { cache } from "@/components/pro/Roles18";
 import { DiscussionsALire } from "@/components/pro/Fil17";
 import { Annuaire, RappelSoir } from "@/components/pro/Equipe16";
 import { MesOutils } from "@/components/pro/Outils15";
@@ -351,7 +352,7 @@ function Raccourcis({ t, droit, aller, miens, libres }: PropsPro & { aller: (o: 
       : libres ? [[T("Prendre un véhicule"), () => aller_a("vehicules"), "M5 17h14M6 17l1.5-6h9L18 17M8 17v2M16 17v2M7 11l1-3h8l1 3"] as [string, () => void, string]] : []),
     ...(affiche(t, "chantiers") && (chef || t.projets.some((x) => x.actif)) ? [[T("Mes chantiers"), () => aller("chantiers"), "M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"] as [string, () => void, string]] : []),
     [T("Noter un plein"), () => aller("tickets"), "M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M7 7h5v4H7zM15 12h2a1 1 0 0 1 1 1v4a1.5 1.5 0 0 0 3 0V9l-3-3"],
-    ...(droit("comptabilite") && affiche(t, "devis") ? [[T("Faire un devis"), () => aller("devis"), "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"] as [string, () => void, string]] : []),
+    ...(droit("comptabilite") && affiche(t, "devis") && !cache(t, "devis") ? [[T("Faire un devis"), () => aller("devis"), "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"] as [string, () => void, string]] : []),
     ...(chef && affiche(t, "missions") ? [[T("Planning de l'équipe"), () => (affiche(t, "chantiers") ? aller("chantiers", "planning") : aller("flotte", "missions")), "M4 6h16M4 12h16M4 18h10"] as [string, () => void, string]] : []),
     ...(!droit("trajets") && !droit("entretien") ? [[T("Écrire au responsable"), () => aller_a("ecrire"), "M4 5h16v11H8l-4 4z"] as [string, () => void, string]] : []),
   ];

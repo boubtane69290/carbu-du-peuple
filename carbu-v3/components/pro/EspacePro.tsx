@@ -1,5 +1,6 @@
 "use client";
 
+import { cache } from "@/components/pro/Roles18";
 import { affiche } from "@/lib/pro";
 import Garage from "@/components/pro/Garage";
 import { enAttente, envoyerAttente, mettreEnAttente, PEUT_ATTENDRE, sansReseau } from "@/lib/attente";
@@ -258,7 +259,7 @@ export default function EspacePro() {
   const onglets: [Onglet, string, boolean, string][] = [
     ["journee", T("Ma journée"), true, "M3 11.5 12 4l9 7.5M5 10v10h14V10M10 20v-6h4v6"],
     ["chantiers", T("Chantiers"), !!t && affiche(t, "chantiers"), "M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"],
-    ["devis", T("Devis"), droit("comptabilite") && (!t || affiche(t, "devis")), "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"],
+    ["devis", T("Devis"), droit("comptabilite") && (!t || (affiche(t, "devis") && !cache(t, "devis"))), "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"],
     ["tickets", T("Frais"), true, "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"],
     ["flotte", T("Flotte"), droit("trajets"), "M3 16V7h11v9M14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
     ["suivi", T("Suivi"), droit("trajets") || droit("entretien"), "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"],
@@ -400,7 +401,7 @@ export default function EspacePro() {
             {onglet === "flotte" && droit("trajets") && <Flotte t={t} droit={droit} faire={faire} />}
             {onglet === "suivi" && (droit("trajets") || droit("entretien")) && <Suivi t={t} droit={droit} faire={faire} />}
             {onglet === "tickets" && <Tickets t={t} droit={droit} faire={faire} />}
-            {onglet === "devis" && droit("comptabilite") && <Ventes t={t} droit={droit} faire={faire} />}
+            {onglet === "devis" && droit("comptabilite") && !cache(t, "devis") && <Ventes t={t} droit={droit} faire={faire} />}
             {onglet === "gestion" && (
               <Gestion t={t} droit={droit} faire={faire} quitter={quitter} supprimerCompte={supprimerCompte} changerEspace={() => setEcran("choix")} />
             )}

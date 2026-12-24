@@ -1,6 +1,7 @@
 "use client";
 // Chantiers : la fiche (adresse, client, note), les tâches à cocher, les matériaux, et la liste de courses de l'équipe.
 // Le contenu des camionnettes se règle dans la fiche du véhicule et se vérifie à la prise et au retour.
+import { cache, EquipeChantier } from "@/components/pro/Roles18";
 import { FilChantier, nonLus } from "@/components/pro/Fil17";
 import { Dicter, suite } from "@/components/pro/Dicter";
 import { DocumentsChantier, PhotosChantier } from "@/components/pro/DocsChantier";
@@ -46,7 +47,7 @@ function Ajouter({ t, faire, sorte, projet, vehicule, droit }: PropsPro & { sort
   const [seuil, setSeuil] = useState("");
   const [pour, setPour] = useState(projet ?? "");
   const quantites = sorte !== "tache" && sorte !== "outil";
-  const avecPrix = sorte === "materiau" && (droit("trajets") || droit("comptabilite"));
+  const avecPrix = sorte === "materiau" && (droit("trajets") || droit("comptabilite")) && !cache(t, "prix");
   const NOMS: Record<Sorte, string> = { tache: "Tâche à faire", materiau: "Matériau", course: "À acheter", bord: "Matériel ou produit à bord", stock: "Article du stock", outil: "Outil" };
   return (
     <Formulaire bouton={T("Ajouter")} envoyer={async () => {
@@ -214,7 +215,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
   const c = p.client_nom ? { nom: p.client_nom, telephone: p.client_telephone ?? "" } : null;
   const materiaux = liste(t, "materiau", (e) => e.projet === p.id);
   const total = materiaux.reduce((s, e) => s + (e.prix_ht ?? 0) * (e.quantite ?? 1), 0);
-  const peutDevis = droit("comptabilite") && materiaux.length > 0;
+  const peutDevis = droit("comptabilite") && !cache(t, "devis") && materiaux.length > 0;
   const versVentes = (type: "devis" | "facture", lignes: LigneVente[]) => {
     try { sessionStorage.setItem("fx-devis-depart", JSON.stringify({ __type: type, lignes, objet: p.nom, client_id: p.client ?? null, details: { chantier: p.nom } })); } catch {}
     aller?.();
@@ -243,6 +244,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
       })()}
       {droit("comptabilite") && <DocsDuChantier t={t} p={p} ouvrir={() => aller?.()} />}
       {affiche(t, "stock") && <VerifChantier t={t} faire={faire} droit={droit} projet={p} />}
+      {(droit("trajets") || droit("equipe")) && <EquipeChantier t={t} faire={faire} p={p} />}
       <AccesChantier p={p} faire={faire} chef={chef(droit)} />
       <ClesChantier t={t} faire={faire} p={p} chef={droit("trajets") || droit("equipe")} />
       {chef(droit) && !modifier && <Bouton style="clair" onClick={() => setModifier(true)}>{p.adresse || p.note || c ? T("Modifier l'adresse, le client, la note") : T("Ajouter l'adresse, le client, une note")}</Bouton>}
@@ -279,7 +281,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         </>
       )}
       {vue === "course" && <Liste t={t} faire={faire} droit={droit} elements={liste(t, "course", (e) => e.projet === p.id)} vide="Rien à acheter pour ce chantier." />}
-      {vue === "materiau" && droit("comptabilite") && <Marge t={t} p={p} materiaux={total} />}
+      {vue === "materiau" && droit("comptabilite") && !cache(t, "marges") && <Marge t={t} p={p} materiaux={total} />}
       {vue === "photos" && <PhotosChantier t={t} faire={faire} droit={droit} p={p} />}
       {vue === "discussion" && <FilChantier t={t} faire={faire} droit={droit} p={p} />}
       {vue === "documents" && <DocumentsChantier t={t} faire={faire} droit={droit} p={p} aller={versVentes} />}

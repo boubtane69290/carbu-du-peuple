@@ -1,5 +1,6 @@
 "use client";
 
+import { AnciensSalaries, cache, CeQuIlVoit } from "@/components/pro/Roles18";
 import { GARAGE } from "@/lib/pro";
 import { Clients } from "@/components/pro/Clients";
 import { CodeQR } from "@/components/pro/CodeQR";
@@ -100,6 +101,7 @@ function LigneMembre(p: { m: Membre } & PropsPro) {
               >
                 <Cases droits={droits} changer={setDroits} domicile={domicile} changerDomicile={setDomicile} />
               </Formulaire>
+              <CeQuIlVoit t={t} faire={faire} m={m} />
               <Bouton
                 style="danger"
                 onClick={() =>
@@ -410,6 +412,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
                 <LigneMembre key={m.id} m={m} {...p} />
               ))}
             </ul>
+            <AnciensSalaries t={t} faire={faire} />
             {ouvert === "membre" ? <Inviter fermer={fermer} {...p} /> : <Bouton onClick={() => setOuvert("membre")}>{T("Inviter quelqu'un")}</Bouton>}
           </Bloc>
         </>
@@ -417,7 +420,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
       {(droit("equipe") || droit("trajets") || droit("comptabilite")) && !affiche(t, "chantiers") && <Projets {...p} />}
       {(droit("equipe") || droit("trajets") || droit("entretien") || droit("comptabilite")) && affiche(t, "stock") && <Logistique {...p} />}
       {(droit("equipe") || droit("trajets") || droit("entretien")) && affiche(t, "stock") && <Outils {...p} />}
-      {droit("equipe") && affiche(t, "heures") && <FeuilleHeures {...p} />}
+      {droit("equipe") && affiche(t, "heures") && !cache(t, "heures") && <FeuilleHeures {...p} />}
       {(droit("trajets") || droit("entretien")) && t.structure.secteur !== GARAGE && t.structure.secteur !== "Agence de location" && (affiche(t, "chantiers") || affiche(t, "devis")) && <Clients {...p} />}
       {droit("equipe") && <CeQueJeVois {...p} />}
       {droit("equipe") && <ReglagesEntreprise {...p} />}

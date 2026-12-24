@@ -1886,7 +1886,9 @@ begin
     'structure', (select jsonb_build_object('id', id, 'nom', nom, 'secteur', secteur, 'regles', regles, 'budget', case when compta or equipe then budget end, 'pays', pays,
       'devise', devise, 'tva', tva, 'devise_fixe', carbu.devise_fixe(id), 'controle', controle, 'modules', modules, 'releve_km', releve_km) from carbu.structures where id = p_structure),
     'moi', jsonb_build_object('id', moi.id, 'nom', moi.nom, 'role', moi.role, 'domicile', moi.retour_domicile,
-      'permissions', case when moi.role = 'patron' then array['equipe','trajets','entretien','comptabilite'] else moi.permissions end),
+      'permissions', case when moi.role = 'patron' then array['equipe','trajets','entretien','comptabilite'] else moi.permissions end, 'masquer', moi.masquer),
+    'anciens', case when equipe then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'role', role, 'permissions', permissions, 'domicile', retour_domicile) order by nom), '[]')
+      from carbu.membres where structure_id = p_structure and not actif) end,
     'vehicules', (select coalesce(jsonb_agg(jsonb_build_object(
         'id', v.id, 'plaque', v.plaque, 'nom', v.nom, 'type', v.type, 'carburant', v.carburant, 'carburant2', v.carburant2, 'reservoir', v.reservoir,
         'hauteur', v.hauteur_m, 'tva', v.tva_pct, 'km', v.km, 'etat', v.etat_photos, 'statut', v.statut, 'conso', v.conso, 'depot', v.depot_id,
@@ -1921,15 +1923,16 @@ begin
     -- Le nom et le téléphone du client du chantier : l'équipe sur place peut l'appeler.
     'projets', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'actif', actif, 'adresse', adresse, 'client', client_id, 'note', note,
         'client_nom', (select c.nom from carbu.clients c where c.id = client_id), 'client_telephone', (select c.telephone from carbu.clients c where c.id = client_id),
-        'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end, 'acces', acces) order by nom), '[]')
-      from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta)),
+        'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end, 'acces', acces, 'affectes', affectes) order by nom), '[]')
+      from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta) and carbu.voit_projet(moi, affectes)),
     -- Les clés confiées : toutes pour le chef, celles qu'on a soi-même pour les autres.
     'demandes_client', case when compta or equipe then (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'client', d.client_id, 'nom', cl.nom, 'vente', d.vente_id,
         'texte', d.texte, 'photo', d.photo is not null, 'reponse', nullif(d.reponse, ''), 'repondu_le', d.repondu_le, 'traitee', d.traitee, 'cree_le', d.cree_le) order by d.cree_le desc), '[]')
       from carbu.demandes_client d join carbu.clients cl on cl.id = d.client_id where d.structure_id = p_structure and (not d.traitee or d.cree_le > now() - interval '90 days')) end,
     'fil', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'projet', f.projet_id, 'de', m.nom, 'de_id', f.de_membre, 'texte', f.texte, 'urgent', f.urgent,
         'mentions', f.mentions, 'quand', f.cree_le, 'piece', (select x.mime from carbu.fil_pieces x where x.fil_id = f.id)) order by f.cree_le), '[]')
-      from (select * from carbu.fil where structure_id = p_structure and cree_le > now() - interval '90 days' order by cree_le desc limit 600) f join carbu.membres m on m.id = f.de_membre),
+      from (select * from carbu.fil where structure_id = p_structure and cree_le > now() - interval '90 days'
+        and exists (select 1 from carbu.projets pv where pv.id = carbu.fil.projet_id and carbu.voit_projet(moi, pv.affectes)) order by cree_le desc limit 600) f join carbu.membres m on m.id = f.de_membre),
     'fil_lus', (select coalesce(jsonb_agg(jsonb_build_object('membre', l.membre_id, 'projet', l.projet_id, 'lu', l.lu_le)), '[]')
       from carbu.fil_lus l join carbu.membres m on m.id = l.membre_id where m.structure_id = p_structure),
     'outil_histo', (select coalesce(jsonb_agg(jsonb_build_object('element', h.element_id, 'quand', h.quand, 'quoi', h.quoi, 'detail', h.detail, 'par', h.par) order by h.quand desc), '[]')
@@ -1960,10 +1963,10 @@ begin
       from carbu.cles c left join carbu.membres m on m.id = c.membre_id
       where c.structure_id = p_structure and (c.rendue_le is null or c.rendue_le > now() - interval '30 days') and (trajets or equipe or c.membre_id = moi.id)),
     'elements', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'sorte', e.sorte, 'projet', e.projet_id, 'vehicule', e.vehicule_id, 'libelle', e.libelle,
-        'quantite', e.quantite, 'unite', e.unite, 'prix_ht', case when compta or trajets then e.prix_ht end, 'seuil', e.seuil, 'etat', e.etat,
+        'quantite', e.quantite, 'unite', e.unite, 'prix_ht', case when (compta or trajets) and not ('prix' = any(moi.masquer)) then e.prix_ht end, 'seuil', e.seuil, 'etat', e.etat,
         'membre', e.membre_id, 'nom', m.nom, 'depuis', e.depuis, 'chez', e.chez_projet, 'controle', e.controle, 'controle_le', e.controle_le, 'etat_outil', e.etat_outil, 'fait_par', coalesce(f.nom, nullif(e.fait_nom, '')), 'fait_le', e.fait_le, 'cree_par', e.cree_par) order by e.cree_le), '[]')
       from carbu.elements e left join carbu.membres m on m.id = e.membre_id left join carbu.membres f on f.id = e.fait_par
-      where e.structure_id = p_structure and (e.etat = 'a_faire' or e.sorte in ('bord', 'stock', 'outil', 'materiau') or e.fait_le > now() - interval '30 days'
+      where e.structure_id = p_structure and (e.projet_id is null or exists (select 1 from carbu.projets pv where pv.id = e.projet_id and carbu.voit_projet(moi, pv.affectes))) and (e.etat = 'a_faire' or e.sorte in ('bord', 'stock', 'outil', 'materiau') or e.fait_le > now() - interval '30 days'
         -- Toutes les tâches des chantiers en cours, pour montrer l'avancement.
         or (e.sorte = 'tache' and exists (select 1 from carbu.projets pp where pp.id = e.projet_id and pp.actif)))),
     'reservations', (select coalesce(jsonb_agg(x.j order by x.debut), '[]') from (
@@ -1990,12 +1993,12 @@ begin
       where r.structure_id = p_structure and r.cree_le > now() - interval '25 months'),
     'photos_chantier', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'projet', x.projet_id, 'moment', x.moment, 'legende', x.legende, 'par', m.nom,
         'membre', x.membre_id, 'cree', x.cree_le) order by x.cree_le), '[]')
-      from carbu.photos_chantier x join carbu.projets p on p.id = x.projet_id and p.actif left join carbu.membres m on m.id = x.membre_id
+      from carbu.photos_chantier x join carbu.projets p on p.id = x.projet_id and p.actif and carbu.voit_projet(moi, p.affectes) left join carbu.membres m on m.id = x.membre_id
       where x.structure_id = p_structure),
     'pointages', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'nom', m.nom, 'debut', o.debut, 'fin', o.fin, 'pause', o.pause_min,
         'corrige', o.corrige_par is not null, 'projet', o.projet_id) order by o.debut desc), '[]')
       from carbu.pointages o join carbu.membres m on m.id = o.membre_id
-      where o.structure_id = p_structure and o.debut > now() - interval '62 days' and (equipe or compta or o.membre_id = moi.id)),
+      where o.structure_id = p_structure and o.debut > now() - interval '62 days' and (((equipe or compta) and not ('heures' = any(moi.masquer))) or o.membre_id = moi.id)),
     'absences', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'du', o.du, 'au', o.au, 'statut', o.statut) order by o.du), '[]')
       from carbu.absences o where o.structure_id = p_structure and o.au >= date_trunc('month', current_date)::date and (trajets or o.membre_id = moi.id)),
     'annuaire', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'role', role, 'tel', telephone) order by nom), '[]')
@@ -2021,7 +2024,7 @@ begin
     'depots', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'adresse', adresse, 'lat', lat, 'lng', lng, 'rayon', rayon_m) order by nom), '[]')
       from carbu.depots where structure_id = p_structure and actif and equipe),
     'membres', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'role', role, 'domicile', retour_domicile,
-        'permissions', permissions, 'inscrit', user_id is not null, 'plafond', case when equipe or compta then plafond end,
+        'permissions', permissions, 'masquer', masquer, 'inscrit', user_id is not null, 'plafond', case when equipe or compta then plafond end,
         'code', case when equipe and user_id is null and code_expire > now() then code end) order by nom), '[]')
       from carbu.membres where structure_id = p_structure and actif and (equipe or trajets or entretien or compta)),
     'messages', (select coalesce(jsonb_agg(x.j order by x.cree_le desc), '[]') from (
@@ -2053,7 +2056,7 @@ begin
         'nom', nom, 'telephone', telephone, 'voiture', voiture, 'plaque', plaque, 'travaux', travaux, 'statut', statut) order by jour, heure), '[]')
       from carbu.rendez_vous where structure_id = p_structure and jour between current_date - 7 and current_date + 120 and statut <> 'annule') else '[]' end,
     'facturation', case when compta or equipe then (select facturation from carbu.structures where id = p_structure) end,
-    'ventes', case when compta then (select coalesce(jsonb_agg(x.j order by x.cree_le desc), '[]') from (
+    'ventes', case when compta and not ('devis' = any(moi.masquer)) then (select coalesce(jsonb_agg(x.j order by x.cree_le desc), '[]') from (
       select v.cree_le, jsonb_build_object('id', v.id, 'type', v.type, 'numero', v.numero, 'statut', v.statut, 'emis', v.emis_le, 'date_prestation', v.date_prestation,
         'echeance', v.echeance, 'valable', v.valable_jusqu, 'client_id', v.client_id, 'client', v.client, 'categorie', v.categorie, 'lignes', v.lignes,
         'ht', v.total_ht, 'tva', v.total_tva, 'ttc', v.total_ttc, 'details', v.details, 'objet', v.objet, 'notes', v.notes, 'vendeur', v.vendeur,
@@ -3085,6 +3088,7 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 declare moi carbu.membres := carbu.exiger(p_structure, 'comptabilite'); c carbu.clients; cl jsonb; f jsonb; r record; d jsonb; v_id uuid; v carbu.ventes;
   k jsonb := '{}'; x numeric;
 begin
+  if 'devis' = any(moi.masquer) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
   if p_type not in ('devis', 'facture', 'avoir') then raise exception 'Choisissez devis ou facture.'; end if;
   if p_categorie not in ('PS', 'LB', 'LBPS') then raise exception 'Choisissez service, vente de biens ou les deux.'; end if;
   select facturation into f from carbu.structures where id = p_structure;
@@ -4656,6 +4660,46 @@ begin
   moi := carbu.moi(f.structure_id);
   if f.de_membre <> moi.id and not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
   delete from carbu.fil where id = f.id;
+end $$;
+
+-- Paquet 18 : droits fins. Le responsable peut cacher à une personne les prix d'achat, les marges, les devis et factures ou les heures de l'équipe.
+-- Un chantier peut être réservé à son équipe : les salariés ne voient alors que les chantiers où ils sont.
+alter table carbu.membres add column if not exists masquer text[] not null default '{}' check (masquer <@ array['prix', 'marges', 'devis', 'heures']);
+alter table carbu.projets add column if not exists affectes uuid[] not null default '{}';
+
+-- Un chantier est visible par les responsables, et par tout le monde s'il n'a pas d'équipe ; sinon seulement par son équipe.
+create or replace function carbu.voit_projet(moi carbu.membres, p_affectes uuid[]) returns boolean
+language sql immutable set search_path = '' as $$
+  select carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite') or carbu.peut(moi, 'entretien')
+    or cardinality(coalesce(p_affectes, '{}')) = 0 or moi.id = any(p_affectes)
+$$;
+
+create or replace function public.pro_masquer(p_membre uuid, p_masquer text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v carbu.membres; moi carbu.membres;
+begin
+  select * into v from carbu.membres where id = p_membre and actif;
+  if not found then raise exception 'Personne introuvable dans l''équipe.'; end if;
+  moi := carbu.exiger(v.structure_id, 'equipe');
+  if v.role = 'patron' then raise exception 'Le compte du responsable ne peut pas être modifié.'; end if;
+  if v.id = moi.id then raise exception 'Vous ne pouvez pas modifier vos propres droits.'; end if;
+  if not (coalesce(p_masquer, '{}') <@ array['prix', 'marges', 'devis', 'heures']) then raise exception 'Cette action n''est pas possible.'; end if;
+  -- Un responsable non patron ne peut pas ouvrir à quelqu'un ce qui lui est caché.
+  if moi.role <> 'patron' and not (moi.masquer <@ coalesce(p_masquer, '{}')) then raise exception 'Vous ne pouvez pas changer un droit que vous n''avez pas.'; end if;
+  update carbu.membres set masquer = coalesce((select array_agg(distinct x) from unnest(p_masquer) x), '{}') where id = v.id;
+end $$;
+
+-- L'équipe d'un chantier (vide : visible par tous).
+create or replace function public.pro_equipe_chantier(p_projet uuid, p_membres uuid[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_structure uuid; moi carbu.membres;
+begin
+  select structure_id into v_structure from carbu.projets where id = p_projet;
+  if v_structure is null then raise exception 'Chantier introuvable.'; end if;
+  moi := carbu.moi(v_structure);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  update carbu.projets set affectes = coalesce((select array_agg(id) from carbu.membres where structure_id = v_structure and actif and id = any(coalesce(p_membres, '{}'))), '{}')
+    where id = p_projet;
 end $$;
 
 do $$ declare f record; begin
