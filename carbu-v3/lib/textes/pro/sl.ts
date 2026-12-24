@@ -3270,5 +3270,11 @@ const textes: Record<string, string> = {
   "Zone 1 (moins de 10 km)": "Območje 1 (manj kot 10 km)",
   "Zone 2 (10 à 25 km)": "Območje 2 (10 do 25 km)",
   "Zone 3 (plus de 25 km)": "Območje 3 (več kot 25 km)",
+  "Ce que rapporte ce chantier": "Koliko prinese to gradbišče",
+  "Matériaux (prix d'achat)": "Materiali (nabavna cena)",
+  "Reste pour le travail": "Ostane za delo",
+  "Gagné par heure travaillée": "Zasluženo na uro dela",
+  "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Beležite ure na tem gradbišču, da vidite, koliko zaslužite na uro.",
+  "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Pred prispevki in gorivom. Materiali brez nabavne cene se ne štejejo.",
 };
 export default textes;

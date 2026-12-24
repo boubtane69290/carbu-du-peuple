@@ -3270,5 +3270,11 @@ const textes: Record<string, string> = {
   "Zone 1 (moins de 10 km)": "Strefa 1 (poniżej 10 km)",
   "Zone 2 (10 à 25 km)": "Strefa 2 (10–25 km)",
   "Zone 3 (plus de 25 km)": "Strefa 3 (powyżej 25 km)",
+  "Ce que rapporte ce chantier": "Ile przynosi ta budowa",
+  "Matériaux (prix d'achat)": "Materiały (cena zakupu)",
+  "Reste pour le travail": "Zostaje za pracę",
+  "Gagné par heure travaillée": "Zarobione na godzinę pracy",
+  "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Rejestruj godziny na tej budowie, aby zobaczyć zarobek na godzinę.",
+  "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Przed składkami i paliwem. Materiały bez ceny zakupu nie są liczone.",
 };
 export default textes;

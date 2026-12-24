@@ -3270,5 +3270,11 @@ const textes: Record<string, string> = {
   "Zone 1 (moins de 10 km)": "Zone 1 (minder dan 10 km)",
   "Zone 2 (10 à 25 km)": "Zone 2 (10 tot 25 km)",
   "Zone 3 (plus de 25 km)": "Zone 3 (meer dan 25 km)",
+  "Ce que rapporte ce chantier": "Wat deze werf opbrengt",
+  "Matériaux (prix d'achat)": "Materialen (aankoopprijs)",
+  "Reste pour le travail": "Blijft over voor het werk",
+  "Gagné par heure travaillée": "Verdiend per gewerkt uur",
+  "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Registreer de uren op deze werf om te zien wat u per uur verdient.",
+  "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Vóór lasten en brandstof. Materialen zonder aankoopprijs tellen niet mee.",
 };
 export default textes;

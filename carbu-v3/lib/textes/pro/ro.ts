@@ -3270,5 +3270,11 @@ const textes: Record<string, string> = {
   "Zone 1 (moins de 10 km)": "Zona 1 (sub 10 km)",
   "Zone 2 (10 à 25 km)": "Zona 2 (10–25 km)",
   "Zone 3 (plus de 25 km)": "Zona 3 (peste 25 km)",
+  "Ce que rapporte ce chantier": "Cât aduce acest șantier",
+  "Matériaux (prix d'achat)": "Materiale (preț de achiziție)",
+  "Reste pour le travail": "Rămâne pentru muncă",
+  "Gagné par heure travaillée": "Câștigat pe oră lucrată",
+  "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Pontați orele pe acest șantier ca să vedeți cât câștigați pe oră.",
+  "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Înainte de contribuții și combustibil. Materialele fără preț de achiziție nu sunt socotite.",
 };
 export default textes;

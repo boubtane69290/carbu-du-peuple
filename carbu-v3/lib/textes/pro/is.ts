@@ -3270,5 +3270,11 @@ const textes: Record<string, string> = {
   "Zone 1 (moins de 10 km)": "Svæði 1 (undir 10 km)",
   "Zone 2 (10 à 25 km)": "Svæði 2 (10 til 25 km)",
   "Zone 3 (plus de 25 km)": "Svæði 3 (yfir 25 km)",
+  "Ce que rapporte ce chantier": "Hvað þetta verk skilar",
+  "Matériaux (prix d'achat)": "Efni (innkaupsverð)",
+  "Reste pour le travail": "Eftir fyrir vinnuna",
+  "Gagné par heure travaillée": "Tekjur á unna klukkustund",
+  "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Skráðu tímana á þetta verk til að sjá tekjur á klukkustund.",
+  "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Fyrir gjöld og eldsneyti. Efni án innkaupsverðs er ekki talið.",
 };
 export default textes;

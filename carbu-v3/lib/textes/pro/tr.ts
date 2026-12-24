@@ -3270,5 +3270,11 @@ const textes: Record<string, string> = {
   "Zone 1 (moins de 10 km)": "Bölge 1 (10 km'den az)",
   "Zone 2 (10 à 25 km)": "Bölge 2 (10-25 km)",
   "Zone 3 (plus de 25 km)": "Bölge 3 (25 km'den fazla)",
+  "Ce que rapporte ce chantier": "Bu şantiyenin kazandırdığı",
+  "Matériaux (prix d'achat)": "Malzemeler (alış fiyatı)",
+  "Reste pour le travail": "İşçiliğe kalan",
+  "Gagné par heure travaillée": "Çalışılan saat başına kazanç",
+  "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Saat başına ne kazandığınızı görmek için bu şantiyede saatleri kaydedin.",
+  "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Giderler ve yakıt öncesi. Alış fiyatı olmayan malzemeler sayılmaz.",
 };
 export default textes;

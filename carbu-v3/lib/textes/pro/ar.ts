@@ -3270,5 +3270,11 @@ const textes: Record<string, string> = {
   "Zone 1 (moins de 10 km)": "المنطقة 1 (أقل من 10 كم)",
   "Zone 2 (10 à 25 km)": "المنطقة 2 (من 10 إلى 25 كم)",
   "Zone 3 (plus de 25 km)": "المنطقة 3 (أكثر من 25 كم)",
+  "Ce que rapporte ce chantier": "ما تدره هذه الورشة",
+  "Matériaux (prix d'achat)": "المواد (سعر الشراء)",
+  "Reste pour le travail": "المتبقي مقابل العمل",
+  "Gagné par heure travaillée": "المكسب عن كل ساعة عمل",
+  "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "سجّل الساعات على هذه الورشة لترى ما تكسبه في الساعة.",
+  "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "قبل الأعباء والوقود. لا تُحسب المواد التي ليس لها سعر شراء.",
 };
 export default textes;

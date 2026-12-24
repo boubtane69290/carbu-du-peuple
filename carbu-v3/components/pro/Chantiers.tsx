@@ -1,6 +1,7 @@
 "use client";
 // Chantiers : la fiche (adresse, client, note), les tâches à cocher, les matériaux, et la liste de courses de l'équipe.
 // Le contenu des camionnettes se règle dans la fiche du véhicule et se vérifie à la prise et au retour.
+import { Rentabilite } from "@/components/pro/Rentable43";
 import { APrevoirChezClient } from "@/components/pro/Fidelite21";
 import { cache, EquipeChantier } from "@/components/pro/Roles18";
 import { FilChantier, nonLus } from "@/components/pro/Fil17";
@@ -263,6 +264,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
       {p.note && <p className="whitespace-pre-line rounded-lg bg-brume p-3">{p.note}</p>}
       <APrevoirChezClient pref={p.client_pref} />
       {(droit("equipe") || droit("comptabilite") || droit("trajets")) && <PrevuPasse t={t} faire={faire} p={p} />}
+      {droit("comptabilite") && !cache(t, "prix") && !cache(t, "marges") && <Rentabilite t={t} p={p} />}
       {droit("comptabilite") && <DocsDuChantier t={t} p={p} ouvrir={() => aller?.()} />}
       {affiche(t, "stock") && <VerifChantier t={t} faire={faire} droit={droit} projet={p} />}
       {(droit("trajets") || droit("equipe")) && <EquipeChantier t={t} faire={faire} p={p} />}

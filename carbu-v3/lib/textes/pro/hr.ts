@@ -3270,5 +3270,11 @@ const textes: Record<string, string> = {
   "Zone 1 (moins de 10 km)": "Zona 1 (manje od 10 km)",
   "Zone 2 (10 à 25 km)": "Zona 2 (10 do 25 km)",
   "Zone 3 (plus de 25 km)": "Zona 3 (više od 25 km)",
+  "Ce que rapporte ce chantier": "Koliko donosi ovo gradilište",
+  "Matériaux (prix d'achat)": "Materijali (nabavna cijena)",
+  "Reste pour le travail": "Ostaje za rad",
+  "Gagné par heure travaillée": "Zarađeno po satu rada",
+  "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Bilježite sate na ovom gradilištu da vidite koliko zarađujete po satu.",
+  "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Prije doprinosa i goriva. Materijali bez nabavne cijene se ne broje.",
 };
 export default textes;
