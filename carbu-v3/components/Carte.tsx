@@ -38,7 +38,7 @@ function cadrer(points: { lat: number; lng: number }[], l: number, h: number): V
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: borner(z, 2, 15) };
 }
 
-export default function Carte({ points, repere, choisi, choisir, france }: { points: PointCarte[]; repere?: { lat: number; lng: number }[]; choisi: string | null; choisir: (id: string) => void; france: boolean }) {
+export default function Carte({ points, repere, choisi, choisir, france, nom, aide }: { points: PointCarte[]; repere?: { lat: number; lng: number }[]; choisi: string | null; choisir: (id: string) => void; france: boolean; nom?: string; aide?: string }) {
   const cadre = useRef<HTMLDivElement>(null);
   const doigts = useRef(new Map<number, { x: number; y: number }>());
   const [taille, setTaille] = useState({ l: 0, h: 0 });
@@ -116,7 +116,7 @@ export default function Carte({ points, repere, choisi, choisir, france }: { poi
         ref={cadre}
         dir="ltr"
         role="group"
-        aria-label={t("Carte des stations")}
+        aria-label={nom ?? t("Carte des stations")}
         className="relative h-[55dvh] min-h-72 touch-none overflow-hidden rounded-lg border border-trait bg-brume select-none"
         onPointerDown={(e) => {
           doigts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -163,7 +163,7 @@ export default function Carte({ points, repere, choisi, choisir, france }: { poi
         </div>
       </div>
       <p className="mt-1 px-1 text-sm text-gris">
-        {france ? "© IGN, Géoplateforme" : <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>}. {t("Touchez un prix pour voir la station.")}
+        {france ? "© IGN, Géoplateforme" : <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>}. {aide ?? t("Touchez un prix pour voir la station.")}
       </p>
     </div>
   );

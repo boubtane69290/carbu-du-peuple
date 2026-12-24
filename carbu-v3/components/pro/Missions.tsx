@@ -3,6 +3,7 @@
 import { RendezVousEnLigne } from "@/components/pro/Rdv27";
 import { APrevoirChezClient } from "@/components/pro/Fidelite21";
 import { useState } from "react";
+import { CarteJour } from "@/components/pro/CarteJour54";
 import { AvantDePartir, noteAvecCoches } from "@/components/pro/Fin38";
 import { telechargerAgenda, versAgenda } from "@/lib/agenda";
 import { PrevenirClient } from "@/components/pro/Prevenir31";
@@ -84,6 +85,7 @@ export function MesMissions({ t, faire, droit }: PropsPro) {
             <h3 className="font-semibold first-letter:uppercase">{nomJour(j)}</h3>
             <ul className="space-y-3">{[...l].sort(parHeure).map((m) => <Ligne key={m.id} m={m} t={t} faire={faire} chef={false} facturer={facturer} />)}</ul>
             {j === jourIso() && <LienTournee l={l} />}
+            {j === jourIso() && <CarteJour l={l} />}
           </div>
         );
       })}

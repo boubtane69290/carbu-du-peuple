@@ -3411,5 +3411,10 @@ const textes: Record<string, string> = {
   "Vous avez trop de réglages.": "Þú ert með of margar stillingar.",
   "Journal des ventes et des achats au format FEC": "Sölu- og innkaupadagbók á FEC-sniði",
   "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "Fyrir bókarann: færslur sölu og útgjalda (eldsneyti, veggjöld, matur, efni…) ársins, tilbúnar til innflutnings. Hann bætir við bankanum.",
+  "{a} adresse(s) introuvable(s) sur la carte.": "{a} heimilisfang/föng fundust ekki á kortinu.",
+  "Fermer la carte": "Loka kortinu",
+  "Voir les missions sur la carte": "Sjá verkefnin á kortinu",
+  "Carte des missions du jour": "Kort yfir verkefni dagsins",
+  "Touchez un numéro pour voir la mission.": "Ýttu á númer til að sjá verkefnið.",
 };
 export default textes;

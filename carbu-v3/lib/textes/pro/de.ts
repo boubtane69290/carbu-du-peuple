@@ -3411,5 +3411,10 @@ const textes: Record<string, string> = {
   "Vous avez trop de réglages.": "Sie haben zu viele Einstellungen.",
   "Journal des ventes et des achats au format FEC": "Verkaufs- und Einkaufsjournal im FEC-Format",
   "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "Für Ihren Steuerberater: die Buchungen Ihrer Verkäufe und Ausgaben (Kraftstoff, Maut, Essen, Material…) des Jahres, bereit zum Import. Er ergänzt Ihre Bank.",
+  "{a} adresse(s) introuvable(s) sur la carte.": "{a} Adresse(n) auf der Karte nicht gefunden.",
+  "Fermer la carte": "Karte schließen",
+  "Voir les missions sur la carte": "Aufträge auf der Karte ansehen",
+  "Carte des missions du jour": "Karte der heutigen Aufträge",
+  "Touchez un numéro pour voir la mission.": "Tippen Sie auf eine Nummer, um den Auftrag zu sehen.",
 };
 export default textes;

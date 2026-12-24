@@ -3411,5 +3411,10 @@ const textes: Record<string, string> = {
   "Vous avez trop de réglages.": "Aveți prea multe setări.",
   "Journal des ventes et des achats au format FEC": "Jurnalul vânzărilor și achizițiilor în format FEC",
   "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "Pentru contabil: înregistrările vânzărilor și cheltuielilor (combustibil, taxe drum, mese, materiale…) din an, gata de importat. El adaugă banca.",
+  "{a} adresse(s) introuvable(s) sur la carte.": "{a} adresă/adrese negăsită(e) pe hartă.",
+  "Fermer la carte": "Închideți harta",
+  "Voir les missions sur la carte": "Vedeți misiunile pe hartă",
+  "Carte des missions du jour": "Harta misiunilor zilei",
+  "Touchez un numéro pour voir la mission.": "Atingeți un număr ca să vedeți misiunea.",
 };
 export default textes;

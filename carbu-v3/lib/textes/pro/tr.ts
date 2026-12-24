@@ -3411,5 +3411,10 @@ const textes: Record<string, string> = {
   "Vous avez trop de réglages.": "Çok fazla ayarınız var.",
   "Journal des ventes et des achats au format FEC": "FEC biçiminde satış ve alış yevmiyesi",
   "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "Muhasebeciniz için: yılın satış ve gider (yakıt, otoyol, yemek, malzeme…) kayıtları, içe aktarmaya hazır. Bankayı o ekler.",
+  "{a} adresse(s) introuvable(s) sur la carte.": "Haritada {a} adres bulunamadı.",
+  "Fermer la carte": "Haritayı kapat",
+  "Voir les missions sur la carte": "Görevleri haritada gör",
+  "Carte des missions du jour": "Bugünün görev haritası",
+  "Touchez un numéro pour voir la mission.": "Görevi görmek için bir numaraya dokunun.",
 };
 export default textes;

@@ -3411,5 +3411,10 @@ const textes: Record<string, string> = {
   "Vous avez trop de réglages.": "Imate previše postavki.",
   "Journal des ventes et des achats au format FEC": "Dnevnik prodaje i nabave u formatu FEC",
   "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "Za knjigovođu: knjiženja prodaje i troškova (gorivo, cestarina, obroci, materijal…) za godinu, spremna za uvoz. On dodaje banku.",
+  "{a} adresse(s) introuvable(s) sur la carte.": "Adresa nije pronađeno na karti: {a}.",
+  "Fermer la carte": "Zatvori kartu",
+  "Voir les missions sur la carte": "Vidi zadatke na karti",
+  "Carte des missions du jour": "Karta današnjih zadataka",
+  "Touchez un numéro pour voir la mission.": "Dodirnite broj da vidite zadatak.",
 };
 export default textes;
