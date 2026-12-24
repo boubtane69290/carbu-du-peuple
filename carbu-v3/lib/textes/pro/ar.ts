@@ -3224,5 +3224,10 @@ const textes: Record<string, string> = {
   "Votre document est dans votre espace client.": "مستندك موجود في مساحة العميل الخاصة بك.",
   "Mettre mes missions dans l'agenda du téléphone": "إضافة مهامي إلى تقويم الهاتف",
   "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "{a} مهمة خلال 14 يوماً، مع تذكير قبل 30 دقيقة. افتح الملف لإضافته إلى تقويمك.",
+  "Ma carte de visite": "بطاقة أعمالي",
+  "Ma carte de visite (QR code)": "بطاقة أعمالي (رمز QR)",
+  "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "يمسح العميل هذا الرمز بكاميرا هاتفه ويحفظ جهة اتصالك.",
+  "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "أضف هاتفك وبريدك في عروض الأسعار، «تعديل معلومات الفوترة».",
+  "Envoyer ma carte (fichier contact)": "إرسال بطاقتي (ملف جهة اتصال)",
 };
 export default textes;

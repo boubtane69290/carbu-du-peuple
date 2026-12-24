@@ -3224,5 +3224,10 @@ const textes: Record<string, string> = {
   "Votre document est dans votre espace client.": "Vaš dokument je u vašem prostoru za klijente.",
   "Mettre mes missions dans l'agenda du téléphone": "Stavi moje zadatke u kalendar mobitela",
   "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "Zadataka u 14 dana: {a}, s podsjetnikom 30 minuta prije. Otvorite datoteku da je dodate u kalendar.",
+  "Ma carte de visite": "Moja posjetnica",
+  "Ma carte de visite (QR code)": "Moja posjetnica (QR kôd)",
+  "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Klijent skenira ovaj kôd kamerom mobitela i sprema vaš kontakt.",
+  "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Dodajte telefon i e-poštu u Ponude, „Uredi moje podatke za račune\".",
+  "Envoyer ma carte (fichier contact)": "Pošalji posjetnicu (datoteka kontakta)",
 };
 export default textes;

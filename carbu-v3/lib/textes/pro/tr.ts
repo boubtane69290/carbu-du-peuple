@@ -3224,5 +3224,10 @@ const textes: Record<string, string> = {
   "Votre document est dans votre espace client.": "Belgeniz müşteri alanınızda.",
   "Mettre mes missions dans l'agenda du téléphone": "Görevlerimi telefon takvimine ekle",
   "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "14 günde {a} görev, 30 dakika önce hatırlatmalı. Takviminize eklemek için dosyayı açın.",
+  "Ma carte de visite": "Kartvizitim",
+  "Ma carte de visite (QR code)": "Kartvizitim (QR kod)",
+  "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Müşteri bu kodu telefon kamerasıyla tarar ve kişinizi kaydeder.",
+  "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Telefonunuzu ve e-postanızı Teklifler, «Fatura bilgilerimi değiştir» bölümüne ekleyin.",
+  "Envoyer ma carte (fichier contact)": "Kartımı gönder (kişi dosyası)",
 };
 export default textes;

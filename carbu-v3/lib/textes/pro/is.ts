@@ -3224,5 +3224,10 @@ const textes: Record<string, string> = {
   "Votre document est dans votre espace client.": "Skjalið þitt er á þínu svæði.",
   "Mettre mes missions dans l'agenda du téléphone": "Setja verkefnin mín í dagatal símans",
   "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "{a} verkefni á 14 dögum, með áminningu 30 mínútum áður. Opnaðu skrána til að bæta henni við dagatalið.",
+  "Ma carte de visite": "Nafnspjaldið mitt",
+  "Ma carte de visite (QR code)": "Nafnspjaldið mitt (QR-kóði)",
+  "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Viðskiptavinurinn skannar kóðann með myndavél símans og vistar tengiliðinn þinn.",
+  "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Bættu við síma og netfangi í Tilboð, „Breyta reikningsupplýsingum mínum\".",
+  "Envoyer ma carte (fichier contact)": "Senda spjaldið mitt (tengiliðaskrá)",
 };
 export default textes;

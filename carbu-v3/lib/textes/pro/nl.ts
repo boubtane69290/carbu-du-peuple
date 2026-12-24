@@ -3224,5 +3224,10 @@ const textes: Record<string, string> = {
   "Votre document est dans votre espace client.": "Uw document staat in uw klantenruimte.",
   "Mettre mes missions dans l'agenda du téléphone": "Mijn opdrachten in de agenda van de telefoon zetten",
   "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "{a} opdracht(en) over 14 dagen, met een herinnering 30 minuten vooraf. Open het bestand om het aan uw agenda toe te voegen.",
+  "Ma carte de visite": "Mijn visitekaartje",
+  "Ma carte de visite (QR code)": "Mijn visitekaartje (QR-code)",
+  "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "De klant scant deze code met de camera van zijn telefoon en bewaart uw contact.",
+  "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Voeg uw telefoon en e-mail toe bij Offertes, „Mijn factuurgegevens wijzigen\".",
+  "Envoyer ma carte (fichier contact)": "Mijn kaartje sturen (contactbestand)",
 };
 export default textes;

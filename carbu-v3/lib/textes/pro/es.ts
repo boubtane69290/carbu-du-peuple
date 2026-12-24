@@ -3224,5 +3224,10 @@ const textes: Record<string, string> = {
   "Votre document est dans votre espace client.": "Su documento está en su espacio de cliente.",
   "Mettre mes missions dans l'agenda du téléphone": "Poner mis misiones en la agenda del teléfono",
   "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "{a} misión(es) en 14 días, con un aviso 30 minutos antes. Abra el archivo para añadirlo a su agenda.",
+  "Ma carte de visite": "Mi tarjeta de visita",
+  "Ma carte de visite (QR code)": "Mi tarjeta de visita (código QR)",
+  "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "El cliente escanea este código con la cámara de su teléfono y guarda su contacto.",
+  "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Añada su teléfono y su correo en Presupuestos, «Modificar mis datos de facturación».",
+  "Envoyer ma carte (fichier contact)": "Enviar mi tarjeta (archivo de contacto)",
 };
 export default textes;

@@ -3224,5 +3224,10 @@ const textes: Record<string, string> = {
   "Votre document est dans votre espace client.": "Documentul dvs. este în spațiul de client.",
   "Mettre mes missions dans l'agenda du téléphone": "Puneți misiunile mele în calendarul telefonului",
   "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "{a} misiune/misiuni în 14 zile, cu o amintire cu 30 de minute înainte. Deschideți fișierul pentru a-l adăuga în calendar.",
+  "Ma carte de visite": "Cartea mea de vizită",
+  "Ma carte de visite (QR code)": "Cartea mea de vizită (cod QR)",
+  "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Clientul scanează acest cod cu camera telefonului și vă salvează contactul.",
+  "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Adăugați telefonul și e-mailul în Devize, „Modificați datele mele de facturare\".",
+  "Envoyer ma carte (fichier contact)": "Trimiteți cartea mea (fișier de contact)",
 };
 export default textes;

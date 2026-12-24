@@ -1,5 +1,6 @@
 "use client";
 
+import { CarteVisite } from "@/components/pro/Carte35";
 import { GestionTournees } from "@/components/pro/Tournees22";
 import { AlertesTelephone } from "@/components/pro/Alertes19";
 import { AnciensSalaries, cache, CeQuIlVoit } from "@/components/pro/Roles18";
@@ -436,6 +437,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
         </Bloc>
       )}
 
+      <CarteVisite t={t} />
       <Bloc titre={T("Votre compte")} range ouvert={!droit("equipe")}>
         <p className="break-words">{emailConnecte()}</p>
         <p className="text-gris">{promesse()}</p>
