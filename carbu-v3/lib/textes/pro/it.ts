@@ -2891,5 +2891,13 @@ const textes: Record<string, string> = {
   "Les marges": "I margini",
   "Les devis et factures": "Preventivi e fatture",
   "Les heures de l'équipe": "Le ore della squadra",
+  "Ce que je reçois sur mon téléphone": "Cosa ricevo sul telefono",
+  "Les autres alertes (entretiens, stock, papiers…) restent dans la cloche de l'application.": "Gli altri avvisi (manutenzione, magazzino, documenti…) restano nella campanella dell'app.",
+  "Les messages qui me sont adressés": "I messaggi indirizzati a me",
+  "Les problèmes signalés (pannes, outils…)": "I problemi segnalati (guasti, attrezzi…)",
+  "Les messages urgents des chantiers": "I messaggi urgenti dei cantieri",
+  "Quand on me mentionne (@)": "Quando vengo menzionato (@)",
+  "Tous les messages des chantiers": "Tutti i messaggi dei cantieri",
+  "Alertes sur le téléphone": "Avvisi sul telefono",
 };
 export default textes;

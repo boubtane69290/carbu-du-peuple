@@ -2891,5 +2891,13 @@ const textes: Record<string, string> = {
   "Les marges": "Marže",
   "Les devis et factures": "Ponude i računi",
   "Les heures de l'équipe": "Sati tima",
+  "Ce que je reçois sur mon téléphone": "Što primam na telefon",
+  "Les autres alertes (entretiens, stock, papiers…) restent dans la cloche de l'application.": "Ostala upozorenja (servis, zalihe, papiri…) ostaju u zvonu aplikacije.",
+  "Les messages qui me sont adressés": "Poruke upućene meni",
+  "Les problèmes signalés (pannes, outils…)": "Prijavljeni problemi (kvarovi, alati…)",
+  "Les messages urgents des chantiers": "Hitne poruke gradilišta",
+  "Quand on me mentionne (@)": "Kad me netko spomene (@)",
+  "Tous les messages des chantiers": "Sve poruke gradilišta",
+  "Alertes sur le téléphone": "Upozorenja na telefonu",
 };
 export default textes;

@@ -85,19 +85,19 @@ export async function pousser(a: Appareil, message: { titre: string; texte: stri
 }
 
 /** Le téléphone affiche sa langue, même application fermée. */
-export const PHRASES: Record<string, { message: string; probleme: string }> = {
-  fr: { message: "Nouveau message de {a}", probleme: "Problème signalé par {a}" },
-  en: { message: "New message from {a}", probleme: "Problem reported by {a}" },
-  es: { message: "Nuevo mensaje de {a}", probleme: "Problema señalado por {a}" },
-  de: { message: "Neue Nachricht von {a}", probleme: "Problem gemeldet von {a}" },
-  ar: { message: "رسالة جديدة من {a}", probleme: "مشكلة أبلغ عنها {a}" },
-  it: { message: "Nuovo messaggio da {a}", probleme: "Problema segnalato da {a}" },
-  pt: { message: "Nova mensagem de {a}", probleme: "Problema comunicado por {a}" },
-  nl: { message: "Nieuw bericht van {a}", probleme: "Probleem gemeld door {a}" },
-  tr: { message: "Yeni mesaj: {a}", probleme: "Sorun bildiren: {a}" },
-  pl: { message: "Nowa wiadomość: {a}", probleme: "Zgłoszony problem: {a}" },
-  ro: { message: "Mesaj nou de la {a}", probleme: "Problemă semnalată de {a}" },
-  hr: { message: "Nova poruka: {a}", probleme: "Prijavljen problem: {a}" },
-  sl: { message: "Novo sporočilo: {a}", probleme: "Prijavljena težava: {a}" },
-  is: { message: "Ný skilaboð frá {a}", probleme: "Vandamál tilkynnt af {a}" },
+export const PHRASES: Record<string, { message: string; probleme: string; mention: string; urgent: string; fil: string }> = {
+  fr: { message: "Nouveau message de {a}", probleme: "Problème signalé par {a}", mention: "{a} vous a mentionné sur un chantier", urgent: "Message urgent de {a}", fil: "Nouveau message de chantier de {a}" },
+  en: { message: "New message from {a}", probleme: "Problem reported by {a}", mention: "{a} mentioned you on a site", urgent: "Urgent message from {a}", fil: "New site message from {a}" },
+  es: { message: "Nuevo mensaje de {a}", probleme: "Problema señalado por {a}", mention: "{a} le ha mencionado en una obra", urgent: "Mensaje urgente de {a}", fil: "Nuevo mensaje de obra de {a}" },
+  de: { message: "Neue Nachricht von {a}", probleme: "Problem gemeldet von {a}", mention: "{a} hat Sie auf einer Baustelle erwähnt", urgent: "Dringende Nachricht von {a}", fil: "Neue Baustellen-Nachricht von {a}" },
+  ar: { message: "رسالة جديدة من {a}", probleme: "مشكلة أبلغ عنها {a}", mention: "أشار إليك {a} في ورشة", urgent: "رسالة عاجلة من {a}", fil: "رسالة ورشة جديدة من {a}" },
+  it: { message: "Nuovo messaggio da {a}", probleme: "Problema segnalato da {a}", mention: "{a} ti ha menzionato in un cantiere", urgent: "Messaggio urgente da {a}", fil: "Nuovo messaggio di cantiere da {a}" },
+  pt: { message: "Nova mensagem de {a}", probleme: "Problema comunicado por {a}", mention: "{a} mencionou-o numa obra", urgent: "Mensagem urgente de {a}", fil: "Nova mensagem de obra de {a}" },
+  nl: { message: "Nieuw bericht van {a}", probleme: "Probleem gemeld door {a}", mention: "{a} heeft u genoemd op een werf", urgent: "Dringend bericht van {a}", fil: "Nieuw werfbericht van {a}" },
+  tr: { message: "Yeni mesaj: {a}", probleme: "Sorun bildiren: {a}", mention: "{a} bir şantiyede sizden bahsetti", urgent: "Acil mesaj: {a}", fil: "Yeni şantiye mesajı: {a}" },
+  pl: { message: "Nowa wiadomość: {a}", probleme: "Zgłoszony problem: {a}", mention: "{a} wspomniał(a) o Tobie na budowie", urgent: "Pilna wiadomość: {a}", fil: "Nowa wiadomość z budowy: {a}" },
+  ro: { message: "Mesaj nou de la {a}", probleme: "Problemă semnalată de {a}", mention: "{a} v-a menționat pe un șantier", urgent: "Mesaj urgent de la {a}", fil: "Mesaj nou de șantier de la {a}" },
+  hr: { message: "Nova poruka: {a}", probleme: "Prijavljen problem: {a}", mention: "{a} vas je spomenuo/la na gradilištu", urgent: "Hitna poruka: {a}", fil: "Nova poruka s gradilišta: {a}" },
+  sl: { message: "Novo sporočilo: {a}", probleme: "Prijavljena težava: {a}", mention: "{a} vas je omenil/a na gradbišču", urgent: "Nujno sporočilo: {a}", fil: "Novo sporočilo z gradbišča: {a}" },
+  is: { message: "Ný skilaboð frá {a}", probleme: "Vandamál tilkynnt af {a}", mention: "{a} minntist á þig á verkstað", urgent: "Áríðandi skilaboð frá {a}", fil: "Ný skilaboð af verkstað frá {a}" },
 };

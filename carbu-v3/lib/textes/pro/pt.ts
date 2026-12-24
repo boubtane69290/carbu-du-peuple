@@ -2891,5 +2891,13 @@ const textes: Record<string, string> = {
   "Les marges": "As margens",
   "Les devis et factures": "Orçamentos e faturas",
   "Les heures de l'équipe": "As horas da equipa",
+  "Ce que je reçois sur mon téléphone": "O que recebo no telemóvel",
+  "Les autres alertes (entretiens, stock, papiers…) restent dans la cloche de l'application.": "Os outros alertas (manutenção, stock, documentos…) ficam no sino da aplicação.",
+  "Les messages qui me sont adressés": "As mensagens para mim",
+  "Les problèmes signalés (pannes, outils…)": "Os problemas comunicados (avarias, ferramentas…)",
+  "Les messages urgents des chantiers": "As mensagens urgentes das obras",
+  "Quand on me mentionne (@)": "Quando me mencionam (@)",
+  "Tous les messages des chantiers": "Todas as mensagens das obras",
+  "Alertes sur le téléphone": "Alertas no telemóvel",
 };
 export default textes;

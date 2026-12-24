@@ -2891,5 +2891,13 @@ const textes: Record<string, string> = {
   "Les marges": "الهوامش",
   "Les devis et factures": "عروض الأسعار والفواتير",
   "Les heures de l'équipe": "ساعات الفريق",
+  "Ce que je reçois sur mon téléphone": "ما أتلقاه على هاتفي",
+  "Les autres alertes (entretiens, stock, papiers…) restent dans la cloche de l'application.": "تبقى التنبيهات الأخرى (الصيانة، المخزون، الوثائق…) في جرس التطبيق.",
+  "Les messages qui me sont adressés": "الرسائل الموجهة إلي",
+  "Les problèmes signalés (pannes, outils…)": "المشاكل المبلغ عنها (أعطال، أدوات…)",
+  "Les messages urgents des chantiers": "رسائل الورشات العاجلة",
+  "Quand on me mentionne (@)": "عندما تتم الإشارة إلي (@)",
+  "Tous les messages des chantiers": "كل رسائل الورشات",
+  "Alertes sur le téléphone": "التنبيهات على الهاتف",
 };
 export default textes;

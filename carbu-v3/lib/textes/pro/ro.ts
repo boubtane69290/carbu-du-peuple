@@ -2891,5 +2891,13 @@ const textes: Record<string, string> = {
   "Les marges": "Marjele",
   "Les devis et factures": "Devizele și facturile",
   "Les heures de l'équipe": "Orele echipei",
+  "Ce que je reçois sur mon téléphone": "Ce primesc pe telefon",
+  "Les autres alertes (entretiens, stock, papiers…) restent dans la cloche de l'application.": "Celelalte alerte (întreținere, stoc, acte…) rămân în clopoțelul aplicației.",
+  "Les messages qui me sont adressés": "Mesajele adresate mie",
+  "Les problèmes signalés (pannes, outils…)": "Problemele semnalate (pane, scule…)",
+  "Les messages urgents des chantiers": "Mesajele urgente ale șantierelor",
+  "Quand on me mentionne (@)": "Când sunt menționat (@)",
+  "Tous les messages des chantiers": "Toate mesajele șantierelor",
+  "Alertes sur le téléphone": "Alerte pe telefon",
 };
 export default textes;

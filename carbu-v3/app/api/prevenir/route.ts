@@ -26,7 +26,8 @@ export async function POST(request: Request) {
     const liste = ((await rep.json()) as (Appareil & { langue: string; type: string; de: string })[]).slice(0, 100);
     const etats = await Promise.allSettled(
       liste.map((a) => {
-        const phrase = (PHRASES[a.langue] ?? PHRASES.en)[a.type === "probleme" ? "probleme" : "message"];
+        const sorte = (["probleme", "mention", "urgent", "fil"] as const).find((x) => x === a.type) ?? "message";
+        const phrase = (PHRASES[a.langue] ?? PHRASES.en)[sorte];
         return pousser(a, { titre: config.nom, texte: phrase.replace("{a}", a.de), url: "/pro" });
       }),
     );

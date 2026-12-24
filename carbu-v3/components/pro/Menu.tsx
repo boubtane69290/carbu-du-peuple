@@ -50,7 +50,7 @@ const FAMILLES: [string, Entree[]][] = [
   ["Réglages", [
     ["Ce que vous voyez dans l'application", "gestion", ["Ce que vous voyez dans l'application"], undefined, "equipe"],
     ["Réglages de l'entreprise", "gestion", ["Réglages de l'entreprise"], undefined, "equipe"], ["Vos documents et votre matériel", "gestion", ["Vos documents et votre matériel"]],
-    ["Votre compte", "gestion", ["Votre compte"]],
+    ["Votre compte", "gestion", ["Votre compte"]], ["Alertes sur le téléphone", "gestion", ["Votre compte"]],
   ]],
 ];
 

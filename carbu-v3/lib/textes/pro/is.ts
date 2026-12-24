@@ -2891,5 +2891,13 @@ const textes: Record<string, string> = {
   "Les marges": "Framlegð",
   "Les devis et factures": "Tilboð og reikningar",
   "Les heures de l'équipe": "Vinnustundir teymis",
+  "Ce que je reçois sur mon téléphone": "Það sem ég fæ í símann",
+  "Les autres alertes (entretiens, stock, papiers…) restent dans la cloche de l'application.": "Aðrar tilkynningar (viðhald, lager, pappírar…) eru áfram í bjöllu forritsins.",
+  "Les messages qui me sont adressés": "Skilaboð til mín",
+  "Les problèmes signalés (pannes, outils…)": "Tilkynnt vandamál (bilanir, verkfæri…)",
+  "Les messages urgents des chantiers": "Áríðandi skilaboð verkstaða",
+  "Quand on me mentionne (@)": "Þegar minnst er á mig (@)",
+  "Tous les messages des chantiers": "Öll skilaboð verkstaða",
+  "Alertes sur le téléphone": "Tilkynningar í síma",
 };
 export default textes;

@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertesTelephone } from "@/components/pro/Alertes19";
 import { AnciensSalaries, cache, CeQuIlVoit } from "@/components/pro/Roles18";
 import { GARAGE } from "@/lib/pro";
 import { Clients } from "@/components/pro/Clients";
@@ -437,6 +438,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
         <p className="break-words">{emailConnecte()}</p>
         <p className="text-gris">{promesse()}</p>
         <Notifications discret />
+        <AlertesTelephone t={t} faire={faire} droit={droit} />
         {p.changerEspace && <Bouton style="clair" onClick={p.changerEspace}>{T("Changer de structure")}</Bouton>}
         <Bouton style="clair" onClick={p.quitter}>{T("Se déconnecter")}</Bouton>
         {t.moi.role === "patron" ? (

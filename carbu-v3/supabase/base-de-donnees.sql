@@ -1886,7 +1886,7 @@ begin
     'structure', (select jsonb_build_object('id', id, 'nom', nom, 'secteur', secteur, 'regles', regles, 'budget', case when compta or equipe then budget end, 'pays', pays,
       'devise', devise, 'tva', tva, 'devise_fixe', carbu.devise_fixe(id), 'controle', controle, 'modules', modules, 'releve_km', releve_km) from carbu.structures where id = p_structure),
     'moi', jsonb_build_object('id', moi.id, 'nom', moi.nom, 'role', moi.role, 'domicile', moi.retour_domicile,
-      'permissions', case when moi.role = 'patron' then array['equipe','trajets','entretien','comptabilite'] else moi.permissions end, 'masquer', moi.masquer),
+      'permissions', case when moi.role = 'patron' then array['equipe','trajets','entretien','comptabilite'] else moi.permissions end, 'masquer', moi.masquer, 'push', moi.push),
     'anciens', case when equipe then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'role', role, 'permissions', permissions, 'domicile', retour_domicile) order by nom), '[]')
       from carbu.membres where structure_id = p_structure and not actif) end,
     'vehicules', (select coalesce(jsonb_agg(jsonb_build_object(
@@ -4700,6 +4700,44 @@ begin
   if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
   update carbu.projets set affectes = coalesce((select array_agg(id) from carbu.membres where structure_id = v_structure and actif and id = any(coalesce(p_membres, '{}'))), '{}')
     where id = p_projet;
+end $$;
+
+-- Paquet 19 : chacun choisit ce qui arrive sur son téléphone (même application fermée).
+alter table carbu.membres add column if not exists push text[] not null default array['message', 'probleme', 'urgent', 'mention']
+  check (push <@ array['message', 'probleme', 'urgent', 'mention', 'fil']);
+alter table carbu.fil add column if not exists pousse_le timestamptz;
+
+create or replace function public.pro_push(p_structure uuid, p_push text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure);
+begin
+  if not (coalesce(p_push, '{}') <@ array['message', 'probleme', 'urgent', 'mention', 'fil']) then raise exception 'Cette action n''est pas possible.'; end if;
+  update carbu.membres set push = coalesce((select array_agg(distinct x) from unnest(p_push) x), '{}') where id = moi.id;
+end $$;
+
+-- Les téléphones à prévenir pour ce que la personne vient d'envoyer : messages, problèmes, et messages des chantiers.
+-- Chacun ne reçoit que ce qu'il a choisi.
+create or replace function public.pro_a_prevenir(p_structure uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); r jsonb; r2 jsonb;
+begin
+  with g as (
+    update carbu.messages set pousse_le = now() where structure_id = p_structure and de_membre = moi.id and pousse_le is null and cree_le > now() - interval '10 minutes' returning *
+  )
+  select coalesce(jsonb_agg(distinct jsonb_build_object('endpoint', a.endpoint, 'p256dh', a.p256dh, 'auth', a.auth, 'langue', a.langue, 'type', g.type, 'de', moi.nom)), '[]') into r
+    from g join carbu.membres m on m.structure_id = p_structure and m.actif and m.id <> moi.id
+      and ((m.id = g.a_membre and 'message' = any(m.push)) or (g.type = 'probleme' and 'probleme' = any(m.push) and (carbu.peut(m, 'trajets') or carbu.peut(m, 'entretien'))))
+    join carbu.appareils a on a.user_id = m.user_id and a.vu_le > now() - interval '90 days';
+  with f as (
+    update carbu.fil set pousse_le = now() where structure_id = p_structure and de_membre = moi.id and pousse_le is null and cree_le > now() - interval '10 minutes' returning *
+  )
+  select coalesce(jsonb_agg(distinct jsonb_build_object('endpoint', a.endpoint, 'p256dh', a.p256dh, 'auth', a.auth, 'langue', a.langue, 'de', moi.nom,
+      'type', case when m.id = any(f.mentions) and 'mention' = any(m.push) then 'mention' when f.urgent and 'urgent' = any(m.push) then 'urgent' else 'fil' end)), '[]') into r2
+    from f join carbu.projets p on p.id = f.projet_id
+      join carbu.membres m on m.structure_id = p_structure and m.actif and m.id <> moi.id and carbu.voit_projet(m, p.affectes)
+        and ((m.id = any(f.mentions) and 'mention' = any(m.push)) or (f.urgent and 'urgent' = any(m.push)) or 'fil' = any(m.push))
+      join carbu.appareils a on a.user_id = m.user_id and a.vu_le > now() - interval '90 days';
+  return r || r2;
 end $$;
 
 do $$ declare f record; begin

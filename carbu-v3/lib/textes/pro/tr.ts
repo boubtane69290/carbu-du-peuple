@@ -2891,5 +2891,13 @@ const textes: Record<string, string> = {
   "Les marges": "Kâr marjları",
   "Les devis et factures": "Teklifler ve faturalar",
   "Les heures de l'équipe": "Ekibin saatleri",
+  "Ce que je reçois sur mon téléphone": "Telefonuma gelenler",
+  "Les autres alertes (entretiens, stock, papiers…) restent dans la cloche de l'application.": "Diğer uyarılar (bakım, stok, belgeler…) uygulamanın zilinde kalır.",
+  "Les messages qui me sont adressés": "Bana gönderilen mesajlar",
+  "Les problèmes signalés (pannes, outils…)": "Bildirilen sorunlar (arızalar, aletler…)",
+  "Les messages urgents des chantiers": "Şantiyelerin acil mesajları",
+  "Quand on me mentionne (@)": "Benden bahsedildiğinde (@)",
+  "Tous les messages des chantiers": "Tüm şantiye mesajları",
+  "Alertes sur le téléphone": "Telefon uyarıları",
 };
 export default textes;

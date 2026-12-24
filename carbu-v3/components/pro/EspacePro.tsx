@@ -209,7 +209,7 @@ export default function EspacePro() {
         setInfo({ texte: T("Pas de réseau : c'est gardé sur ce téléphone. Ce sera envoyé tout seul dès le retour du réseau."), erreur: false });
         return true;
       }
-      if (fonction === "message") prevenir(espace);
+      if (fonction === "message" || fonction === "fil_ecrire" || fonction === "outil_signaler") prevenir(espace);
       if (fonction === "supprimer_structure") await demarrer("");
       else await ouvrirEspace(espace);
       setInfo(succes ? { texte: succes, erreur: false } : null);

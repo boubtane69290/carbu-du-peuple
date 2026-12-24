@@ -2891,5 +2891,13 @@ const textes: Record<string, string> = {
   "Les marges": "De marges",
   "Les devis et factures": "Offertes en facturen",
   "Les heures de l'équipe": "De uren van het team",
+  "Ce que je reçois sur mon téléphone": "Wat ik op mijn telefoon ontvang",
+  "Les autres alertes (entretiens, stock, papiers…) restent dans la cloche de l'application.": "Andere meldingen (onderhoud, voorraad, papieren…) blijven in de bel van de app.",
+  "Les messages qui me sont adressés": "Berichten aan mij",
+  "Les problèmes signalés (pannes, outils…)": "Gemelde problemen (pannes, gereedschap…)",
+  "Les messages urgents des chantiers": "Dringende werfberichten",
+  "Quand on me mentionne (@)": "Als ik word genoemd (@)",
+  "Tous les messages des chantiers": "Alle werfberichten",
+  "Alertes sur le téléphone": "Meldingen op de telefoon",
 };
 export default textes;
