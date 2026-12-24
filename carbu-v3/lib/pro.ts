@@ -363,6 +363,10 @@ export interface Element {
   fait_par: string | null;
   fait_le: string | null;
   cree_par: string | null;
+  chez?: string | null; // outil : chantier où il se trouve
+  controle?: string;
+  controle_le?: string | null;
+  etat_outil?: "ok" | "casse" | "manquant";
 }
 export interface Reservation {
   id: string;
@@ -680,6 +684,7 @@ export interface Tableau {
   pointages?: Pointage[];
   phrases?: { id: string; texte: string; par: string | null }[];
   logistique?: Logistique;
+  outil_histo?: { element: string; quand: string; quoi: string; detail: string; par: string }[];
   demandes_client?: { id: string; client: string; nom: string; vente: string | null; texte: string; photo: boolean; reponse: string | null; repondu_le: string | null; traitee: boolean; cree_le: string }[] | null;
   rapports?: Rapport[];
   cles?: Cle[];

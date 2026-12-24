@@ -1927,6 +1927,8 @@ begin
     'demandes_client', case when compta or equipe then (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'client', d.client_id, 'nom', cl.nom, 'vente', d.vente_id,
         'texte', d.texte, 'photo', d.photo is not null, 'reponse', nullif(d.reponse, ''), 'repondu_le', d.repondu_le, 'traitee', d.traitee, 'cree_le', d.cree_le) order by d.cree_le desc), '[]')
       from carbu.demandes_client d join carbu.clients cl on cl.id = d.client_id where d.structure_id = p_structure and (not d.traitee or d.cree_le > now() - interval '90 days')) end,
+    'outil_histo', (select coalesce(jsonb_agg(jsonb_build_object('element', h.element_id, 'quand', h.quand, 'quoi', h.quoi, 'detail', h.detail, 'par', h.par) order by h.quand desc), '[]')
+      from (select * from carbu.outil_histo where structure_id = p_structure and (trajets or equipe or entretien or compta) order by quand desc limit 500) h),
     'logistique', jsonb_build_object(
       'lieux', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'nom', l.nom, 'type', l.type, 'vehicule', l.vehicule_id, 'actif', l.actif) order by l.type, l.nom), '[]')
         from carbu.lieux_stock l where l.structure_id = p_structure and l.actif),
@@ -1954,7 +1956,7 @@ begin
       where c.structure_id = p_structure and (c.rendue_le is null or c.rendue_le > now() - interval '30 days') and (trajets or equipe or c.membre_id = moi.id)),
     'elements', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'sorte', e.sorte, 'projet', e.projet_id, 'vehicule', e.vehicule_id, 'libelle', e.libelle,
         'quantite', e.quantite, 'unite', e.unite, 'prix_ht', case when compta or trajets then e.prix_ht end, 'seuil', e.seuil, 'etat', e.etat,
-        'membre', e.membre_id, 'nom', m.nom, 'depuis', e.depuis, 'fait_par', coalesce(f.nom, nullif(e.fait_nom, '')), 'fait_le', e.fait_le, 'cree_par', e.cree_par) order by e.cree_le), '[]')
+        'membre', e.membre_id, 'nom', m.nom, 'depuis', e.depuis, 'chez', e.chez_projet, 'controle', e.controle, 'controle_le', e.controle_le, 'etat_outil', e.etat_outil, 'fait_par', coalesce(f.nom, nullif(e.fait_nom, '')), 'fait_le', e.fait_le, 'cree_par', e.cree_par) order by e.cree_le), '[]')
       from carbu.elements e left join carbu.membres m on m.id = e.membre_id left join carbu.membres f on f.id = e.fait_par
       where e.structure_id = p_structure and (e.etat = 'a_faire' or e.sorte in ('bord', 'stock', 'outil', 'materiau') or e.fait_le > now() - interval '30 days'
         -- Toutes les tâches des chantiers en cours, pour montrer l'avancement.
@@ -4376,6 +4378,126 @@ begin
   select id into v_id from carbu.tickets where structure_id = p_structure and membre_id = moi.id and annule_le is null and quand > now() - interval '2 hours'
     order by quand desc limit 1;
   if v_id is not null then update carbu.tickets set prix_min = round(p_prix, 3) where id = v_id; end if;
+end $$;
+
+-- Paquet 15 : matériel. Chantier où se trouve l'outil, contrôle annuel, outil cassé ou manquant, et l'historique de chaque outil.
+alter table carbu.elements add column if not exists chez_projet uuid references carbu.projets on delete set null;
+alter table carbu.elements add column if not exists controle text not null default '' check (controle in ('', 'echelle', 'extincteur', 'epi', 'electrique', 'autre'));
+alter table carbu.elements add column if not exists controle_le date;
+alter table carbu.elements add column if not exists etat_outil text not null default 'ok' check (etat_outil in ('ok', 'casse', 'manquant'));
+
+create table if not exists carbu.outil_histo (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  element_id uuid not null references carbu.elements on delete cascade,
+  quand timestamptz not null default now(),
+  quoi text not null check (quoi in ('ajoute', 'confie', 'rendu', 'chantier', 'casse', 'manquant', 'ok', 'controle')),
+  detail text not null default '',
+  par text not null default ''
+);
+create index if not exists outil_histo_element on carbu.outil_histo (structure_id, element_id, quand desc);
+alter table carbu.outil_histo enable row level security;
+
+-- Chaque changement d'un outil (qui l'a, sur quel chantier, son état) est noté dans son historique.
+create or replace function carbu.outil_trace() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_par text := coalesce((select nom from carbu.membres where structure_id = new.structure_id and user_id = auth.uid() limit 1), '');
+begin
+  if new.sorte <> 'outil' then return new; end if;
+  if tg_op = 'INSERT' then
+    insert into carbu.outil_histo (structure_id, element_id, quoi, par) values (new.structure_id, new.id, 'ajoute', v_par);
+    return new;
+  end if;
+  if new.membre_id is distinct from old.membre_id then
+    insert into carbu.outil_histo (structure_id, element_id, quoi, detail, par) values (new.structure_id, new.id,
+      case when new.membre_id is null then 'rendu' else 'confie' end, coalesce((select nom from carbu.membres where id = coalesce(new.membre_id, old.membre_id)), ''), v_par);
+  end if;
+  if new.chez_projet is distinct from old.chez_projet then
+    insert into carbu.outil_histo (structure_id, element_id, quoi, detail, par) values (new.structure_id, new.id, 'chantier',
+      coalesce((select nom from carbu.projets where id = new.chez_projet), ''), v_par);
+  end if;
+  if new.etat_outil is distinct from old.etat_outil then
+    insert into carbu.outil_histo (structure_id, element_id, quoi, par) values (new.structure_id, new.id, new.etat_outil, v_par);
+  end if;
+  return new;
+end $$;
+create or replace trigger outil_trace after insert or update on carbu.elements for each row execute function carbu.outil_trace();
+
+-- Le responsable ajoute ou modifie un outil : nom, valeur, contrôle obligatoire et sa prochaine date.
+create or replace function public.pro_outil(p_structure uuid, p_id uuid, p_libelle text, p_valeur numeric, p_controle text, p_controle_le date) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid;
+begin
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite')) then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  if length(trim(coalesce(p_libelle, ''))) < 1 then raise exception 'Écrivez ce qu''il faut.'; end if;
+  if p_valeur is not null and p_valeur not between 0 and 1000000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  if coalesce(p_controle, '') not in ('', 'echelle', 'extincteur', 'epi', 'electrique', 'autre') then raise exception 'Cette action n''est pas possible.'; end if;
+  if p_controle_le is not null and p_controle_le not between current_date - 3650 and current_date + 3650 then raise exception 'Cette date n''est pas valable.'; end if;
+  if p_id is null then
+    if (select count(*) from carbu.elements where structure_id = p_structure) >= 5000 then raise exception 'Vos listes sont pleines. Supprimez des lignes terminées.'; end if;
+    insert into carbu.elements (structure_id, sorte, libelle, prix_ht, controle, controle_le, cree_par)
+      values (p_structure, 'outil', left(trim(p_libelle), 200), p_valeur, coalesce(p_controle, ''), p_controle_le, moi.id) returning id into v_id;
+  else
+    update carbu.elements set libelle = left(trim(p_libelle), 200), prix_ht = p_valeur, controle = coalesce(p_controle, ''), controle_le = p_controle_le
+      where id = p_id and structure_id = p_structure and sorte = 'outil' returning id into v_id;
+    if v_id is null then raise exception 'Cette ligne n''existe plus.'; end if;
+  end if;
+  return v_id;
+end $$;
+
+-- L'outil part sur un chantier (ou revient au dépôt). Le responsable, ou la personne qui l'a.
+create or replace function public.pro_outil_chantier(p_id uuid, p_projet uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare e carbu.elements; moi carbu.membres;
+begin
+  select * into e from carbu.elements where id = p_id and sorte = 'outil';
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  moi := carbu.moi(e.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite') or e.membre_id = moi.id) then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  perform carbu.verifier_projet(e.structure_id, p_projet);
+  update carbu.elements set chez_projet = p_projet, fait_par = moi.id, fait_le = now() where id = e.id;
+end $$;
+
+-- Contrôle annuel fait (échelle, extincteur, EPI…) : le prochain est dans un an.
+create or replace function public.pro_outil_controle(p_id uuid) returns date
+language plpgsql security definer set search_path = '' as $$
+declare e carbu.elements; moi carbu.membres; v_le date;
+begin
+  select * into e from carbu.elements where id = p_id and sorte = 'outil';
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  moi := carbu.moi(e.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite')) then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  v_le := (current_date + interval '1 year')::date;
+  update carbu.elements set controle_le = v_le where id = e.id;
+  insert into carbu.outil_histo (structure_id, element_id, quoi, detail, par) values (e.structure_id, e.id, 'controle', to_char(v_le, 'YYYY-MM-DD'), moi.nom);
+  return v_le;
+end $$;
+
+-- Toute l'équipe peut signaler un outil cassé ou manquant, avec une photo : le responsable est prévenu.
+-- Le remettre « en bon état » revient au responsable.
+create or replace function public.pro_outil_signaler(p_id uuid, p_etat text, p_texte text default '', p_photo text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare e carbu.elements; moi carbu.membres;
+begin
+  select * into e from carbu.elements where id = p_id and sorte = 'outil';
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  moi := carbu.moi(e.structure_id);
+  if p_etat not in ('ok', 'casse', 'manquant') then raise exception 'Cette action n''est pas possible.'; end if;
+  if p_etat = 'ok' and not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite')) then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  update carbu.elements set etat_outil = p_etat, fait_par = moi.id, fait_le = now() where id = e.id;
+  if p_etat <> 'ok' then
+    perform public.pro_message(e.structure_id, 'probleme', null, null,
+      left(case when p_etat = 'casse' then '🔧✖ ' else '🔧? ' end || e.libelle || coalesce(nullif(' — ' || trim(coalesce(p_texte, '')), ' — '), ''), 1000),
+      'outil', false, p_photo, 'photo.jpg');
+  end if;
 end $$;
 
 do $$ declare f record; begin

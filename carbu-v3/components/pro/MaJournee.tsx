@@ -1,5 +1,6 @@
 "use client";
 
+import { MesOutils } from "@/components/pro/Outils15";
 import Logistique from "@/components/pro/Logistique";
 import { ReleveKm } from "@/components/pro/Vehicules13";
 import { MesCles } from "@/components/pro/Acces";
@@ -375,6 +376,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
       <Raccourcis {...p} miens={miens.length} libres={libres.length} />
       {affiche(t, "heures") && <MaJourneeTravail {...p} />}
       <ReleveKm {...p} />
+      <MesOutils {...p} />
       <ATraiter liste={alertes(t, p.droit("equipe"))} aller={p.aller} />
       <Recus {...p} />
       {p.droit("trajets") && <DemandesConges t={t} faire={faire} />}

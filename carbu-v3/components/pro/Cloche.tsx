@@ -1,5 +1,7 @@
 "use client";
 // La cloche en haut de chaque écran : tout ce qui demande une action, avec le nombre de nouveautés non lues.
+import { controlesProches, outilsDe } from "@/components/pro/Outils15";
+import { joursAvant } from "@/lib/echeances";
 import { depenseMois } from "@/components/pro/Carburant14";
 import { createPortal } from "react-dom";
 import { useState } from "react";
@@ -31,6 +33,10 @@ export function notifications(t: Tableau, droit: (d: Droit) => boolean): Notif[]
   if (droit("comptabilite") || droit("equipe")) for (const m of t.membres.filter((x) => x.plafond)) {
     const dep = depenseMois(t, m);
     if (dep > Number(m.plafond)) l.push({ id: `pl:${m.id}:${auj.slice(0, 7)}`, texte: T("Plafond dépassé"), detail: `${m.nom} : ${argent(dep)} / ${argent(Number(m.plafond))}`, famille: "argent", urgent: false, onglet: "tickets", etapes: ["Carburant moins cher", "Plafond par personne"] });
+  }
+  if (droit("equipe") || droit("trajets") || droit("entretien")) {
+    for (const e of controlesProches(t)) l.push({ id: `oc:${e.id}:${e.controle_le}`, texte: joursAvant(e.controle_le!) < 0 ? T("Contrôle d'outil en retard") : T("Contrôle d'outil à faire"), detail: e.libelle, famille: "materiel", urgent: joursAvant(e.controle_le!) < 0, onglet: "gestion", etapes: ["Outils prêtés"] });
+    for (const e of outilsDe(t).filter((x) => x.etat_outil && x.etat_outil !== "ok")) l.push({ id: `oe:${e.id}:${e.etat_outil}`, texte: e.etat_outil === "casse" ? T("Outil cassé") : T("Outil manquant"), detail: e.libelle, famille: "materiel", urgent: false, onglet: "gestion", etapes: ["Outils prêtés"] });
   }
   for (const d of (t.demandes_client ?? []).filter((x) => !x.traitee)) l.push({ id: `q:${d.id}`, texte: T("Question d'un client"), detail: `${d.nom} : ${d.texte.slice(0, 70)}`, famille: "argent", urgent: false, onglet: "gestion", etapes: ["Clients", "Questions des clients"] });
   for (const a of t.logistique?.articles ?? []) {

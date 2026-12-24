@@ -300,7 +300,7 @@ function FicheArticle({ t, faire, a, fermer }: PropsPro & { a?: Article; fermer:
 }
 
 /** Scanner un code-barres ou un QR avec l'appareil photo, quand le téléphone le permet (rien n'est envoyé). */
-function Scanner({ trouve }: { trouve: (code: string) => void }) {
+export function Scanner({ trouve }: { trouve: (code: string) => void }) {
   const [ok, setOk] = useState(false);
   const [actif, setActif] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
