@@ -3256,5 +3256,8 @@ const textes: Record<string, string> = {
   "Radiateur": "Radiator",
   "Robinetterie": "Kranen",
   "Sanitaire (WC, douche, baignoire…)": "Sanitair (wc, douche, bad…)",
+  "Garantie d'un appareil bientôt finie": "Garantie van een toestel loopt bijna af",
+  "Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}": "Hallo, de garantie van uw {a} loopt af op {b}. Om het in goede staat te houden, kunnen we langskomen voor onderhoud. Laat ons weten wanneer het u past. {c}",
+  "Proposer un entretien :": "Onderhoud voorstellen:",
 };
 export default textes;

@@ -9,10 +9,14 @@ import { Bouton, Choix, Formulaire, Texte } from "@/components/pro/ui";
 import { VueDocument } from "@/components/pro/Ventes";
 import { type DocumentDessin, enregistrer, partagerFichier, versPdf } from "@/lib/dessin-document";
 import { joursAvant } from "@/lib/echeances";
+import { lienSms, lienWhatsApp, telValable } from "@/lib/contact";
 import { locale, t as T, traduits } from "@/lib/langue";
 import { affiche, base, type ClientPro, type PropsPro, type Rapport, type Tableau } from "@/lib/pro";
 
 export const TYPES_APPAREIL: Record<string, string> = traduits({ centrale: "Centrale d'alarme", detecteur: "Détecteur", sirene: "Sirène", camera: "Caméra", enregistreur: "Enregistreur vidéo", clavier: "Clavier", badge: "Lecteur de badge", autre: "Autre appareil" });
+/** Les appareils dont la garantie finit dans les 30 jours (pour la cloche). */
+export const garantiesProches = (t: Tableau) => (t.equipements ?? []).filter((x) => x.garantie && joursAvant(x.garantie) >= 0 && joursAvant(x.garantie) <= 30);
+export const nomCourtAppareil = (x: NonNullable<Tableau["equipements"]>[number]) => [(x.genre && GENRES_APPAREIL[x.genre]) || TYPES_APPAREIL[x.type], x.modele].filter(Boolean).join(" ");
 export const GENRES_APPAREIL: Record<string, string> = traduits({ chauffe_eau: "Chauffe-eau", chaudiere: "Chaudière", pompe_chaleur: "Pompe à chaleur", clim: "Climatisation", adoucisseur: "Adoucisseur d'eau", vmc: "VMC", tableau_electrique: "Tableau électrique", radiateur: "Radiateur", robinetterie: "Robinetterie", sanitaire: "Sanitaire (WC, douche, baignoire…)" });
 export const REGLES_VIDEO: [string, string][] = [
   ["panneau", "Un panneau informe que le lieu est filmé"],
@@ -41,6 +45,16 @@ export function MaterielClient({ t, faire, c }: Pick<PropsPro, "t" | "faire"> & 
             <p className="font-semibold">{nomAppareil(x)}</p>
             <p>{[x.serie && T("N° de série : {a}", { a: x.serie }), x.pose && T("Posé le {a}", { a: jourCourt(x.pose) })].filter(Boolean).join(" · ")}</p>
             {x.garantie && <p className={joursAvant(x.garantie) < 0 ? "text-gris" : joursAvant(x.garantie) <= 30 ? "font-semibold text-perte" : ""}>{joursAvant(x.garantie) < 0 ? T("Garantie finie le {a}", { a: jourCourt(x.garantie) }) : T("Garantie jusqu'au {a}", { a: jourCourt(x.garantie) })}</p>}
+            {x.garantie && joursAvant(x.garantie) >= 0 && joursAvant(x.garantie) <= 60 && telValable(c.telephone) && (() => {
+              const texte = T("Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}", { a: nomAppareil(x), b: jourCourt(x.garantie), c: t.facturation?.raison || t.structure.nom });
+              return (
+                <p className="flex flex-wrap items-center gap-x-3">
+                  <span className="font-semibold">{T("Proposer un entretien :")}</span>
+                  <a href={lienSms(c.telephone, texte)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("SMS")}</a>
+                  <a href={lienWhatsApp(c.telephone, texte)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">WhatsApp</a>
+                </p>
+              );
+            })()}
             <div className="flex gap-4">
               <button type="button" onClick={() => setVue(x.id)} className="min-h-11 font-semibold underline underline-offset-4">{T("Modifier")}</button>
               <button type="button" onClick={() => confirm(T("Retirer cet appareil ?")) && faire("retirer_equipement", { p_id: x.id }, T("Retiré."))} className="min-h-11 underline underline-offset-4">{T("Retirer")}</button>

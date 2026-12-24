@@ -3256,5 +3256,8 @@ const textes: Record<string, string> = {
   "Radiateur": "مشعاع تدفئة",
   "Robinetterie": "الحنفيات",
   "Sanitaire (WC, douche, baignoire…)": "أدوات صحية (مرحاض، دش، حوض استحمام…)",
+  "Garantie d'un appareil bientôt finie": "ضمان جهاز ينتهي قريباً",
+  "Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}": "مرحباً، ينتهي ضمان {a} الخاص بك في {b}. للحفاظ عليه في حالة جيدة، يمكننا المرور لصيانته. أخبرنا بالوقت المناسب لك. {c}",
+  "Proposer un entretien :": "اقتراح صيانة:",
 };
 export default textes;

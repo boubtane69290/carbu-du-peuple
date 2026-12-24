@@ -1,5 +1,6 @@
 "use client";
 // La cloche en haut de chaque écran : tout ce qui demande une action, avec le nombre de nouveautés non lues.
+import { garantiesProches, nomCourtAppareil } from "@/components/pro/Securite24";
 import { rdvADemander } from "@/components/pro/Rdv27";
 import { entretiensProches, TYPES_ENTRETIEN } from "@/components/pro/Fidelite21";
 import { nonLus } from "@/components/pro/Fil17";
@@ -52,6 +53,10 @@ export function notifications(t: Tableau, droit: (d: Droit) => boolean): Notif[]
     for (const e of outilsDe(t).filter((x) => x.etat_outil && x.etat_outil !== "ok")) l.push({ id: `oe:${e.id}:${e.etat_outil}`, texte: e.etat_outil === "casse" ? T("Outil cassé") : T("Outil manquant"), detail: e.libelle, famille: "materiel", urgent: false, onglet: "gestion", etapes: ["Outils prêtés"] });
   }
   for (const c of rdvADemander(t)) l.push({ id: `rv:${c.id}:${c.pris}`, texte: T("Rendez-vous demandé par un client"), detail: `${c.nom ?? ""} · ${c.jour} · ${c.heure}`, famille: "equipe", urgent: false, onglet: "flotte", etapes: ["Planning de l'équipe", "Rendez-vous en ligne"] });
+  for (const x of garantiesProches(t)) {
+    const c = (t.clients ?? []).find((y) => y.id === x.client);
+    if (c) l.push({ id: `ga:${x.id}:${x.garantie}`, texte: T("Garantie d'un appareil bientôt finie"), detail: `${c.nom} · ${nomCourtAppareil(x)}`, famille: "materiel", urgent: false, onglet: "gestion", etapes: ["Clients"] });
+  }
   for (const d of (t.demandes_client ?? []).filter((x) => !x.traitee)) l.push({ id: `q:${d.id}`, texte: d.panne ? T("Panne signalée par un client") : T("Question d'un client"), detail: `${d.nom} : ${d.texte.slice(0, 70)}`, famille: d.panne ? "materiel" : "argent", urgent: !!d.panne, onglet: "gestion", etapes: ["Clients", "Questions des clients"] });
   for (const a of t.logistique?.articles ?? []) {
     const n = niveauStock(a);

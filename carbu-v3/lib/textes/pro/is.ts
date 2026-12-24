@@ -3256,5 +3256,8 @@ const textes: Record<string, string> = {
   "Radiateur": "Ofn",
   "Robinetterie": "Blöndunartæki",
   "Sanitaire (WC, douche, baignoire…)": "Hreinlætistæki (salerni, sturta, baðkar…)",
+  "Garantie d'un appareil bientôt finie": "Ábyrgð tækis rennur brátt út",
+  "Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}": "Halló, ábyrgðin á {a} rennur út {b}. Til að halda því í góðu lagi getum við komið og þjónustað það. Láttu okkur vita hvenær hentar. {c}",
+  "Proposer un entretien :": "Bjóða þjónustu:",
 };
 export default textes;
