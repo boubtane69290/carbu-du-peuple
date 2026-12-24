@@ -3201,5 +3201,8 @@ const textes: Record<string, string> = {
   "Bilan de la semaine du {a} au {b}": "Vikuyfirlit frá {a} til {b}",
   "Le bilan de la semaine": "Vikuyfirlitið",
   "Partager le bilan": "Deila yfirlitinu",
+  "Chantier créé avec les tâches et les matériaux du devis.": "Verkstaður búinn til með verkum og efni úr tilboðinu.",
+  "Ouvrir le chantier": "Opna verkstaðinn",
+  "Créer le chantier depuis ce devis": "Búa til verkstað úr þessu tilboði",
 };
 export default textes;

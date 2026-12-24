@@ -3201,5 +3201,8 @@ const textes: Record<string, string> = {
   "Bilan de la semaine du {a} au {b}": "Pregled tjedna od {a} do {b}",
   "Le bilan de la semaine": "Pregled tjedna",
   "Partager le bilan": "Podijeli pregled",
+  "Chantier créé avec les tâches et les matériaux du devis.": "Gradilište stvoreno sa zadacima i materijalima iz ponude.",
+  "Ouvrir le chantier": "Otvori gradilište",
+  "Créer le chantier depuis ce devis": "Stvori gradilište iz ove ponude",
 };
 export default textes;

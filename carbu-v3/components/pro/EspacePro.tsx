@@ -271,6 +271,12 @@ export default function EspacePro() {
   const [menu, setMenu] = useState(false);
   // Changer d'onglet remet toujours la page entière.
   useEffect(() => toutAfficher(), [onglet]);
+  // Un composant peut demander d'aller à un autre onglet (paquet 30 : ouvrir le chantier créé depuis le devis).
+  useEffect(() => {
+    const f = (e: Event) => { const o = (e as CustomEvent<Onglet>).detail; if (disponibles.some(([id]) => id === o)) { setOnglet(o); window.scrollTo(0, 0); } };
+    window.addEventListener("fx-aller", f);
+    return () => window.removeEventListener("fx-aller", f);
+  }, [disponibles]);
   // Raccourcis de l'accueil : /pro#devis, /pro#chantiers… ouvrent directement le bon onglet.
   const lienLu = useRef(false);
   useEffect(() => {

@@ -3201,5 +3201,8 @@ const textes: Record<string, string> = {
   "Bilan de la semaine du {a} au {b}": "Bilancio della settimana dal {a} al {b}",
   "Le bilan de la semaine": "Il bilancio della settimana",
   "Partager le bilan": "Condividere il bilancio",
+  "Chantier créé avec les tâches et les matériaux du devis.": "Cantiere creato con le attività e i materiali del preventivo.",
+  "Ouvrir le chantier": "Aprire il cantiere",
+  "Créer le chantier depuis ce devis": "Creare il cantiere da questo preventivo",
 };
 export default textes;

@@ -2079,7 +2079,7 @@ begin
         'echeance', v.echeance, 'valable', v.valable_jusqu, 'client_id', v.client_id, 'client', v.client, 'categorie', v.categorie, 'lignes', v.lignes,
         'ht', v.total_ht, 'tva', v.total_tva, 'ttc', v.total_ttc, 'details', v.details, 'objet', v.objet, 'notes', v.notes, 'vendeur', v.vendeur,
         'source', v.source_id, 'location', v.location_id, 'accepte', v.accepte_le, 'signe', v.signature is not null, 'cree', v.cree_le, 'conditions', v.conditions,
-        'lien', v.lien, 'reponse_nom', v.reponse_nom) as j
+        'lien', v.lien, 'reponse_nom', v.reponse_nom, 'projet', v.projet_id) as j
       from carbu.ventes v where v.structure_id = p_structure and (v.statut = 'brouillon' or v.cree_le > now() - interval '25 months')
       order by v.cree_le desc limit 3000) x) else '[]' end,
     'modeles', case when compta then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'lignes', lignes) order by nom), '[]')
@@ -5136,6 +5136,47 @@ begin
     from (select * from carbu.missions where structure_id = c.structure_id
       and (client_id = c.id or (c.adresse <> '' and lower(regexp_replace(trim(adresse), '\s+', ' ', 'g')) = lower(regexp_replace(trim(c.adresse), '\s+', ' ', 'g'))))
       order by jour desc limit 200) m);
+end $$;
+
+-- Paquet 30 : du devis signé au chantier en un geste. Le chantier reçoit le client, l'adresse, les heures prévues,
+-- les tâches (lignes en heures ou au forfait) et les matériaux (les autres lignes, avec le prix d'achat noté).
+alter table carbu.ventes add column if not exists projet_id uuid references carbu.projets on delete set null;
+
+create or replace function public.pro_chantier_depuis_devis(p_vente uuid) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v carbu.ventes; moi carbu.membres; v_id uuid; l jsonb; nom text; h numeric := 0; n int := 0;
+begin
+  select * into v from carbu.ventes where id = p_vente for update;
+  if not found or v.type <> 'devis' or v.statut = 'brouillon' then raise exception 'Ce document n''est plus disponible.'; end if;
+  moi := carbu.moi(v.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if v.projet_id is not null and exists (select 1 from carbu.projets where id = v.projet_id) then return v.projet_id; end if;
+  if (select count(*) from carbu.projets where structure_id = v.structure_id and actif) >= 200 then raise exception 'Vous avez déjà 200 chantiers ou clients actifs. Terminez-en un.'; end if;
+  if (select count(*) from carbu.elements where structure_id = v.structure_id) + jsonb_array_length(v.lignes) > 5000 then raise exception 'Vos listes sont pleines. Supprimez des lignes terminées.'; end if;
+  nom := left(trim(coalesce(nullif(trim(v.objet), ''), nullif(trim(v.client->>'nom'), ''), 'Devis ' || coalesce(v.numero, ''))), 120);
+  if length(nom) < 2 then nom := 'Chantier'; end if;
+  for l in select x from jsonb_array_elements(v.lignes) x loop
+    if coalesce((l->>'titre')::boolean, false) then continue; end if;
+    if lower(coalesce(l->>'unite', '')) in ('h', 'heure', 'heures') then h := h + coalesce((l->>'quantite')::numeric, 0); end if;
+  end loop;
+  insert into carbu.projets (structure_id, nom, adresse, client_id, heures_prevues)
+    values (v.structure_id, nom, left(coalesce(nullif(trim(v.details->>'chantier'), ''), trim(coalesce(v.client->>'adresse', ''))), 200), v.client_id,
+      case when h between 0.5 and 100000 then round(h, 1) end)
+    returning id into v_id;
+  for l in select x from jsonb_array_elements(v.lignes) x loop
+    if coalesce((l->>'titre')::boolean, false) or length(trim(coalesce(l->>'designation', ''))) < 1 then continue; end if;
+    n := n + 1;
+    if lower(coalesce(l->>'unite', '')) in ('h', 'heure', 'heures', 'forfait', 'jour') then
+      insert into carbu.elements (structure_id, sorte, projet_id, libelle, cree_par) values (v.structure_id, 'tache', v_id, left(trim(l->>'designation'), 200), moi.id);
+    else
+      insert into carbu.elements (structure_id, sorte, projet_id, libelle, quantite, unite, prix_ht, cree_par)
+        values (v.structure_id, 'materiau', v_id, left(trim(l->>'designation'), 200),
+          case when abs(coalesce((l->>'quantite')::numeric, 0)) <= 1000000 then (l->>'quantite')::numeric end, left(trim(coalesce(l->>'unite', '')), 20),
+          case when abs(coalesce((l->>'achat')::numeric, 0)) <= 1000000 then (l->>'achat')::numeric end, moi.id);
+    end if;
+  end loop;
+  update carbu.ventes set projet_id = v_id where id = v.id;
+  return v_id;
 end $$;
 
 do $$ declare f record; begin

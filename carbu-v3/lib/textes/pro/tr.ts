@@ -3201,5 +3201,8 @@ const textes: Record<string, string> = {
   "Bilan de la semaine du {a} au {b}": "{a} - {b} haftalık özet",
   "Le bilan de la semaine": "Haftalık özet",
   "Partager le bilan": "Özeti paylaş",
+  "Chantier créé avec les tâches et les matériaux du devis.": "Şantiye, teklifteki işler ve malzemelerle oluşturuldu.",
+  "Ouvrir le chantier": "Şantiyeyi aç",
+  "Créer le chantier depuis ce devis": "Bu tekliften şantiye oluştur",
 };
 export default textes;

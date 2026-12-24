@@ -3201,5 +3201,8 @@ const textes: Record<string, string> = {
   "Bilan de la semaine du {a} au {b}": "Weekoverzicht van {a} tot {b}",
   "Le bilan de la semaine": "Het weekoverzicht",
   "Partager le bilan": "Overzicht delen",
+  "Chantier créé avec les tâches et les matériaux du devis.": "Werf aangemaakt met de taken en materialen van de offerte.",
+  "Ouvrir le chantier": "Werf openen",
+  "Créer le chantier depuis ce devis": "Werf aanmaken vanuit deze offerte",
 };
 export default textes;

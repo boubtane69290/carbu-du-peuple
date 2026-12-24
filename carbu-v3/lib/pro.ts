@@ -637,6 +637,8 @@ export interface Vente {
   client: { nom?: string; adresse?: string; email?: string; telephone?: string; siren?: string; tva_intra?: string; livraison?: string; pro?: string };
   categorie: "PS" | "LB" | "LBPS";
   lignes: LigneVente[];
+  /** Le chantier créé depuis ce devis. */
+  projet?: string | null;
   ht: number;
   tva: number;
   ttc: number;

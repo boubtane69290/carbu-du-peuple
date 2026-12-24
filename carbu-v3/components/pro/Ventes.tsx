@@ -19,7 +19,7 @@ import { useStocke } from "@/lib/stockage";
 import { Dicter, PhrasesPretes, suite } from "@/components/pro/Dicter";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
-import { base, type LigneVente, type PropsPro, type Tableau, type Vente } from "@/lib/pro";
+import { affiche, base, type LigneVente, type PropsPro, type Tableau, type Vente } from "@/lib/pro";
 import { aPerte, deductions, lignesAcompte, lignesSituation, marge, modele, NOMS_DETAILS, retenue, TAUX, totalLigne, totaux, UNITES, versHt } from "@/lib/ventes";
 
 const NOMS_TYPE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
@@ -816,6 +816,14 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
         ));
         ajouter(brouillon, "modifier", <Bouton style="clair" onClick={() => setAction("modifier")}>{T("Modifier")}</Bouton>);
         ajouter(v.type === "devis" && v.statut === "accepte" && situations.length === 0 && "1", "facture", <Bouton onClick={() => ouvrir("facture", { ...reprise, source: v.id, lignes: [...v.lignes, ...deductions(acomptes, (n) => T("Acompte déjà facturé, facture n° {a}", { a: n }))] })}>{acomptes.length ? T("Faire la facture finale") : T("Faire la facture")}</Bouton>);
+        ajouter(v.type === "devis" && v.statut === "accepte" && affiche(t, "chantiers") && "1", "chantier", (
+          <Bouton style="clair" onClick={async () => {
+            const ouvrirChantier = (id: string) => { try { sessionStorage.setItem("fx-chantier-ouvrir", id); } catch {} window.dispatchEvent(new CustomEvent("fx-aller", { detail: "chantiers" })); };
+            if (v.projet && t.projets.some((x) => x.id === v.projet)) return ouvrirChantier(v.projet);
+            if (!(await faire("chantier_depuis_devis", { p_vente: v.id }, T("Chantier créé avec les tâches et les matériaux du devis.")))) return;
+            try { ouvrirChantier(await base<string>("chantier_depuis_devis", { p_vente: v.id })); } catch { /* le chantier est créé : il est dans l'onglet Chantiers */ }
+          }}>{v.projet && t.projets.some((x) => x.id === v.projet) ? T("Ouvrir le chantier") : T("Créer le chantier depuis ce devis")}</Bouton>
+        ));
         ajouter(vieux, "relancer", (
           <Bouton style="clair" onClick={() => partager([
             T("Bonjour, je reviens vers vous au sujet du devis {a} du {b}, d'un montant de {c}.", { a: v.numero ?? "", b: jour(v.emis!), c: argent(v.ttc) }),

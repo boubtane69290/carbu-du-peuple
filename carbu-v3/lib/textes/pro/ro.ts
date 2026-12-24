@@ -3201,5 +3201,8 @@ const textes: Record<string, string> = {
   "Bilan de la semaine du {a} au {b}": "Bilanțul săptămânii {a} – {b}",
   "Le bilan de la semaine": "Bilanțul săptămânii",
   "Partager le bilan": "Distribuiți bilanțul",
+  "Chantier créé avec les tâches et les matériaux du devis.": "Șantier creat cu sarcinile și materialele din deviz.",
+  "Ouvrir le chantier": "Deschideți șantierul",
+  "Créer le chantier depuis ce devis": "Creați șantierul din acest deviz",
 };
 export default textes;
