@@ -326,6 +326,8 @@ export interface Projet {
   actif: boolean;
   affectes?: string[]; // équipe du chantier ; vide : tout le monde
   client_pref?: string | null;
+  prevu?: number | null; // heures prévues
+  passe_min?: number | null; // temps pointé sur ce chantier
   adresse?: string;
   client?: string | null;
   client_nom?: string | null;

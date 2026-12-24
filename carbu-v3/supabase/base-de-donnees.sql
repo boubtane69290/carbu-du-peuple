@@ -1923,7 +1923,9 @@ begin
     -- Le nom et le téléphone du client du chantier : l'équipe sur place peut l'appeler.
     'projets', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'actif', actif, 'adresse', adresse, 'client', client_id, 'note', note,
         'client_nom', (select c.nom from carbu.clients c where c.id = client_id), 'client_pref', (select c.preferences from carbu.clients c where c.id = client_id), 'client_telephone', (select c.telephone from carbu.clients c where c.id = client_id),
-        'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end, 'acces', acces, 'affectes', affectes) order by nom), '[]')
+        'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end, 'acces', acces, 'affectes', affectes,
+        'prevu', heures_prevues, 'passe_min', case when trajets or equipe or compta then (select coalesce(sum(greatest(0, extract(epoch from (coalesce(o.fin, now()) - o.debut)) / 60 - o.pause_min)), 0)::int
+          from carbu.pointages o where o.projet_id = carbu.projets.id) end) order by nom), '[]')
       from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta) and carbu.voit_projet(moi, affectes)),
     -- Les clés confiées : toutes pour le chef, celles qu'on a soi-même pour les autres.
     'demandes_client', case when compta or equipe then (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'client', d.client_id, 'nom', cl.nom, 'vente', d.vente_id,
@@ -4998,6 +5000,21 @@ begin
   select id into v_client from carbu.clients where lien = p_lien;
   update carbu.demandes_client set panne = true
     where id = (select id from carbu.demandes_client where client_id = v_client order by cree_le desc limit 1);
+end $$;
+
+-- Idée 41 : durée prévue d'un chantier, comparée au temps passé (pointages de l'équipe sur ce chantier).
+alter table carbu.projets add column if not exists heures_prevues numeric(7, 1) check (heures_prevues is null or heures_prevues between 0.5 and 100000);
+
+create or replace function public.pro_heures_prevues(p_projet uuid, p_heures numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_structure uuid; moi carbu.membres;
+begin
+  select structure_id into v_structure from carbu.projets where id = p_projet;
+  if v_structure is null then raise exception 'Chantier introuvable.'; end if;
+  moi := carbu.moi(v_structure);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p_heures is not null and p_heures not between 0.5 and 100000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  update carbu.projets set heures_prevues = p_heures where id = p_projet;
 end $$;
 
 do $$ declare f record; begin

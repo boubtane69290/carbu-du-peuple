@@ -3053,5 +3053,12 @@ const textes: Record<string, string> = {
   "Ajouter votre premier client": "İlk müşterinizi ekleyin",
   "Faire votre premier devis": "İlk teklifinizi hazırlayın",
   "Inviter un apprenti ou un salarié": "Bir çırak veya çalışan davet edin",
+  "Temps du chantier": "Şantiye süresi",
+  "Temps passé : {a} sur {b} prévues": "Harcanan süre: planlanan {b} içinden {a}",
+  "{a} % du temps prévu": "Planlanan sürenin %{a}'i",
+  "Dépassement de {a}": "{a} aşım",
+  "Changer la durée prévue": "Planlanan süreyi değiştir",
+  "Indiquer la durée prévue": "Planlanan süreyi belirt",
+  "Durée prévue (heures)": "Planlanan süre (saat)",
 };
 export default textes;

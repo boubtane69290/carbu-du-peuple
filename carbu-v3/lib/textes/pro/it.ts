@@ -3053,5 +3053,12 @@ const textes: Record<string, string> = {
   "Ajouter votre premier client": "Aggiungi il tuo primo cliente",
   "Faire votre premier devis": "Fai il tuo primo preventivo",
   "Inviter un apprenti ou un salarié": "Invita un apprendista o un dipendente",
+  "Temps du chantier": "Tempo del cantiere",
+  "Temps passé : {a} sur {b} prévues": "Tempo impiegato: {a} su {b} previste",
+  "{a} % du temps prévu": "{a} % del tempo previsto",
+  "Dépassement de {a}": "Superamento di {a}",
+  "Changer la durée prévue": "Cambia la durata prevista",
+  "Indiquer la durée prévue": "Indica la durata prevista",
+  "Durée prévue (heures)": "Durata prevista (ore)",
 };
 export default textes;

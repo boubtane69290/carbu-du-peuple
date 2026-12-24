@@ -3053,5 +3053,12 @@ const textes: Record<string, string> = {
   "Ajouter votre premier client": "Adăugați primul client",
   "Faire votre premier devis": "Faceți primul deviz",
   "Inviter un apprenti ou un salarié": "Invitați un ucenic sau un angajat",
+  "Temps du chantier": "Timpul șantierului",
+  "Temps passé : {a} sur {b} prévues": "Timp petrecut: {a} din {b} prevăzute",
+  "{a} % du temps prévu": "{a} % din timpul prevăzut",
+  "Dépassement de {a}": "Depășire de {a}",
+  "Changer la durée prévue": "Schimbă durata prevăzută",
+  "Indiquer la durée prévue": "Indicați durata prevăzută",
+  "Durée prévue (heures)": "Durata prevăzută (ore)",
 };
 export default textes;

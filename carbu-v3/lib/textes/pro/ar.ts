@@ -3053,5 +3053,12 @@ const textes: Record<string, string> = {
   "Ajouter votre premier client": "أضف عميلك الأول",
   "Faire votre premier devis": "أنشئ أول عرض سعر",
   "Inviter un apprenti ou un salarié": "ادعُ متدرباً أو موظفاً",
+  "Temps du chantier": "وقت الورشة",
+  "Temps passé : {a} sur {b} prévues": "الوقت المستغرق: {a} من {b} مقررة",
+  "{a} % du temps prévu": "{a} % من الوقت المقرر",
+  "Dépassement de {a}": "تجاوز بمقدار {a}",
+  "Changer la durée prévue": "تغيير المدة المقررة",
+  "Indiquer la durée prévue": "تحديد المدة المقررة",
+  "Durée prévue (heures)": "المدة المقررة (ساعات)",
 };
 export default textes;

@@ -3053,5 +3053,12 @@ const textes: Record<string, string> = {
   "Ajouter votre premier client": "Uw eerste klant toevoegen",
   "Faire votre premier devis": "Uw eerste offerte maken",
   "Inviter un apprenti ou un salarié": "Een leerling of medewerker uitnodigen",
+  "Temps du chantier": "Tijd van de werf",
+  "Temps passé : {a} sur {b} prévues": "Bestede tijd: {a} van {b} gepland",
+  "{a} % du temps prévu": "{a} % van de geplande tijd",
+  "Dépassement de {a}": "Overschrijding met {a}",
+  "Changer la durée prévue": "Geplande tijd wijzigen",
+  "Indiquer la durée prévue": "Geplande tijd opgeven",
+  "Durée prévue (heures)": "Geplande tijd (uren)",
 };
 export default textes;

@@ -3053,5 +3053,12 @@ const textes: Record<string, string> = {
   "Ajouter votre premier client": "Dodajte prvog klijenta",
   "Faire votre premier devis": "Napravite prvu ponudu",
   "Inviter un apprenti ou un salarié": "Pozovite naučnika ili zaposlenika",
+  "Temps du chantier": "Vrijeme gradilišta",
+  "Temps passé : {a} sur {b} prévues": "Utrošeno vrijeme: {a} od {b} planiranih",
+  "{a} % du temps prévu": "{a} % planiranog vremena",
+  "Dépassement de {a}": "Prekoračenje od {a}",
+  "Changer la durée prévue": "Promijeni planirano vrijeme",
+  "Indiquer la durée prévue": "Unesite planirano vrijeme",
+  "Durée prévue (heures)": "Planirano vrijeme (sati)",
 };
 export default textes;

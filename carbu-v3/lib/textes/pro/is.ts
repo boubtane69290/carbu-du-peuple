@@ -3053,5 +3053,12 @@ const textes: Record<string, string> = {
   "Ajouter votre premier client": "Bættu við fyrsta viðskiptavininum",
   "Faire votre premier devis": "Gerðu fyrsta tilboðið",
   "Inviter un apprenti ou un salarié": "Bjóddu nema eða starfsmanni",
+  "Temps du chantier": "Tími verkstaðar",
+  "Temps passé : {a} sur {b} prévues": "Tími notaður: {a} af {b} áætluðum",
+  "{a} % du temps prévu": "{a} % af áætluðum tíma",
+  "Dépassement de {a}": "Umfram um {a}",
+  "Changer la durée prévue": "Breyta áætluðum tíma",
+  "Indiquer la durée prévue": "Skrá áætlaðan tíma",
+  "Durée prévue (heures)": "Áætlaður tími (klst.)",
 };
 export default textes;

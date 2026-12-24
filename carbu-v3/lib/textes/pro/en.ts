@@ -3053,5 +3053,12 @@ const textes: Record<string, string> = {
   "Ajouter votre premier client": "Add your first customer",
   "Faire votre premier devis": "Make your first quote",
   "Inviter un apprenti ou un salarié": "Invite an apprentice or employee",
+  "Temps du chantier": "Site time",
+  "Temps passé : {a} sur {b} prévues": "Time spent: {a} of {b} planned",
+  "{a} % du temps prévu": "{a} % of the planned time",
+  "Dépassement de {a}": "Over by {a}",
+  "Changer la durée prévue": "Change the planned time",
+  "Indiquer la durée prévue": "Set the planned time",
+  "Durée prévue (heures)": "Planned time (hours)",
 };
 export default textes;

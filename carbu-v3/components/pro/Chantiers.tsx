@@ -207,6 +207,28 @@ function AvecModele({ t, faire, p }: PropsPro & { p: Projet }) {
   );
 }
 
+/** Idée 41 : la durée prévue du chantier et le temps déjà passé par l'équipe. */
+function PrevuPasse({ t, faire, p }: Pick<PropsPro, "t" | "faire"> & { p: Projet }) {
+  const [saisie, setSaisie] = useState<string | null>(null);
+  const passe = p.passe_min ?? (t.pointages ?? []).filter((x) => x.projet === p.id).reduce((s, x) => s + Math.max(0, Math.round(((x.fin ? Date.parse(x.fin) : Date.now()) - Date.parse(x.debut)) / 60000) - x.pause), 0);
+  const prevu = p.prevu ? Number(p.prevu) * 60 : null;
+  const pct = prevu ? Math.min(100, Math.round((passe / prevu) * 100)) : 0;
+  const depasse = prevu !== null && passe > prevu;
+  return (
+    <section className="space-y-1 rounded-lg bg-brume p-3" aria-label={T("Temps du chantier")}>
+      <p className="font-semibold">{prevu ? T("Temps passé : {a} sur {b} prévues", { a: enHeures(passe), b: enHeures(prevu) }) : T("Temps passé : {a}", { a: enHeures(passe) })}</p>
+      {prevu && <div className="h-3 overflow-hidden rounded-full bg-white" role="img" aria-label={T("{a} % du temps prévu", { a: Math.round((passe / prevu) * 100) })}><div className={`h-full ${depasse ? "bg-perte" : "bg-gain"}`} style={{ width: `${pct}%` }} /></div>}
+      {depasse && <p className="text-sm font-semibold text-perte">{T("Dépassement de {a}", { a: enHeures(passe - prevu!) })}</p>}
+      {saisie === null ? <button type="button" onClick={() => setSaisie(p.prevu ? String(p.prevu).replace(".", ",") : "")} className="min-h-11 text-sm font-semibold underline underline-offset-4">{prevu ? T("Changer la durée prévue") : T("Indiquer la durée prévue")}</button> : (
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1"><Texte nom={T("Durée prévue (heures)")} inputMode="decimal" placeholder={T("Aucune")} valeur={saisie} changer={setSaisie} /></div>
+          <Bouton onClick={async () => { const n = saisie.trim() ? Number(saisie.replace(",", ".")) : null; if (n !== null && !(n >= 0.5)) return; if (await faire("heures_prevues", { p_projet: p.id, p_heures: n }, T("Enregistré."))) setSaisie(null); }}>{T("Enregistrer")}</Bouton>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fermer: () => void; aller?: () => void }) {
   const [vue, setVue] = useState<"tache" | "materiau" | "course" | "photos" | "documents" | "discussion">(() => (nonLus(t, p.id).length ? "discussion" : "tache"));
   const [modifier, setModifier] = useState(false);
@@ -240,10 +262,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
       {c?.telephone && <EnRoute t={t} tel={c.telephone} />}
       {p.note && <p className="whitespace-pre-line rounded-lg bg-brume p-3">{p.note}</p>}
       <APrevoirChezClient pref={p.client_pref} />
-      {(droit("equipe") || droit("comptabilite")) && (() => {
-        const m = (t.pointages ?? []).filter((x) => x.projet === p.id).reduce((s, x) => s + Math.max(0, Math.round(((x.fin ? Date.parse(x.fin) : Date.now()) - Date.parse(x.debut)) / 60000) - x.pause), 0);
-        return m > 0 ? <p className="font-semibold">{T("Temps pointé sur ce chantier (2 derniers mois) : {a}", { a: enHeures(m) })}</p> : null;
-      })()}
+      {(droit("equipe") || droit("comptabilite") || droit("trajets")) && <PrevuPasse t={t} faire={faire} p={p} />}
       {droit("comptabilite") && <DocsDuChantier t={t} p={p} ouvrir={() => aller?.()} />}
       {affiche(t, "stock") && <VerifChantier t={t} faire={faire} droit={droit} projet={p} />}
       {(droit("trajets") || droit("equipe")) && <EquipeChantier t={t} faire={faire} p={p} />}
