@@ -8,6 +8,7 @@ import Garages, { Passees } from "@/components/pro/Garages";
 import { Envoyer, Fichier } from "@/components/pro/Messages";
 import { maintenantLocal, Bloc, Bouton, carte, Choix, dateHeure, enKmPro, entier, Formulaire, nomVehicule, SousOnglets, Texte } from "@/components/pro/ui";
 import { delai, niveauEntretien, texteDate } from "@/lib/echeances";
+import { CarnetPdf, Pneus } from "@/components/pro/Vehicules13";
 import { argent, avecSigne, lireArgent } from "@/lib/monnaie-pro";
 import { ECHEANCES, ECHEANCES_FR, type Entretien, type PropsPro, type Vehicule } from "@/lib/pro";
 import { locale, serveur as S, t as T } from "@/lib/langue";
@@ -43,6 +44,7 @@ function Echeance({ e, v, t, faire }: { e: Entretien; v: Vehicule | undefined; t
           {[e.km !== null && T("À {a}", { a: enKmPro(e.km) }), e.le && T("avant le {a}", { a: texteDate(e.le) })].filter(Boolean).join(` ${T("ou")} `)}
           {e.mois && T(", tous les {a} mois", { a: e.mois })}
           {e.jours && T(", tous les {a} jours", { a: e.jours })}
+          {e.tous_km && T(", tous les {a}", { a: enKmPro(e.tous_km) })}
           {e.cout !== null && T(", environ {a}", { a: argent(e.cout) })}
         </p>
         {n < 3 && (
@@ -151,6 +153,7 @@ export default function Suivi(p: PropsPro) {
   const [type, setType] = useState("controle_technique");
   const [mois, setMois] = useState("");
   const [cout, setCout] = useState("");
+  const [tousKm, setTousKm] = useState("");
   const [vue, setVue] = useState<"faire" | "garages" | "passe">("faire");
   const aVenir = (jours: number) => t.entretiens.filter((e) => e.cout && e.le && Date.parse(e.le) < Date.now() + jours * 86_400_000).reduce((s, e) => s + e.cout!, 0);
 
@@ -176,7 +179,8 @@ export default function Suivi(p: PropsPro) {
                 envoyer={async () => {
                   if (!vehicule) return T("Choisissez le véhicule.");
                   if (km.trim() && entier(km) === null) return T("Le kilométrage doit être un nombre.");
-                  if (await faire("entretien", { p_vehicule: vehicule, p_libelle: type === "entretien" || (type === "visite" && libelle.trim()) ? libelle : ECHEANCES_FR[type], p_km: entier(km), p_le: le || null, p_type: type, p_mois: mois && !mois.startsWith("j") ? Number(mois) : null, p_jours: mois.startsWith("j") ? Number(mois.slice(1)) : null, p_cout: cout.trim() ? lireArgent(cout) : null }, T("Rappel ajouté."))) {
+                  if (tousKm.trim() && !(entier(tousKm)! >= 500)) return T("Indiquez un nombre de kilomètres entre 500 et 200 000.");
+                  if (await faire(tousKm.trim() ? "rappel" : "entretien", { ...(tousKm.trim() ? { p_tous_km: entier(tousKm) } : {}), p_vehicule: vehicule, p_libelle: type === "entretien" || (type === "visite" && libelle.trim()) ? libelle : ECHEANCES_FR[type], p_km: entier(km), p_le: le || null, p_type: type, p_mois: mois && !mois.startsWith("j") ? Number(mois) : null, p_jours: mois.startsWith("j") ? Number(mois.slice(1)) : null, p_cout: cout.trim() ? lireArgent(cout) : null }, T("Rappel ajouté."))) {
                     setCout("");
                     setLibelle("");
                     setKm("");
@@ -196,6 +200,7 @@ export default function Suivi(p: PropsPro) {
                 <Choix nom={T("Se répète")} valeur={mois} changer={setMois} vide={T("Non")} options={[...(type === "telechargement" ? [["j90", T("Tous les 90 jours (au plus, par la loi)")] as [string, string]] : []), ["6", T("Tous les 6 mois")], ["12", T("Tous les ans")], ["24", T("Tous les 2 ans")], ["48", T("Tous les 4 ans")]]} />
                 <Texte nom={avecSigne(T("Coût prévu (€)"))} inputMode="decimal" placeholder={T("Facultatif")} valeur={cout} changer={setCout} />
                 <Texte nom={T("À quel kilométrage ?")} inputMode="numeric" placeholder={T("Facultatif")} valeur={km} changer={setKm} />
+                {type === "entretien" && <Texte nom={T("Revient tous les … km")} aide={T("Vidange tous les 20 000 km, par exemple : le rappel suivant se crée tout seul.")} inputMode="numeric" placeholder={T("Facultatif")} valeur={tousKm} changer={setTousKm} />}
               </Formulaire>
             </div>
           </div>
@@ -231,6 +236,8 @@ export default function Suivi(p: PropsPro) {
 
       {entretien && echeances}
       <Consommations {...p} />
+      {entretien && <Pneus {...p} />}
+      {entretien && <CarnetPdf {...p} />}
 
       </>
       )}

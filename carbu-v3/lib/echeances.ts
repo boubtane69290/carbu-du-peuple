@@ -60,6 +60,13 @@ export function alertes(t: Tableau, gestion: boolean): Alerte[] {
     ...(gestion && (new Date().getMonth() >= 9 || new Date().getMonth() <= 2) ? t.vehicules : [])
       .filter((v) => v.pneus === "ete")
       .map((v) => ({ niveau: 2 as Niveau, titre: T("Pneus été en hiver"), qui: v.nom || v.plaque, onglet: "gestion" as const })),
+    // Au printemps (avril à juin), les pneus hiver s'usent vite : repasser en pneus été.
+    ...(gestion && new Date().getMonth() >= 3 && new Date().getMonth() <= 5 ? t.vehicules : [])
+      .filter((v) => v.pneus === "hiver")
+      .map((v) => ({ niveau: 2 as Niveau, titre: T("Repasser en pneus été"), qui: v.nom || v.plaque, onglet: "suivi" as const })),
+    // Relevé de la semaine demandé : le kilométrage n'a pas été donné depuis 2 semaines.
+    ...(gestion && t.structure.releve_km ? t.vehicules : []).filter((v) => !v.km_le || Date.now() - Date.parse(v.km_le) > 14 * 86_400_000)
+      .map((v) => ({ niveau: 2 as Niveau, titre: T("Kilométrage pas relevé depuis 2 semaines"), qui: v.nom || v.plaque, onglet: "flotte" as const })),
     ...t.vehicules.flatMap((v): Alerte[] => {
       if (!v.contrat) return [];
       const p = projection(v.contrat, v.km);
@@ -88,5 +95,13 @@ export function alertes(t: Tableau, gestion: boolean): Alerte[] {
       .map((v) => ({ niveau: 2 as Niveau, titre: T("Devis bientôt plus valable : relancez le client"), qui: [v.numero, v.client.nom].filter(Boolean).join(", "), onglet: "devis" as const, detail: T("Valable jusqu'au {a}", { a: new Date(`${v.valable}T12:00`).toLocaleDateString(locale()) }) })),
     ...t.consos.filter((c) => c.alerte).map((c) => ({ niveau: 2 as Niveau, titre: T("Consommation anormale"), qui: parId.get(c.vehicule)?.nom || parId.get(c.vehicule)?.plaque || "", onglet: "suivi" as const })),
   ];
-  return liste.filter((a) => a.niveau < 3).sort((a, b) => a.niveau - b.niveau);
+  // Papiers à compléter (fin d'assurance, vignette Crit'Air) : une seule ligne chacun, après le reste.
+  const noms = (l: typeof t.vehicules) => l.slice(0, 3).map((v) => v.nom || v.plaque).join(", ") + (l.length > 3 ? ` +${l.length - 3}` : "");
+  const sansAssurance = gestion ? t.vehicules.filter((v) => !t.entretiens.some((e) => e.vehicule === v.id && e.type === "assurance")) : [];
+  const sansCritair = gestion ? t.vehicules.filter((v) => !v.critair) : [];
+  const papiers: Alerte[] = [
+    ...(sansAssurance.length ? [{ niveau: 2 as Niveau, titre: T("Indiquez la fin d'assurance"), qui: noms(sansAssurance), onglet: "suivi" as const }] : []),
+    ...(sansCritair.length ? [{ niveau: 2 as Niveau, titre: T("Indiquez la vignette Crit'Air"), qui: noms(sansCritair), onglet: "gestion" as const }] : []),
+  ];
+  return [...liste.filter((a) => a.niveau < 3).sort((a, b) => a.niveau - b.niveau), ...papiers];
 }

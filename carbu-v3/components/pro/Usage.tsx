@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Bloc, carte, nomVehicule } from "@/components/pro/ui";
 import { argent } from "@/lib/monnaie-pro";
 import { base, type PropsPro } from "@/lib/pro";
+import { CoutParMois, ReglageReleve } from "@/components/pro/Vehicules13";
 import { locale, t as T } from "@/lib/langue";
 
 interface Ligne {
@@ -17,7 +18,8 @@ interface Ligne {
 const duree = (h: number) => (h < 48 ? `${h.toLocaleString(locale())} h` : T("{a} jours", { a: (h / 24).toLocaleString(locale(), { maximumFractionDigits: 1 }) }));
 
 /** Coût et utilisation sur 90 jours, par véhicule et par dépôt. Chargé seulement à l'ouverture. */
-export default function Usage({ t }: PropsPro) {
+export default function Usage(p: PropsPro) {
+  const { t } = p;
   const [lignes, setLignes] = useState<Ligne[] | null>(null);
   const [erreur, setErreur] = useState("");
   useEffect(() => {
@@ -35,6 +37,8 @@ export default function Usage({ t }: PropsPro) {
     .filter((d) => d.n > 0);
   return (
     <div className="space-y-2.5">
+      <ReglageReleve {...p} />
+      <CoutParMois {...p} />
       <Bloc titre={T("Utilisation sur 90 jours")}>
         <ul className="space-y-3">
           {[...lignes].sort((a, b) => total(b) - total(a)).map((l) => {

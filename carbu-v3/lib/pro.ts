@@ -234,6 +234,7 @@ export interface Vehicule {
   equipements: string[];
   note: string;
   contrat: Contrat | null;
+  km_le?: string | null; // date du dernier relevé de kilométrage
   propre: boolean | null; // au dernier retour
   niveaux: string[] | null; // à refaire, au dernier retour
   documents: DocumentPro[]; // vide si la personne n'a pas le droit de les voir
@@ -460,6 +461,7 @@ export interface Entretien {
   cout: number | null; // prévu
   mois: number | null; // se répète tous les … mois
   jours?: number | null; // ou tous les … jours
+  tous_km?: number | null; // ou tous les … km (vidange)
 }
 export interface Ticket {
   id: string;
@@ -663,7 +665,7 @@ export function niveauStock(a: Article): "rupture" | "commander" | null {
 }
 
 export interface Tableau {
-  structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean; controle?: string[]; modules?: Partial<Record<Module, boolean>> };
+  structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean; controle?: string[]; modules?: Partial<Record<Module, boolean>>; releve_km?: boolean };
   missions?: Mission[];
   locations?: LocationPro[]; // absent tant que la base n'est pas à jour
   clients?: ClientPro[];

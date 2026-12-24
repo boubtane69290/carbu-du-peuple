@@ -181,6 +181,7 @@ create index if not exists frais_recherche on carbu.frais (structure_id, quand d
 alter table carbu.entretiens add column if not exists type text not null default 'entretien'
   check (type in ('entretien', 'controle_technique', 'assurance', 'revision', 'tachygraphe', 'visite'));
 alter table carbu.entretiens add column if not exists tous_les_mois int check (tous_les_mois between 1 and 120);
+alter table carbu.entretiens add column if not exists tous_les_km int check (tous_les_km between 500 and 200000);
 
 alter table carbu.vehicules add column if not exists etat_photos text not null default 'non'
   check (etat_photos in ('non', 'proposees', 'obligatoires'));
@@ -1426,6 +1427,21 @@ begin
     values (v_structure, p_vehicule, trim(p_libelle), p_km, p_le, p_type, p_mois, p_cout, p_jours);
 end $$;
 
+-- Rappel qui peut revenir tous les X km (vidange tous les 20 000 km, par exemple).
+create or replace function public.pro_rappel(p_vehicule uuid, p_libelle text, p_km int, p_le date, p_type text default 'entretien', p_mois int default null, p_cout numeric default null,
+  p_jours int default null, p_tous_km int default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_structure uuid;
+begin
+  select structure_id into v_structure from carbu.vehicules where id = p_vehicule;
+  perform carbu.exiger(v_structure, 'entretien');
+  if length(trim(coalesce(p_libelle, ''))) < 2 then raise exception 'Indiquez l''entretien à prévoir.'; end if;
+  if p_km is null and p_le is null then raise exception 'Indiquez un kilométrage ou une date.'; end if;
+  if p_tous_km is not null and p_tous_km not between 500 and 200000 then raise exception 'Indiquez un nombre de kilomètres entre 500 et 200 000.'; end if;
+  insert into carbu.entretiens (structure_id, vehicule_id, libelle, km, le, type, tous_les_mois, cout, tous_les_jours, tous_les_km)
+    values (v_structure, p_vehicule, trim(p_libelle), p_km, p_le, p_type, p_mois, p_cout, p_jours, p_tous_km);
+end $$;
+
 -- « C'est fait » : la prochaine échéance est créée en même temps si une date ou un kilométrage est donné.
 drop function if exists public.pro_entretien_fait(uuid);
 drop function if exists public.pro_entretien_fait(uuid, date, int);
@@ -1445,9 +1461,12 @@ begin
   -- Midi : la date de la facture reste la même dans tous les fuseaux.
   update carbu.entretiens set fait_le = least(now(), coalesce(p_fait + time '12:00', now())), cout = p_cout, fournisseur_id = p_fournisseur,
     numero = left(trim(coalesce(p_numero, '')), 40), tva = p_tva where id = e.id;
-  if p_le is not null or p_km is not null then
-    insert into carbu.entretiens (structure_id, vehicule_id, libelle, km, le, type, tous_les_mois, cout, tous_les_jours)
-      values (e.structure_id, e.vehicule_id, e.libelle, p_km, p_le, e.type, e.tous_les_mois, coalesce(p_cout, e.cout), e.tous_les_jours);
+  if p_le is not null or p_km is not null or e.tous_les_km is not null then
+    insert into carbu.entretiens (structure_id, vehicule_id, libelle, km, le, type, tous_les_mois, cout, tous_les_jours, tous_les_km)
+      values (e.structure_id, e.vehicule_id, e.libelle,
+        -- Tous les X km : le prochain est au kilométrage d'aujourd'hui plus X.
+        coalesce(p_km, case when e.tous_les_km is not null then (select km from carbu.vehicules where id = e.vehicule_id) + e.tous_les_km end),
+        p_le, e.type, e.tous_les_mois, coalesce(p_cout, e.cout), e.tous_les_jours, e.tous_les_km);
   end if;
 end $$;
 
@@ -1865,13 +1884,13 @@ declare
 begin
   return jsonb_build_object(
     'structure', (select jsonb_build_object('id', id, 'nom', nom, 'secteur', secteur, 'regles', regles, 'budget', case when compta or equipe then budget end, 'pays', pays,
-      'devise', devise, 'tva', tva, 'devise_fixe', carbu.devise_fixe(id), 'controle', controle, 'modules', modules) from carbu.structures where id = p_structure),
+      'devise', devise, 'tva', tva, 'devise_fixe', carbu.devise_fixe(id), 'controle', controle, 'modules', modules, 'releve_km', releve_km) from carbu.structures where id = p_structure),
     'moi', jsonb_build_object('id', moi.id, 'nom', moi.nom, 'role', moi.role, 'domicile', moi.retour_domicile,
       'permissions', case when moi.role = 'patron' then array['equipe','trajets','entretien','comptabilite'] else moi.permissions end),
     'vehicules', (select coalesce(jsonb_agg(jsonb_build_object(
         'id', v.id, 'plaque', v.plaque, 'nom', v.nom, 'type', v.type, 'carburant', v.carburant, 'carburant2', v.carburant2, 'reservoir', v.reservoir,
         'hauteur', v.hauteur_m, 'tva', v.tva_pct, 'km', v.km, 'etat', v.etat_photos, 'statut', v.statut, 'conso', v.conso, 'depot', v.depot_id,
-        'critair', v.critair, 'pneus', v.pneus, 'cles', v.cles, 'cles_le', v.cles_le,
+        'critair', v.critair, 'pneus', v.pneus, 'cles', v.cles, 'cles_le', v.cles_le, 'km_le', v.km_le,
         -- Un véhicule chez un client : tout le monde le voit, seul le planning voit qui.
         'loue', (select jsonb_build_object('id', l.id, 'numero', l.numero, 'fin', l.fin, 'type', l.type, 'client', case when trajets then l.client->>'nom' end)
           from carbu.locations l where l.vehicule_id = v.id and l.parti_le is not null and l.rendu_le is null and l.annule_le is null limit 1),
@@ -2034,7 +2053,7 @@ begin
         'titre', x.titre, 'adresse', x.adresse, 'detail', x.detail, 'heure', x.heure, 'fait', x.fait_le, 'note', x.note) order by x.jour, x.ordre, x.heure, x.cree_le), '[]')
       from carbu.missions x left join carbu.membres m on m.id = x.membre_id
       where x.structure_id = p_structure and x.jour between current_date - 1 and current_date + 14 and (trajets or x.membre_id = moi.id or x.membre_id is null)),
-    'entretiens', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'vehicule', e.vehicule_id, 'libelle', e.libelle, 'km', e.km, 'le', e.le, 'type', e.type, 'mois', e.tous_les_mois, 'jours', e.tous_les_jours, 'cout', e.cout)), '[]')
+    'entretiens', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'vehicule', e.vehicule_id, 'libelle', e.libelle, 'km', e.km, 'le', e.le, 'type', e.type, 'mois', e.tous_les_mois, 'jours', e.tous_les_jours, 'cout', e.cout, 'tous_km', e.tous_les_km)), '[]')
       from carbu.entretiens e join carbu.vehicules v on v.id = e.vehicule_id and v.actif
       where e.structure_id = p_structure and e.fait_le is null and entretien),
     'tickets', (select coalesce(jsonb_agg(x.j order by x.quand desc), '[]') from (
@@ -4243,6 +4262,92 @@ begin
   moi := carbu.moi(d.structure_id);
   if not (carbu.peut(moi, 'comptabilite') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
   return 'data:image/jpeg;base64,' || replace(encode(d.photo, 'base64'), E'\n', '');
+end $$;
+
+-- Paquet 13 : véhicules. Date du dernier relevé de kilométrage, vidange tous les X km, pneus, relevé chaque semaine.
+alter table carbu.vehicules add column if not exists km_le timestamptz;
+alter table carbu.entretiens add column if not exists tous_les_km int check (tous_les_km between 500 and 200000);
+alter table carbu.structures add column if not exists releve_km boolean not null default false;
+
+-- Chaque changement de kilométrage note sa date : on sait quand le relevé a été fait.
+create or replace function carbu.km_note() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.km is distinct from old.km then new.km_le := now(); end if;
+  return new;
+end $$;
+create or replace trigger vehicules_km_le before update of km on carbu.vehicules for each row execute function carbu.km_note();
+
+-- Relevé du kilométrage : la personne qui a le véhicule, ou un responsable.
+create or replace function public.pro_releve_km(p_vehicule uuid, p_km int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v carbu.vehicules; moi carbu.membres;
+begin
+  select * into v from carbu.vehicules where id = p_vehicule and actif for update;
+  if not found then raise exception 'Véhicule introuvable.'; end if;
+  moi := carbu.moi(v.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien')
+    or exists (select 1 from carbu.attributions a where a.vehicule_id = v.id and a.membre_id = moi.id and a.fin is null)) then
+    raise exception 'Vous n''avez pas le droit de faire cette action.';
+  end if;
+  perform carbu.verifier_km(v, p_km);
+  update carbu.vehicules set km = p_km, km_le = now() where id = v.id;
+end $$;
+
+-- Demander le kilométrage chaque semaine aux conducteurs.
+create or replace function public.pro_releve_hebdo(p_structure uuid, p_actif boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform carbu.exiger(p_structure, 'trajets');
+  update carbu.structures set releve_km = coalesce(p_actif, false) where id = p_structure;
+end $$;
+
+-- Un entretien qui revient tous les X km (vidange tous les 20 000 km, par exemple).
+create or replace function public.pro_entretien_km(p_entretien uuid, p_tous_km int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare e carbu.entretiens;
+begin
+  select * into e from carbu.entretiens where id = p_entretien;
+  if not found then raise exception 'Cet entretien n''existe plus.'; end if;
+  perform carbu.exiger(e.structure_id, 'entretien');
+  if p_tous_km is not null and p_tous_km not between 500 and 200000 then raise exception 'Indiquez un nombre de kilomètres entre 500 et 200 000.'; end if;
+  update carbu.entretiens set tous_les_km = p_tous_km where id = e.id;
+end $$;
+
+-- Changement de pneus : la saison du véhicule change, et le changement est gardé dans son carnet.
+create or replace function public.pro_pneus(p_vehicule uuid, p_saison text, p_km int default null, p_cout numeric default null, p_fournisseur uuid default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v carbu.vehicules;
+begin
+  select * into v from carbu.vehicules where id = p_vehicule and actif for update;
+  if not found then raise exception 'Véhicule introuvable.'; end if;
+  perform carbu.exiger(v.structure_id, 'entretien');
+  if p_saison not in ('ete', 'hiver', 'quatre_saisons') then raise exception 'Choisissez les pneus.'; end if;
+  if p_cout is not null and p_cout not between 0 and 100000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  if p_fournisseur is not null and not exists (select 1 from carbu.fournisseurs where id = p_fournisseur and structure_id = v.structure_id) then raise exception 'Fournisseur introuvable.'; end if;
+  if p_km is not null then perform carbu.verifier_km(v, p_km); end if;
+  update carbu.vehicules set pneus = p_saison, km = coalesce(p_km, km) where id = v.id;
+  insert into carbu.entretiens (structure_id, vehicule_id, libelle, km, le, type, cout, fournisseur_id, fait_le)
+    values (v.structure_id, v.id, case p_saison when 'ete' then 'Pneus été posés' when 'hiver' then 'Pneus hiver posés' else 'Pneus 4 saisons posés' end,
+      coalesce(p_km, v.km), current_date, 'entretien', p_cout, p_fournisseur, now());
+end $$;
+
+-- Coût de chaque véhicule mois par mois, sur 12 mois : carburant, frais, entretien et loyer.
+create or replace function public.pro_cout_mois(p_structure uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure);
+begin
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('vehicule', v.id, 'mois', to_char(m, 'YYYY-MM'),
+      'carburant', (select coalesce(sum(montant), 0) from carbu.tickets where vehicule_id = v.id and annule_le is null and quand >= m and quand < m + interval '1 month'),
+      'frais', (select coalesce(sum(montant), 0) from carbu.frais where vehicule_id = v.id and type <> 'garage' and annule_le is null and quand >= m and quand < m + interval '1 month'),
+      'entretien', (select coalesce(sum(cout), 0) from carbu.entretiens where vehicule_id = v.id and fait_le >= m and fait_le < m + interval '1 month')
+        + (select coalesce(sum(montant), 0) from carbu.frais where vehicule_id = v.id and type = 'garage' and annule_le is null and quand >= m and quand < m + interval '1 month'),
+      'loyer', case when v.contrat ? 'loyer' and (v.contrat->>'debut') is not null and (v.contrat->>'debut')::date < m + interval '1 month'
+        and ((v.contrat->>'fin') is null or (v.contrat->>'fin')::date >= m) then coalesce(nullif(v.contrat->>'loyer', '')::numeric, 0) else 0 end)
+      order by v.plaque, m), '[]')
+    from carbu.vehicules v, generate_series(date_trunc('month', now()) - interval '11 months', date_trunc('month', now()), interval '1 month') m
+    where v.structure_id = p_structure and v.actif);
 end $$;
 
 do $$ declare f record; begin
