@@ -3276,5 +3276,8 @@ const textes: Record<string, string> = {
   "Gagné par heure travaillée": "Câștigat pe oră lucrată",
   "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Pontați orele pe acest șantier ca să vedeți cât câștigați pe oră.",
   "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Înainte de contribuții și combustibil. Materialele fără preț de achiziție nu sunt socotite.",
+  "Gagné par heure, chantier par chantier": "Câștigat pe oră, șantier cu șantier",
+  "{a} h pointées · {b} pour le travail": "{a} h pontate · {b} pentru muncă",
+  "En moyenne : {a} par heure. En rouge : bien en dessous de la moyenne, à revoir dans vos prix.": "În medie: {a} pe oră. Cu roșu: mult sub medie, de revăzut în prețuri.",
 };
 export default textes;

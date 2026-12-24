@@ -3276,5 +3276,8 @@ const textes: Record<string, string> = {
   "Gagné par heure travaillée": "Ganho por hora trabalhada",
   "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Registe as horas nesta obra para ver quanto ganha por hora.",
   "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Antes dos encargos e do combustível. Os materiais sem preço de compra não contam.",
+  "Gagné par heure, chantier par chantier": "Ganho por hora, obra a obra",
+  "{a} h pointées · {b} pour le travail": "{a} h registadas · {b} para o trabalho",
+  "En moyenne : {a} par heure. En rouge : bien en dessous de la moyenne, à revoir dans vos prix.": "Em média: {a} por hora. A vermelho: bem abaixo da média, a rever nos seus preços.",
 };
 export default textes;

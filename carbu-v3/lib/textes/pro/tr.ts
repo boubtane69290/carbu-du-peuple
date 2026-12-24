@@ -3276,5 +3276,8 @@ const textes: Record<string, string> = {
   "Gagné par heure travaillée": "Çalışılan saat başına kazanç",
   "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Saat başına ne kazandığınızı görmek için bu şantiyede saatleri kaydedin.",
   "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Giderler ve yakıt öncesi. Alış fiyatı olmayan malzemeler sayılmaz.",
+  "Gagné par heure, chantier par chantier": "Şantiye şantiye saatlik kazanç",
+  "{a} h pointées · {b} pour le travail": "{a} sa kayıtlı · işçilik için {b}",
+  "En moyenne : {a} par heure. En rouge : bien en dessous de la moyenne, à revoir dans vos prix.": "Ortalama: saatte {a}. Kırmızı: ortalamanın çok altında, fiyatlarınızı gözden geçirin.",
 };
 export default textes;

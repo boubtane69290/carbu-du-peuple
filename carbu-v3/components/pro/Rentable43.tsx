@@ -1,7 +1,7 @@
 "use client";
 // Paquet 43 : ce que rapporte vraiment le chantier. Facturé HT (factures et avoirs faits depuis le devis du chantier),
 // moins les matériaux au prix d'achat, divisé par les heures pointées : le gain par heure travaillée.
-import { t as T } from "@/lib/langue";
+import { locale, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
 import type { Projet, Tableau } from "@/lib/pro";
 
@@ -30,6 +30,27 @@ export function Rentabilite({ t, p }: { t: Tableau; p: Projet }) {
         </p>
       ) : <p className="text-sm text-gris">{T("Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.")}</p>}
       <p className="text-xs text-gris">{T("Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.")}</p>
+    </div>
+  );
+}
+
+/** Paquet 44 : tous les chantiers côte à côte, du plus rentable au moins rentable (par heure travaillée). */
+export function ChantiersRentables({ t }: { t: Tableau }) {
+  const l = t.projets.map((p) => ({ p, r: rentabilite(t, p) })).filter((x) => x.r.nb && x.r.parHeure !== null).sort((a, b) => b.r.parHeure! - a.r.parHeure!);
+  if (l.length < 1) return null;
+  const moyenne = l.reduce((a, x) => a + x.r.marge, 0) / Math.max(0.25, l.reduce((a, x) => a + x.r.heures, 0));
+  return (
+    <div className="space-y-2">
+      <h3 className="font-extrabold">{T("Gagné par heure, chantier par chantier")}</h3>
+      <ol className="divide-y divide-trait rounded-lg border border-trait bg-white">
+        {l.slice(0, 20).map(({ p, r }) => (
+          <li key={p.id} className="flex items-baseline justify-between gap-3 px-3 py-2">
+            <span className="min-w-0 wrap-anywhere">{p.nom}<span className="block text-sm text-gris">{T("{a} h pointées · {b} pour le travail", { a: r.heures.toLocaleString(locale(), { maximumFractionDigits: 1 }), b: argent(r.marge) })}</span></span>
+            <span className={`shrink-0 font-semibold ${r.parHeure! < moyenne * 0.7 ? "text-perte" : ""}`}>{argent(r.parHeure!)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-sm">{T("En moyenne : {a} par heure. En rouge : bien en dessous de la moyenne, à revoir dans vos prix.", { a: argent(moyenne) })}</p>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 // Paquet 26 : les chiffres du mois. Facturé sur 6 mois, taux de signature des devis, devis en attente, meilleurs clients.
 // Tout est calculé sur le téléphone à partir des devis et factures déjà enregistrés.
+import { ChantiersRentables } from "@/components/pro/Rentable43";
+import { cache } from "@/components/pro/Roles18";
 import { Bloc } from "@/components/pro/ui";
 import { locale, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
@@ -61,6 +63,7 @@ export function ChiffresDuMois({ t }: { t: Tableau }) {
           </ol>
         </section>
       )}
+      {!cache(t, "prix") && !cache(t, "marges") && <ChantiersRentables t={t} />}
     </Bloc>
   );
 }

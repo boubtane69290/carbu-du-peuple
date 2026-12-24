@@ -3276,5 +3276,8 @@ const textes: Record<string, string> = {
   "Gagné par heure travaillée": "Earned per hour worked",
   "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Clock your hours on this job to see what you earn per hour.",
   "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Before contributions and fuel. Materials without a purchase price are not counted.",
+  "Gagné par heure, chantier par chantier": "Earned per hour, job by job",
+  "{a} h pointées · {b} pour le travail": "{a} h clocked · {b} for the labour",
+  "En moyenne : {a} par heure. En rouge : bien en dessous de la moyenne, à revoir dans vos prix.": "On average: {a} per hour. In red: well below average, worth reviewing in your prices.",
 };
 export default textes;

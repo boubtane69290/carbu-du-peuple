@@ -3276,5 +3276,8 @@ const textes: Record<string, string> = {
   "Gagné par heure travaillée": "المكسب عن كل ساعة عمل",
   "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "سجّل الساعات على هذه الورشة لترى ما تكسبه في الساعة.",
   "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "قبل الأعباء والوقود. لا تُحسب المواد التي ليس لها سعر شراء.",
+  "Gagné par heure, chantier par chantier": "المكسب في الساعة، ورشة بورشة",
+  "{a} h pointées · {b} pour le travail": "{a} ساعة مسجلة · {b} مقابل العمل",
+  "En moyenne : {a} par heure. En rouge : bien en dessous de la moyenne, à revoir dans vos prix.": "في المتوسط: {a} في الساعة. باللون الأحمر: أقل بكثير من المتوسط، راجع أسعارك.",
 };
 export default textes;

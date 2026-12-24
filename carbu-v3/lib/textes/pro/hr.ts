@@ -3276,5 +3276,8 @@ const textes: Record<string, string> = {
   "Gagné par heure travaillée": "Zarađeno po satu rada",
   "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Bilježite sate na ovom gradilištu da vidite koliko zarađujete po satu.",
   "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Prije doprinosa i goriva. Materijali bez nabavne cijene se ne broje.",
+  "Gagné par heure, chantier par chantier": "Zarađeno po satu, gradilište po gradilište",
+  "{a} h pointées · {b} pour le travail": "{a} h zabilježeno · {b} za rad",
+  "En moyenne : {a} par heure. En rouge : bien en dessous de la moyenne, à revoir dans vos prix.": "Prosječno: {a} po satu. Crveno: znatno ispod prosjeka, provjerite cijene.",
 };
 export default textes;

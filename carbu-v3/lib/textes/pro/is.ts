@@ -3276,5 +3276,8 @@ const textes: Record<string, string> = {
   "Gagné par heure travaillée": "Tekjur á unna klukkustund",
   "Pointez les heures sur ce chantier pour voir ce que vous gagnez par heure.": "Skráðu tímana á þetta verk til að sjá tekjur á klukkustund.",
   "Avant les charges et l'essence. Les matériaux sans prix d'achat ne sont pas comptés.": "Fyrir gjöld og eldsneyti. Efni án innkaupsverðs er ekki talið.",
+  "Gagné par heure, chantier par chantier": "Tekjur á klukkustund, verk fyrir verk",
+  "{a} h pointées · {b} pour le travail": "{a} klst. skráðar · {b} fyrir vinnuna",
+  "En moyenne : {a} par heure. En rouge : bien en dessous de la moyenne, à revoir dans vos prix.": "Að meðaltali: {a} á klukkustund. Rautt: langt undir meðaltali, skoðaðu verðin.",
 };
 export default textes;
