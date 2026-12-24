@@ -42,7 +42,9 @@ const jour = (iso: string | null) => (iso ? new Date(iso.length === 10 ? `${iso}
 const dansJours = (n: number) => new Date(Date.now() + n * 86_400_000).toLocaleDateString("sv-SE");
 const nombre = (s: string) => Number(s.replace(/\s/g, "").replace(",", "."));
 const franchise = (t: Tableau) => t.facturation?.franchise === "oui";
-const nomUnite = (u: string) => (NOMS_UNITE[u] ? T(NOMS_UNITE[u]) : u);
+const PLURIEL: Record<string, string> = { u: "pièces", h: "heures", jour: "jours", forfait: "forfaits", ml: "mètres linéaires", lot: "lots" };
+/** L'unité, au pluriel quand il y en a plus d'une : « 3 heures », « 2 pièces ». */
+const nomUnite = (u: string, q = 1) => (Math.abs(q) > 1 && PLURIEL[u] ? T(PLURIEL[u]) : NOMS_UNITE[u] ? T(NOMS_UNITE[u]) : u);
 
 /** Une liste, avec « Autre » en dernier pour écrire sa propre valeur. */
 function ListeLibre({ nom, valeur, changer, options, autre, placeholder, nombre: chiffre = false }: { nom: string; valeur: string; changer: (v: string) => void; options: [string, string][]; autre: string; placeholder?: string; nombre?: boolean }) {
@@ -259,9 +261,14 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
         })()}
         {!client && (
           <>
-            <Texte nom={T("Nom du client")} maxLength={160} valeur={libre.nom ?? ""} changer={(x) => setLibre({ ...libre, nom: x })} />
+            <Texte nom={T("Nom du client")} placeholder={T("Prénom et nom, ou nom de l'entreprise")} maxLength={160} valeur={libre.nom ?? ""} changer={(x) => setLibre({ ...libre, nom: x })} />
+            <Dicter libelle={T("Dicter le nom")} ajouter={(x) => setLibre((y) => ({ ...y, nom: suite(y.nom ?? "", x).slice(0, 160) }))} />
             <Texte nom={T("Adresse du client")} maxLength={300} valeur={libre.adresse ?? ""} changer={(x) => setLibre({ ...libre, adresse: x })} />
-            <Texte nom={T("Email")} type="email" maxLength={120} valeur={libre.email ?? ""} changer={(x) => setLibre({ ...libre, email: x })} />
+            <Dicter libelle={T("Dicter l'adresse")} ajouter={(x) => setLibre((y) => ({ ...y, adresse: suite(y.adresse ?? "", x).slice(0, 300) }))} />
+            <div className="grid grid-cols-2 gap-2">
+              <Texte nom={T("Téléphone du client")} type="tel" inputMode="tel" maxLength={30} valeur={libre.telephone ?? ""} changer={(x) => setLibre({ ...libre, telephone: x })} />
+              <Texte nom={T("Email")} type="email" maxLength={120} valeur={libre.email ?? ""} changer={(x) => setLibre({ ...libre, email: x })} />
+            </div>
           </>
         )}
         <fieldset className="space-y-3">
@@ -277,10 +284,11 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
           )}
           {!fr && <Coche coche={ttc} changer={setTtc}>{T("J'écris les prix TTC")}</Coche>}
           {type !== "avoir" && (toutDicter ? (
-            <DicterTout fermer={() => setToutDicter(false)} ajouter={(o, ls, c) => {
+            <DicterTout fermer={() => setToutDicter(false)} ajouter={(o, ls, c, ex) => {
               if (o && !objet.trim()) setObjet(o);
               // Le client dicté remplit la fiche à la main, sauf si un client est déjà choisi ou écrit.
-              if (c && !client) setLibre((x) => ({ ...x, nom: x.nom?.trim() ? x.nom : c.nom, adresse: x.adresse?.trim() ? x.adresse : c.adresse }));
+              if (c && !client) setLibre((x) => ({ ...x, nom: x.nom?.trim() ? x.nom : c.nom, adresse: x.adresse?.trim() ? x.adresse : c.adresse, telephone: x.telephone?.trim() ? x.telephone : c.telephone ?? "", email: x.email?.trim() ? x.email : c.email ?? "" }));
+              if (ex?.mode || ex?.acompte) setDetails((d) => ({ ...d, ...(ex.mode ? { mode_paiement: ex.mode } : {}), ...(ex.acompte && type === "devis" ? { acompte: String(ex.acompte) } : {}) }));
               const nouvelles = ls.map((l): Saisie => ({ designation: l.designation, quantite: l.quantite, unite: l.unite, prix_ht: 0, tva: m.lignes[0][2], saisie: String(l.prix).replace(".", ","), saisieAchat: "", saisieRemise: "" }));
               // La ligne vide du départ est remplacée, les lignes déjà écrites sont gardées.
               const gardees = lignes.filter((l) => l.titre || l.saisie.trim());
@@ -303,7 +311,7 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
                 <button type="button" onClick={() => setOuverte(i)} aria-label={T("Modifier la ligne {a}", { a: i + 1 })} className="flex min-h-14 w-full items-center justify-between gap-3 p-3 text-start">
                   <span className="min-w-0">
                     <span className="block font-semibold wrap-anywhere">{l.designation}</span>
-                    <span className="block text-sm text-gris">{[`${l.quantite.toLocaleString(locale())} ${nomUnite(l.unite)}`, l.saisie && `${l.saisie}${l.saisieRemise ? ` −${l.saisieRemise} %` : ""}`].filter(Boolean).join(" × ")}</span>
+                    <span className="block text-sm text-gris">{[`${l.quantite.toLocaleString(locale())} ${nomUnite(l.unite, l.quantite)}`, l.saisie && `${l.saisie}${l.saisieRemise ? ` −${l.saisieRemise} %` : ""}`].filter(Boolean).join(" × ")}</span>
                   </span>
                   <span className="shrink-0 font-semibold">{Number.isFinite(propre[i].prix_ht) ? argent(totalLigne(propre[i])) : ""} <span aria-hidden="true" className="text-route">✎</span></span>
                 </button>
@@ -410,7 +418,11 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
             <Choix nom={T("Mode de paiement")} valeur={details.mode_paiement ?? ""} vide={T("Ne pas l'écrire")} changer={(x) => { const y = { ...details }; if (x) y.mode_paiement = x; else delete y.mode_paiement; setDetails(y); }}
               options={MODES_PAIEMENT.map(([k]) => [k, texteMode(k, t.facturation?.delai)])} />
           )}
-          {Object.keys(details).filter((d) => !m.details.includes(d) && d !== "mode_paiement").map((d) => (
+          {type === "devis" && (
+            <Texte nom={T("Acompte à la commande (%)")} inputMode="numeric" maxLength={2} placeholder="30" valeur={details.acompte ?? ""}
+              changer={(x) => { const n = x.replace(/\D/g, "").slice(0, 2); const y = { ...details }; if (n && Number(n) > 0) y.acompte = n; else delete y.acompte; setDetails(y); }} />
+          )}
+          {Object.keys(details).filter((d) => !m.details.includes(d) && d !== "mode_paiement" && d !== "acompte").map((d) => (
             <div key={d} className="flex items-end gap-2">
               <div className="min-w-0 flex-1"><Texte nom={NOMS_DETAILS[d] ? T(NOMS_DETAILS[d]) : d} maxLength={120} valeur={details[d] ?? ""} changer={(x) => setDetails({ ...details, [d]: x })} /></div>
               <button type="button" onClick={() => { const x = { ...details }; delete x[d]; setDetails(x); }} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>
@@ -492,7 +504,7 @@ function ChampLibre({ ajouter, pris }: { ajouter: (nom: string, valeur: string) 
 }
 
 /** Tout le devis d'une traite : la phrase dictée (ou écrite) devient l'objet et les lignes, vérifiés avant d'être ajoutés. */
-function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: LigneDictee[], client?: { nom: string; adresse: string }) => void; fermer: () => void }) {
+function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: LigneDictee[], client?: Dictee["client"], extra?: { mode?: string; acompte?: number }) => void; fermer: () => void }) {
   const [phrase, setPhrase] = useState("");
   const [compris, setCompris] = useState<Dictee | null>(null);
   const [msg, setMsg] = useState("");
@@ -520,6 +532,12 @@ function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: Lign
           <Texte nom={T("Objet")} maxLength={200} valeur={compris.objet} changer={(x) => setCompris({ ...compris, objet: x })} />
           <Texte nom={T("Nom du client")} placeholder={T("Facultatif : dites « pour Madame Dupont »")} maxLength={160} valeur={compris.client?.nom ?? ""} changer={(x) => setCompris({ ...compris, client: { nom: x, adresse: compris.client?.adresse ?? "" } })} />
           <Texte nom={T("Adresse du client")} placeholder={T("Facultatif : dites « 12 rue de la Paix, Lyon »")} maxLength={300} valeur={compris.client?.adresse ?? ""} changer={(x) => setCompris({ ...compris, client: { nom: compris.client?.nom ?? "", adresse: x } })} />
+          <div className="grid grid-cols-2 gap-2">
+            <Texte nom={T("Téléphone du client")} inputMode="tel" maxLength={30} valeur={compris.client?.telephone ?? ""} changer={(x) => setCompris({ ...compris, client: { nom: compris.client?.nom ?? "", adresse: compris.client?.adresse ?? "", ...compris.client, telephone: x } })} />
+            <Texte nom={T("E-mail du client")} type="email" maxLength={120} valeur={compris.client?.email ?? ""} changer={(x) => setCompris({ ...compris, client: { nom: compris.client?.nom ?? "", adresse: compris.client?.adresse ?? "", ...compris.client, email: x } })} />
+          </div>
+          <Choix nom={T("Mode de paiement")} valeur={compris.mode ?? ""} vide={T("Ne pas l'écrire")} changer={(x) => setCompris({ ...compris, mode: x || undefined })} options={MODES_PAIEMENT.map(([k]) => [k, texteMode(k)])} />
+          <Texte nom={T("Acompte à la commande (%)")} inputMode="numeric" maxLength={2} placeholder={T("Facultatif : dites « acompte de 30 % »")} valeur={compris.acompte ? String(compris.acompte) : ""} changer={(x) => setCompris({ ...compris, acompte: Number(x.replace(/\D/g, "")) || undefined })} />
           {compris.lignes.map((l, i) => (
             <div key={i} className="space-y-2 rounded-lg bg-brume p-3">
               <Texte nom={T("Désignation")} maxLength={300} valeur={l.designation} changer={(x) => changer(i, { designation: x })} />
@@ -532,7 +550,7 @@ function DicterTout({ ajouter, fermer }: { ajouter: (objet: string, lignes: Lign
             </div>
           ))}
           <div className="grid grid-cols-2 gap-2">
-            <Bouton onClick={() => { ajouter(compris.objet, compris.lignes.filter((l) => l.designation.trim() && l.quantite > 0 && Number.isFinite(l.prix)), compris.client); fermer(); }}>{T("Ajouter au devis")}</Bouton>
+            <Bouton onClick={() => { ajouter(compris.objet, compris.lignes.filter((l) => l.designation.trim() && l.quantite > 0 && Number.isFinite(l.prix)), compris.client, { mode: compris.mode, acompte: compris.acompte }); fermer(); }}>{T("Ajouter au devis")}</Bouton>
             <Bouton style="clair" onClick={fermer}>{T("Annuler")}</Bouton>
           </div>
         </div>
@@ -555,7 +573,7 @@ function rangees(lignes: LigneVente[], fr: boolean): string[][] {
     if (l.titre) { fermer(); partie = { nom: l.designation, total: 0 }; out.push([l.designation.toUpperCase(), ...vide]); continue; }
     const total = l.total_ht ?? totalLigne(l);
     if (partie) partie.total = Math.round((partie.total + total) * 100) / 100;
-    out.push([l.remise ? `${l.designation} (${T("remise {a} %", { a: l.remise.toLocaleString(locale()) })})` : l.designation, `${l.quantite.toLocaleString(locale())} ${l.unite ? nomUnite(l.unite) : ""}`.trim(), argent(l.prix_ht), ...(fr ? [] : [`${l.tva.toLocaleString(locale())} %`]), argent(total)]);
+    out.push([l.remise ? `${l.designation} (${T("remise {a} %", { a: l.remise.toLocaleString(locale()) })})` : l.designation, `${l.quantite.toLocaleString(locale())} ${l.unite ? nomUnite(l.unite, l.quantite) : ""}`.trim(), argent(l.prix_ht), ...(fr ? [] : [`${l.tva.toLocaleString(locale())} %`]), argent(total)]);
   }
   fermer();
   return out;
@@ -591,7 +609,7 @@ export function lignesDocument(v: Vente, t: Tableau, signature: string | null): 
       ...oui(v.type === "facture" && k.situation, { texte: T("Avancement total des travaux : {a} %", { a: (k.situation ?? 0).toLocaleString(locale()) }), gras: true }),
       { texte: T(NOMS_CATEGORIE.find(([c]) => c === v.categorie)![1]) },
       ...oui(v.objet, { texte: v.objet, gras: true }),
-      ...Object.entries(v.details).map(([d, x]) => ({ texte: `${NOMS_DETAILS[d] ? T(NOMS_DETAILS[d]) : d} : ${d === "mode_paiement" ? texteMode(x, f.delai) : x}`, gras: d === "mode_paiement" })),
+      ...Object.entries(v.details).map(([d, x]) => ({ texte: d === "acompte" ? T("Acompte à la commande : {a} %, soit {b} TTC", { a: x, b: argent(Math.round(v.ttc * Number(x)) / 100) }) : `${NOMS_DETAILS[d] ? T(NOMS_DETAILS[d]) : d} : ${d === "mode_paiement" ? texteMode(x, f.delai) : x}`, gras: d === "mode_paiement" || d === "acompte" })),
       ...oui(v.type === "devis" && k.debut, { texte: T("Début des travaux : {a}", { a: jour(k.debut ?? null) }) }),
       ...oui(v.type === "devis" && k.duree, { texte: T("Durée des travaux : {a}", { a: k.duree ?? "" }) }),
     ],

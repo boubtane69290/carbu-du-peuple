@@ -4,7 +4,7 @@
 // « Remplacement robinet salle de bain, main d'œuvre 80 euros, déplacement 30 euros, 3 joints à 5 euros, mitigeur 120 euros »
 
 export interface LigneDictee { designation: string; quantite: number; unite: string; prix: number }
-export interface Dictee { objet: string; lignes: LigneDictee[]; client?: { nom: string; adresse: string } }
+export interface Dictee { objet: string; lignes: LigneDictee[]; client?: { nom: string; adresse: string; telephone?: string; email?: string }; mode?: string; acompte?: number }
 
 const MONNAIE = "euros?|eur|€|dollars?|\\$|livres?|£|francs?|chf|zlotys?|złotych|zł|lei|leu|kr|krónur|krónu|lira|tl|kuna|dirhams?|dh|mad|dinars?|da"
 const PRIX = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:${MONNAIE})(?:\\s+(\\d{1,2})(?!\\s*(?:${MONNAIE}|[a-zà-ÿ])))?`, "giu");
@@ -114,12 +114,41 @@ function client(texte: string): { reste: string; nom: string; adresse: string } 
   const a = new RegExp(`\\b(\\d{1,4}(?:\\s*(?:bis|ter))?\\s*,?\\s+(?:${VOIE})\\s+[^\\d,;]{2,60}?(?:\\s+\\d{4,5}\\s+[A-Za-zÀ-ÿ'’-]+(?:[ -][A-Za-zÀ-ÿ'’-]+)?)?)(?=\\s*(?:[,;]|$|\\s(?:main|déplacement|deplacement|pose|fournitures?|labou?r|travel|\\d)))`, "iu").exec(reste);
   if (a) { adresse = nettoyer(a[1]); reste = reste.slice(0, a.index) + " , " + reste.slice(a.index + a[0].length); }
   const n = new RegExp(`\\b(?:pour|client|cliente|chez|for|customer|für|kunde|para|cliente|per|voor|klant|için|dla|pentru|za|fyrir)\\s+((?:(?:${CIVILITE})\\s+)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’-]+(?:\\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+)?)`, "iu").exec(reste);
-  if (n && !/\\d/.test(n[1]) && !DEBUTS.test(n[1])) { nom = majuscule(nettoyer(n[1])); reste = reste.slice(0, n.index) + " , " + reste.slice(n.index + n[0].length); }
+  if (n && !/\d/.test(n[1])) {
+    // « pour Monsieur Dupont main d'œuvre 80 euros » sans virgule : le nom s'arrête au premier mot de ligne.
+    const coupe = /\s+(?:main|d[ée]placement|pose|d[ée]pose|fournitures?|forfait|labou?r|travel)\b/iu.exec(n[1]);
+    const brut = coupe ? n[1].slice(0, coupe.index) : n[1];
+    const fin = n[0].length - (n[1].length - brut.length);
+    if (brut.trim().length > 1 && !DEBUTS.test(brut)) { nom = majuscule(nettoyer(brut)); reste = reste.slice(0, n.index) + " , " + reste.slice(n.index + fin); }
+  }
   return { reste, nom, adresse };
 }
 
+/** Paquet 46 : le téléphone, l'e-mail, le mode de paiement et l'acompte dits dans la phrase, retirés avant de lire les lignes. */
+export function extras(phrase: string): { reste: string; telephone: string; email: string; mode: string; acompte: number | null } {
+  let reste = ` ${phrase} `, telephone = "", email = "", mode = "", acompte: number | null = null;
+  const tel = /(?:t[ée]l[ée]phone|portable|num[ée]ro|phone|tel)?\s*:?\s*((?:\+\d{2,3}[\s.-]?|0)[1-9](?:[\s.-]?\d{2}){4})/iu.exec(reste);
+  if (tel) { telephone = tel[1].replace(/[^\d+]/g, "").replace(/^(0\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, "$1 $2 $3 $4 $5"); reste = reste.replace(tel[0], " , "); }
+  const mail = /(?:e-?mail|mail|courriel)?\s*:?\s*([a-z0-9._-]+(?:\s+(?:point|dot)\s+[a-z0-9_-]+)*)\s*(?:arobase|@|\bat\b)\s*([a-z0-9-]+(?:\s*(?:\bpoint\b|\bdot\b|\.)\s*[a-z]{2,})+)/iu.exec(reste);
+  if (mail) { email = `${mail[1]}@${mail[2]}`.replace(/\s+(?:point|dot)\s+|\s*\.\s*/giu, ".").replace(/\s+/g, "").toLowerCase(); reste = reste.replace(mail[0], " , "); }
+  const ac = /(?:un\s+|une\s+)?(?:acompte|avance|arrhes|deposit|anzahlung|anticipo|acconto|sinal|voorschot|kapora|zaliczk[ai]|avans)\s+(?:de\s+|of\s+|von\s+)?(\d{1,2})\s*(?:%|pour\s*cent|pourcent|percent|prozent|por\s*ciento|per\s*cento)(?:\s+(?:à|a)\s+la\s+commande)?/iu.exec(reste);
+  if (ac) { acompte = Number(ac[1]); reste = reste.replace(ac[0], " , "); }
+  const MODES: [RegExp, string][] = [
+    [/solde\s+(?:à|a)\s+la\s+fin(?:\s+des\s+travaux|\s+du\s+chantier)?/iu, "acompte"],
+    [/(?:paiement|payer|payé|règlement|réglé|paid|pay)?\s*(?:en\s+(?:plusieurs|deux|trois|quatre|\d)\s+fois|in\s+installments)/iu, "plusieurs"],
+    [/(?:paiement|payer|payé|règlement|réglé)?\s*(?:à|a)\s+la\s+fin\s+(?:des\s+travaux|du\s+chantier)|(?:en\s+)?fin\s+de\s+chantier|at\s+the\s+end\s+of\s+the\s+work/iu, "fin"],
+    [/(?:paiement|payer|payé|règlement|réglé)?\s*(?:à|a)\s+(?:la\s+)?réception(?:\s+de\s+(?:la\s+)?facture)?|on\s+receipt/iu, "reception"],
+    [/(?:paiement|payer|payé|règlement|réglé)?\s*(?:au\s+)?comptant|le\s+jour\s+(?:même|de\s+l['’]intervention)|cash\s+on\s+the\s+day/iu, "comptant"],
+    [/(?:paiement|payer|payé|règlement|réglé)?\s*(?:sous|à|a|within)\s+\d{1,3}\s+(?:jours|days)/iu, "jours"],
+  ];
+  for (const [re, m] of MODES) { const x = re.exec(reste); if (x) { mode = m; reste = reste.replace(x[0], " , "); break; } }
+  if (!mode && acompte) mode = "acompte";
+  return { reste: reste.trim(), telephone, email, mode, acompte };
+}
+
 export function comprendre(phrase: string): Dictee {
-  const c = client(enChiffres(phrase.replace(/(\d)\s*€/g, "$1 euros").replace(/\s+/g, " ").trim()));
+  const ex = extras(phrase.replace(/\s+/g, " ").trim());
+  const c = client(enChiffres(ex.reste.replace(/(\d)\s*€/g, "$1 euros").replace(/\s+/g, " ").trim()));
   const texte = c.reste.replace(/\s*,\s*(,\s*)+/g, ", ").replace(/^\s*,\s*/, "").trim();
   const parts = morceaux(texte);
   let objet = "";
@@ -145,5 +174,9 @@ export function comprendre(phrase: string): Dictee {
     if (l) lignes.push(l);
     else if (!objet && lignes.length === 0) objet = majuscule(morceau);
   });
-  return { objet, lignes, ...(c.nom || c.adresse ? { client: { nom: c.nom, adresse: c.adresse } } : {}) };
+  return {
+    objet, lignes,
+    ...(c.nom || c.adresse || ex.telephone || ex.email ? { client: { nom: c.nom, adresse: c.adresse, telephone: ex.telephone, email: ex.email } } : {}),
+    ...(ex.mode ? { mode: ex.mode } : {}), ...(ex.acompte ? { acompte: ex.acompte } : {}),
+  };
 }
