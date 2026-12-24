@@ -139,7 +139,7 @@ function UnClient(p: { c: ClientPro } & PropsPro) {
       {c.note && <p className="whitespace-pre-line">{c.note}</p>}
       <FideliteClient t={t} faire={faire} c={c} />
       <ApresTravaux t={t} faire={faire} c={c} />
-      {affiche(t, "securite") && <MaterielClient t={t} faire={faire} c={c} />}
+      {(affiche(t, "securite") || t.structure.secteur === "Artisan ou BTP") && <MaterielClient t={t} faire={faire} c={c} />}
       {voitures.map((w) =>
         ouvert === w.id ? (
           <FicheVoiture key={w.id} t={t} client={c.id} w={w} faire={faire} fini={fini} />

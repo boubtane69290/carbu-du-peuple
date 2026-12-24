@@ -3250,5 +3250,11 @@ const textes: Record<string, string> = {
   "Photo après les travaux": "Mynd eftir verkið",
   "Lieu propre, déchets emportés": "Svæðið hreint, rusl tekið",
   "Client prévenu et d'accord": "Viðskiptavinur upplýstur og sáttur",
+  "Chauffe-eau": "Hitakútur",
+  "Adoucisseur d'eau": "Vatnsmýkingartæki",
+  "VMC": "Loftræstikerfi",
+  "Radiateur": "Ofn",
+  "Robinetterie": "Blöndunartæki",
+  "Sanitaire (WC, douche, baignoire…)": "Hreinlætistæki (salerni, sturta, baðkar…)",
 };
 export default textes;

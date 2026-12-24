@@ -1951,7 +1951,7 @@ begin
       from carbu.passages s left join carbu.membres m on m.id = s.par
       where s.structure_id = p_structure and s.jour > current_date - 35),
     'equipements', case when trajets or entretien or equipe or compta then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'client', x.client_id, 'type', x.type,
-        'modele', x.modele, 'serie', x.numero_serie, 'emplacement', x.emplacement, 'pose', x.pose_le, 'garantie', x.garantie_fin) order by x.cree_le), '[]')
+        'modele', x.modele, 'serie', x.numero_serie, 'emplacement', x.emplacement, 'pose', x.pose_le, 'garantie', x.garantie_fin, 'genre', x.genre) order by x.cree_le), '[]')
       from carbu.equipements x where x.structure_id = p_structure and x.actif) else '[]' end,
     'outil_histo', (select coalesce(jsonb_agg(jsonb_build_object('element', h.element_id, 'quand', h.quand, 'quoi', h.quoi, 'detail', h.detail, 'par', h.par) order by h.quand desc), '[]')
       from (select * from carbu.outil_histo where structure_id = p_structure and (trajets or equipe or entretien or compta) order by quand desc limit 500) h),
@@ -5177,6 +5177,24 @@ begin
   end loop;
   update carbu.ventes set projet_id = v_id where id = v.id;
   return v_id;
+end $$;
+
+-- Paquet 39 : le matériel posé chez le client pour tous les métiers (chauffe-eau, chaudière, clim, VMC, tableau électrique…),
+-- avec sa garantie. Le genre précise un appareil noté « autre ».
+alter table carbu.equipements add column if not exists genre text not null default ''
+  check (genre in ('', 'chauffe_eau', 'chaudiere', 'pompe_chaleur', 'clim', 'adoucisseur', 'vmc', 'tableau_electrique', 'radiateur', 'robinetterie', 'sanitaire'));
+
+create or replace function public.pro_appareil_genre(p_id uuid, p_genre text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare e carbu.equipements; moi carbu.membres;
+begin
+  select * into e from carbu.equipements where id = p_id;
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  moi := carbu.moi(e.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if coalesce(p_genre, '') not in ('', 'chauffe_eau', 'chaudiere', 'pompe_chaleur', 'clim', 'adoucisseur', 'vmc', 'tableau_electrique', 'radiateur', 'robinetterie', 'sanitaire') then raise exception 'Cette action n''est pas possible.'; end if;
+  if coalesce(p_genre, '') <> '' and e.type <> 'autre' then raise exception 'Cette action n''est pas possible.'; end if;
+  update carbu.equipements set genre = coalesce(p_genre, '') where id = e.id;
 end $$;
 
 do $$ declare f record; begin

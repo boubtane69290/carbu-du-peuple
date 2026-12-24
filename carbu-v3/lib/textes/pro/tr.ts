@@ -3250,5 +3250,11 @@ const textes: Record<string, string> = {
   "Photo après les travaux": "İş sonrası fotoğraf",
   "Lieu propre, déchets emportés": "Alan temiz, atıklar götürüldü",
   "Client prévenu et d'accord": "Müşteri bilgilendirildi ve onayladı",
+  "Chauffe-eau": "Şofben",
+  "Adoucisseur d'eau": "Su yumuşatıcı",
+  "VMC": "Mekanik havalandırma",
+  "Radiateur": "Radyatör",
+  "Robinetterie": "Musluk ve armatür",
+  "Sanitaire (WC, douche, baignoire…)": "Vitrifiye (WC, duş, küvet…)",
 };
 export default textes;

@@ -3250,5 +3250,11 @@ const textes: Record<string, string> = {
   "Photo après les travaux": "صورة بعد الأشغال",
   "Lieu propre, déchets emportés": "المكان نظيف، تم أخذ النفايات",
   "Client prévenu et d'accord": "تم إبلاغ العميل وهو موافق",
+  "Chauffe-eau": "سخان ماء",
+  "Adoucisseur d'eau": "جهاز تنقية الماء من الكلس",
+  "VMC": "تهوية ميكانيكية",
+  "Radiateur": "مشعاع تدفئة",
+  "Robinetterie": "الحنفيات",
+  "Sanitaire (WC, douche, baignoire…)": "أدوات صحية (مرحاض، دش، حوض استحمام…)",
 };
 export default textes;

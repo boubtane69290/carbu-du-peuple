@@ -3250,5 +3250,11 @@ const textes: Record<string, string> = {
   "Photo après les travaux": "Fotografija po delih",
   "Lieu propre, déchets emportés": "Prostor čist, odpadki odneseni",
   "Client prévenu et d'accord": "Stranka obveščena in se strinja",
+  "Chauffe-eau": "Grelnik vode",
+  "Adoucisseur d'eau": "Mehčalec vode",
+  "VMC": "Prezračevanje",
+  "Radiateur": "Radiator",
+  "Robinetterie": "Pipe",
+  "Sanitaire (WC, douche, baignoire…)": "Sanitarije (WC, prha, kad…)",
 };
 export default textes;

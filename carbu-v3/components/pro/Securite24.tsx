@@ -10,9 +10,10 @@ import { VueDocument } from "@/components/pro/Ventes";
 import { type DocumentDessin, enregistrer, partagerFichier, versPdf } from "@/lib/dessin-document";
 import { joursAvant } from "@/lib/echeances";
 import { locale, t as T, traduits } from "@/lib/langue";
-import { base, type ClientPro, type PropsPro, type Rapport, type Tableau } from "@/lib/pro";
+import { affiche, base, type ClientPro, type PropsPro, type Rapport, type Tableau } from "@/lib/pro";
 
 export const TYPES_APPAREIL: Record<string, string> = traduits({ centrale: "Centrale d'alarme", detecteur: "Détecteur", sirene: "Sirène", camera: "Caméra", enregistreur: "Enregistreur vidéo", clavier: "Clavier", badge: "Lecteur de badge", autre: "Autre appareil" });
+export const GENRES_APPAREIL: Record<string, string> = traduits({ chauffe_eau: "Chauffe-eau", chaudiere: "Chaudière", pompe_chaleur: "Pompe à chaleur", clim: "Climatisation", adoucisseur: "Adoucisseur d'eau", vmc: "VMC", tableau_electrique: "Tableau électrique", radiateur: "Radiateur", robinetterie: "Robinetterie", sanitaire: "Sanitaire (WC, douche, baignoire…)" });
 export const REGLES_VIDEO: [string, string][] = [
   ["panneau", "Un panneau informe que le lieu est filmé"],
   ["voie", "La voie publique et les voisins ne sont pas filmés (ou sont masqués)"],
@@ -21,10 +22,11 @@ export const REGLES_VIDEO: [string, string][] = [
 ];
 type Appareil = NonNullable<Tableau["equipements"]>[number];
 const jourCourt = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00`).toLocaleDateString(locale());
-const nomAppareil = (x: Appareil) => [TYPES_APPAREIL[x.type], x.modele, x.emplacement && `(${x.emplacement})`].filter(Boolean).join(" ");
+const nomAppareil = (x: Appareil) => [(x.genre && GENRES_APPAREIL[x.genre]) || TYPES_APPAREIL[x.type], x.modele, x.emplacement && `(${x.emplacement})`].filter(Boolean).join(" ");
 
 /** Dans la fiche d'un client : son matériel et ses rapports de mise en service. */
 export function MaterielClient({ t, faire, c }: Pick<PropsPro, "t" | "faire"> & { c: ClientPro }) {
+  const secu = affiche(t, "securite");
   const l = (t.equipements ?? []).filter((x) => x.client === c.id);
   const rapports = (t.rapports ?? []).filter((r) => r.contenu.genre === "mes" && r.contenu.client_id === c.id);
   const [vue, setVue] = useState<"" | "nouveau" | "mes" | string>("");
@@ -49,7 +51,7 @@ export function MaterielClient({ t, faire, c }: Pick<PropsPro, "t" | "faire"> & 
       {vue === "nouveau" ? <FicheAppareil t={t} faire={faire} c={c} fermer={() => setVue("")} /> : vue === "mes" ? <MiseEnService t={t} faire={faire} c={c} appareils={l} fermer={() => setVue("")} /> : (
         <div className="flex flex-wrap gap-x-4">
           <button type="button" onClick={() => setVue("nouveau")} className="min-h-11 font-semibold underline underline-offset-4">{T("Ajouter un appareil")}</button>
-          {l.length > 0 && <button type="button" onClick={() => setVue("mes")} className="min-h-11 font-semibold underline underline-offset-4">{T("Rapport de mise en service")}</button>}
+          {secu && l.length > 0 && <button type="button" onClick={() => setVue("mes")} className="min-h-11 font-semibold underline underline-offset-4">{T("Rapport de mise en service")}</button>}
         </div>
       )}
       {rapports.map((r) => (
@@ -58,14 +60,15 @@ export function MaterielClient({ t, faire, c }: Pick<PropsPro, "t" | "faire"> & 
           <button type="button" onClick={() => setVu(r)} className="min-h-11 font-semibold underline underline-offset-4">{T("Voir")}</button>
         </div>
       ))}
-      <p className="text-xs text-gris">{T("N'écrivez jamais ici les codes de l'alarme ni les mots de passe des caméras.")}</p>
+      {secu && <p className="text-xs text-gris">{T("N'écrivez jamais ici les codes de l'alarme ni les mots de passe des caméras.")}</p>}
       {vu && <VoirMes t={t} c={c} r={vu} fermer={() => setVu(null)} />}
     </div>
   );
 }
 
 function FicheAppareil({ t, faire, c, x, fermer }: Pick<PropsPro, "t" | "faire"> & { c: ClientPro; x?: Appareil; fermer: () => void }) {
-  const [type, setType] = useState(x?.type ?? "detecteur");
+  const secu = affiche(t, "securite");
+  const [type, setType] = useState(x?.genre ? `g:${x.genre}` : x?.type ?? (secu ? "detecteur" : "g:chauffe_eau"));
   const [modele, setModele] = useState(x?.modele ?? "");
   const [serie, setSerie] = useState(x?.serie ?? "");
   const [emplacement, setEmplacement] = useState(x?.emplacement ?? "");
@@ -74,9 +77,13 @@ function FicheAppareil({ t, faire, c, x, fermer }: Pick<PropsPro, "t" | "faire">
   return (
     <Formulaire bouton={x ? T("Enregistrer") : T("Ajouter l'appareil")} annuler={fermer} envoyer={async () => {
       if (/code|mot de passe|password|pin\b/i.test(`${modele} ${serie} ${emplacement}`)) return T("N'écrivez jamais ici les codes de l'alarme ni les mots de passe des caméras.");
-      if (await faire("equipement", { p_structure: t.structure.id, p_id: x?.id ?? null, p_client: c.id, p_type: type, p_modele: modele, p_serie: serie, p_emplacement: emplacement, p_pose: pose || null, p_garantie: garantie || null }, x ? T("Enregistré.") : T("Appareil ajouté."))) fermer();
+      const genre = type.startsWith("g:") ? type.slice(2) : "";
+      let id: string;
+      try { id = await base<string>("equipement", { p_structure: t.structure.id, p_id: x?.id ?? null, p_client: c.id, p_type: genre ? "autre" : type, p_modele: modele, p_serie: serie, p_emplacement: emplacement, p_pose: pose || null, p_garantie: garantie || null }); }
+      catch (e) { return e instanceof Error ? e.message : T("L'action n'a pas abouti. Réessayez."); }
+      if (await faire("appareil_genre", { p_id: id, p_genre: genre }, x ? T("Enregistré.") : T("Appareil ajouté."))) fermer();
     }}>
-      <Choix nom={T("Appareil")} valeur={type} changer={setType} options={Object.keys(TYPES_APPAREIL).map((k) => [k, TYPES_APPAREIL[k]])} />
+      <Choix nom={T("Appareil")} valeur={type} changer={setType} options={(() => { const g = Object.keys(GENRES_APPAREIL).map((k) => [`g:${k}`, GENRES_APPAREIL[k]] as [string, string]); const s = Object.keys(TYPES_APPAREIL).filter((k) => secu || k === "autre").map((k) => [k, TYPES_APPAREIL[k]] as [string, string]); return secu ? [...s.filter(([k]) => k !== "autre"), ...g, ["autre", TYPES_APPAREIL.autre] as [string, string]] : [...g, ...s]; })()} />
       <Texte nom={T("Marque et modèle")} maxLength={120} valeur={modele} changer={setModele} />
       <Texte nom={T("Numéro de série")} maxLength={80} valeur={serie} changer={setSerie} />
       <Texte nom={T("Emplacement")} maxLength={120} placeholder={T("Entrée, garage, couloir…")} valeur={emplacement} changer={setEmplacement} />

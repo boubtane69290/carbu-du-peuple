@@ -706,7 +706,7 @@ export interface Tableau {
   tournees?: { id: string; nom: string; jours: number[]; client: string | null; client_nom: string | null; client_pref: string | null; adresse: string; membre: string | null; taches: string[] }[];
   passages?: { tournee: string; jour: string; coches: number[]; fini: string | null; par: string | null; note: string }[];
   creneaux?: { id: string; jour: string; heure: string; duree: number; client: string | null; nom: string | null; motif: string; pris: string | null; confirme: string | null; mission: string | null }[];
-  equipements?: { id: string; client: string; type: string; modele: string; serie: string; emplacement: string; pose: string | null; garantie: string | null }[];
+  equipements?: { id: string; client: string; type: string; modele: string; serie: string; emplacement: string; pose: string | null; garantie: string | null; genre?: string }[];
   outil_histo?: { element: string; quand: string; quoi: string; detail: string; par: string }[];
   demandes_client?: { id: string; client: string; nom: string; vente: string | null; texte: string; photo: boolean; reponse: string | null; repondu_le: string | null; traitee: boolean; cree_le: string; panne?: boolean }[] | null;
   rapports?: Rapport[];

@@ -3250,5 +3250,11 @@ const textes: Record<string, string> = {
   "Photo après les travaux": "Zdjęcie po pracach",
   "Lieu propre, déchets emportés": "Miejsce czyste, odpady zabrane",
   "Client prévenu et d'accord": "Klient poinformowany i zgadza się",
+  "Chauffe-eau": "Podgrzewacz wody",
+  "Adoucisseur d'eau": "Zmiękczacz wody",
+  "VMC": "Wentylacja mechaniczna",
+  "Radiateur": "Grzejnik",
+  "Robinetterie": "Armatura",
+  "Sanitaire (WC, douche, baignoire…)": "Sanitariaty (WC, prysznic, wanna…)",
 };
 export default textes;
