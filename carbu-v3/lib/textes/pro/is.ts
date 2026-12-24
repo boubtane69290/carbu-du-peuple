@@ -3407,5 +3407,7 @@ const textes: Record<string, string> = {
   "Date": "Dagsetning",
   "Facture électronique : le PDF contient aussi le fichier Factur-X que les logiciels de vos clients lisent tout seuls.": "Rafrænn reikningur: PDF-skjalið inniheldur líka Factur-X skrána sem hugbúnaður viðskiptavina les sjálfur.",
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Bættu við SIREN og heimilisfangi í „Breyta reikningsupplýsingum mínum\" fyrir fullgildan rafrænan reikning.",
+  "Ce réglage est trop long.": "Þessi stilling er of löng.",
+  "Vous avez trop de réglages.": "Þú ert með of margar stillingar.",
 };
 export default textes;

@@ -714,7 +714,7 @@ export interface Tableau {
   photos_chantier?: PhotoChantier[];
   facturation?: Record<string, string> | null;
   rendez_vous?: RendezVous[];
-  moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[]; masquer?: string[]; push?: string[] };
+  moi: { id: string; nom: string; role: Role; domicile: boolean; permissions: Droit[]; masquer?: string[]; push?: string[]; reglages?: Record<string, unknown> };
   anciens?: { id: string; nom: string; role: string; permissions: Droit[]; domicile: boolean }[];
   vehicules: Vehicule[];
   depots: Depot[];

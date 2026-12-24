@@ -3407,5 +3407,7 @@ const textes: Record<string, string> = {
   "Date": "Data",
   "Facture électronique : le PDF contient aussi le fichier Factur-X que les logiciels de vos clients lisent tout seuls.": "Factură electronică: PDF-ul conține și fișierul Factur-X pe care programele clienților îl citesc singure.",
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Adăugați SIREN-ul și adresa în „Modificați datele mele de facturare\" pentru o factură electronică completă.",
+  "Ce réglage est trop long.": "Această setare este prea lungă.",
+  "Vous avez trop de réglages.": "Aveți prea multe setări.",
 };
 export default textes;

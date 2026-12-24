@@ -1,5 +1,6 @@
 "use client";
 
+import { brancherReglages, debrancherReglages } from "@/lib/stockage";
 import { PourLesArtisans } from "@/components/pro/Demarrer25";
 import { cache } from "@/components/pro/Roles18";
 import { affiche } from "@/lib/pro";
@@ -271,6 +272,20 @@ export default function EspacePro() {
   const [menu, setMenu] = useState(false);
   // Changer d'onglet remet toujours la page entière.
   useEffect(() => toutAfficher(), [onglet]);
+  // Paquet 50 : les réglages suivent le compte. Un seul branchement par espace, mis à jour à chaque nouveau tableau.
+  const reglagesVus = useRef<string>("");
+  useEffect(() => {
+    if (!t) return;
+    const empreinte = `${t.structure.id}:${JSON.stringify(t.moi.reglages ?? {})}`;
+    if (reglagesVus.current === empreinte) return;
+    reglagesVus.current = empreinte;
+    const attente = new Map<string, ReturnType<typeof setTimeout>>();
+    brancherReglages(t.moi.reglages, (cle, valeur) => {
+      clearTimeout(attente.get(cle));
+      attente.set(cle, setTimeout(() => { base("reglage", { p_structure: t.structure.id, p_cle: cle, p_valeur: JSON.stringify(valeur ?? null) }).catch(() => {}); }, 800));
+    });
+  }, [t]);
+  useEffect(() => () => debrancherReglages(), []);
   // Un composant peut demander d'aller à un autre onglet (paquet 30 : ouvrir le chantier créé depuis le devis).
   useEffect(() => {
     const f = (e: Event) => { const o = (e as CustomEvent<Onglet>).detail; if (disponibles.some(([id]) => id === o)) { setOnglet(o); window.scrollTo(0, 0); } };

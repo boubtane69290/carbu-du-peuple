@@ -67,11 +67,42 @@ export function useStocke<T>(cle: string, defaut: T): [T, (v: T) => void] {
         // stockage refusé (navigation privée) : la valeur vit le temps de la visite
       }
       prevenir();
+      if (envoyeur && PARTAGES.test(cle)) envoyeur(cle, v);
     },
     [cle],
   );
   return [valeur, ecrire];
 }
+
+/* Paquet 50 : les réglages de l'Espace Pro suivent le compte, d'un téléphone à l'autre. */
+const PARTAGES = /^pro-(choix-[a-z0-9-]+|avant-de-partir|zones-deplacement|majoration-urgence|reponses-clients|taux-charges|payees|relances|phrases)$/;
+let envoyeur: ((cle: string, valeur: unknown) => void) | null = null;
+
+/** Branche l'envoi au compte, et met sur ce téléphone les réglages venus du compte. Ce qui n'est que sur ce téléphone part au compte. */
+export function brancherReglages(duCompte: Record<string, unknown> | undefined, envoyer: (cle: string, valeur: unknown) => void) {
+  envoyeur = envoyer;
+  const compte = duCompte ?? {};
+  let change = false;
+  for (const [cle, valeur] of Object.entries(compte)) {
+    if (!PARTAGES.test(cle)) continue;
+    const brut = JSON.stringify(valeur);
+    if (lireBrut(cle) === brut) continue;
+    memoire.set(cle, { brut, valeur });
+    try { localStorage.setItem(PREFIXE + cle, brut); } catch {}
+    change = true;
+  }
+  try {
+    for (const k of Object.keys(localStorage)) {
+      const cle = k.slice(PREFIXE.length);
+      if (k.startsWith(PREFIXE) && PARTAGES.test(cle) && !(cle in compte)) {
+        try { envoyer(cle, JSON.parse(localStorage.getItem(k) ?? "null")); } catch {}
+      }
+    }
+  } catch {}
+  if (change) prevenir();
+}
+
+export function debrancherReglages() { envoyeur = null; }
 
 export function toutEffacer() {
   memoire.clear();

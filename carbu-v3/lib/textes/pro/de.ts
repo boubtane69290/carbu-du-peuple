@@ -3407,5 +3407,7 @@ const textes: Record<string, string> = {
   "Date": "Datum",
   "Facture électronique : le PDF contient aussi le fichier Factur-X que les logiciels de vos clients lisent tout seuls.": "Elektronische Rechnung: Das PDF enthält auch die Factur-X-Datei, die die Software Ihrer Kunden selbst liest.",
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Fügen Sie SIREN und Adresse unter „Meine Rechnungsangaben ändern\" hinzu, für eine vollständige E-Rechnung.",
+  "Ce réglage est trop long.": "Diese Einstellung ist zu lang.",
+  "Vous avez trop de réglages.": "Sie haben zu viele Einstellungen.",
 };
 export default textes;

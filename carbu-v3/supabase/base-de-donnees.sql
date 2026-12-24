@@ -1886,7 +1886,7 @@ begin
     'structure', (select jsonb_build_object('id', id, 'nom', nom, 'secteur', secteur, 'regles', regles, 'budget', case when compta or equipe then budget end, 'pays', pays,
       'devise', devise, 'tva', tva, 'devise_fixe', carbu.devise_fixe(id), 'controle', controle, 'modules', modules, 'releve_km', releve_km) from carbu.structures where id = p_structure),
     'moi', jsonb_build_object('id', moi.id, 'nom', moi.nom, 'role', moi.role, 'domicile', moi.retour_domicile,
-      'permissions', case when moi.role = 'patron' then array['equipe','trajets','entretien','comptabilite'] else moi.permissions end, 'masquer', moi.masquer, 'push', moi.push),
+      'permissions', case when moi.role = 'patron' then array['equipe','trajets','entretien','comptabilite'] else moi.permissions end, 'masquer', moi.masquer, 'push', moi.push, 'reglages', moi.reglages),
     'anciens', case when equipe then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'role', role, 'permissions', permissions, 'domicile', retour_domicile) order by nom), '[]')
       from carbu.membres where structure_id = p_structure and not actif) end,
     'vehicules', (select coalesce(jsonb_agg(jsonb_build_object(
@@ -5227,6 +5227,21 @@ begin
       where f.structure_id = p_structure and f.annule_le is null and f.quand >= p_du and f.quand < p_au + 1),
     'avances', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'le', a.le, 'montant', a.montant, 'detail', a.detail, 'membre', m.nom) order by a.le), '[]')
       from carbu.avances a left join carbu.membres m on m.id = a.membre_id where a.structure_id = p_structure and a.le between p_du and p_au));
+end $$;
+
+-- Paquet 50 : vos réglages suivent votre compte (unités, réponses rapides, zones, taux de charges, liste « avant de partir »,
+-- factures notées payées…). Ils sont propres à chaque personne et ne contiennent ni mot de passe ni code.
+alter table carbu.membres add column if not exists reglages jsonb not null default '{}';
+
+create or replace function public.pro_reglage(p_structure uuid, p_cle text, p_valeur text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v jsonb;
+begin
+  if coalesce(p_cle, '') !~ '^pro-[a-z0-9-]{2,60}$' then raise exception 'Cette action n''est pas possible.'; end if;
+  if length(coalesce(p_valeur, '')) > 20000 then raise exception 'Ce réglage est trop long.'; end if;
+  begin v := p_valeur::jsonb; exception when others then raise exception 'Cette action n''est pas possible.'; end;
+  if (select count(*) from jsonb_object_keys(moi.reglages)) >= 60 and not moi.reglages ? p_cle then raise exception 'Vous avez trop de réglages.'; end if;
+  update carbu.membres set reglages = case when v is null then reglages - p_cle else reglages || jsonb_build_object(p_cle, v) end where id = moi.id;
 end $$;
 
 do $$ declare f record; begin

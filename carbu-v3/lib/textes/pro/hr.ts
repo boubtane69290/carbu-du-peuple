@@ -3407,5 +3407,7 @@ const textes: Record<string, string> = {
   "Date": "Datum",
   "Facture électronique : le PDF contient aussi le fichier Factur-X que les logiciels de vos clients lisent tout seuls.": "E-račun: PDF sadrži i datoteku Factur-X koju softver vaših klijenata sam čita.",
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Dodajte SIREN i adresu u „Uredi moje podatke za račune\" za potpun e-račun.",
+  "Ce réglage est trop long.": "Ova postavka je preduga.",
+  "Vous avez trop de réglages.": "Imate previše postavki.",
 };
 export default textes;

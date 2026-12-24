@@ -10,6 +10,7 @@ import { locale, serveur as S, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
 import { base, FRAIS, type Tableau } from "@/lib/pro";
 import { texteMode } from "@/components/pro/Ventes";
+import { useStocke } from "@/lib/stockage";
 
 interface Donnees {
   ventes: { id: string; type: "facture" | "avoir"; numero: string; le: string; client: string | null; client_id: string | null; objet: string; ht: number; tva: number; ttc: number; statut: string; echeance: string | null; mode: string | null; acompte: string | null; projet: string | null }[];
@@ -107,6 +108,7 @@ export function Comptabilite({ t }: { t: Tableau }) {
   const [contenus, setContenus] = useState<string[]>(["recettes", "avoirs", "carburant", "frais", "tva", "resultat"]);
   const [groupe, setGroupe] = useState("mois");
   const [d, setD] = useState<Donnees | null>(null);
+  const [payees] = useStocke<string[]>("pro-payees", []);
   const [vu, setVu] = useState<{ du: string; au: string } | null>(null);
   const [etat, setEtat] = useState("");
   const choisie = P.find(([c]) => c === periode)!;
@@ -130,7 +132,7 @@ export function Comptabilite({ t }: { t: Tableau }) {
     const jours = Math.max(1, Math.round((Date.parse(vu.au) - Date.parse(vu.du)) / 86_400_000) + 1);
     const nbFact = d.ventes.filter((v) => v.type === "facture").length;
     const auj = iso(new Date());
-    const impayees = d.ventes.filter((v) => v.type === "facture" && v.statut === "emis" && v.echeance && v.echeance < auj);
+    const impayees = d.ventes.filter((v) => v.type === "facture" && v.statut === "emis" && v.echeance && v.echeance < auj && !payees.includes(v.id));
     const ligne = (nom: string, val: string, fort = false, rouge = false) => (
       <p key={nom} className={`flex justify-between gap-3 ${fort ? "text-lg font-extrabold" : ""} ${rouge ? "text-perte" : ""}`}><span>{nom}</span><span className="shrink-0">{val}</span></p>
     );
