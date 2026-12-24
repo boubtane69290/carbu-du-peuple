@@ -1938,6 +1938,13 @@ begin
     'contrats_entretien', case when trajets or entretien or compta then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'client', x.client_id, 'type', x.type,
         'libelle', x.libelle, 'prochain', x.prochain, 'mois', x.tous_mois, 'fait', x.fait_le) order by x.prochain), '[]')
       from carbu.contrats_entretien x where x.structure_id = p_structure) else '[]' end,
+    'tournees', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'nom', x.nom, 'jours', x.jours, 'client', x.client_id, 'client_nom', c.nom,
+        'client_pref', c.preferences, 'adresse', x.adresse, 'membre', x.membre_id, 'taches', x.taches) order by x.nom), '[]')
+      from carbu.tournees x left join carbu.clients c on c.id = x.client_id
+      where x.structure_id = p_structure and x.actif and (trajets or equipe or x.membre_id is null or x.membre_id = moi.id)),
+    'passages', (select coalesce(jsonb_agg(jsonb_build_object('tournee', s.tournee_id, 'jour', s.jour, 'coches', s.coches, 'fini', s.fini_le, 'par', m.nom, 'note', s.note)), '[]')
+      from carbu.passages s left join carbu.membres m on m.id = s.par
+      where s.structure_id = p_structure and s.jour > current_date - 35),
     'outil_histo', (select coalesce(jsonb_agg(jsonb_build_object('element', h.element_id, 'quand', h.quand, 'quoi', h.quoi, 'detail', h.detail, 'par', h.par) order by h.quand desc), '[]')
       from (select * from carbu.outil_histo where structure_id = p_structure and (trajets or equipe or entretien or compta) order by quand desc limit 500) h),
     'logistique', jsonb_build_object(
@@ -3734,7 +3741,7 @@ declare v jsonb;
 begin
   perform carbu.exiger(p_structure, 'equipe');
   select coalesce(jsonb_object_agg(key, value), '{}') into v from jsonb_each(case when jsonb_typeof(p_modules) = 'object' then p_modules else '{}' end)
-    where key in ('chantiers', 'heures', 'stock', 'devis', 'atelier', 'missions') and jsonb_typeof(value) = 'boolean';
+    where key in ('chantiers', 'heures', 'stock', 'devis', 'atelier', 'missions', 'tournees', 'securite') and jsonb_typeof(value) = 'boolean';
   update carbu.structures set modules = v where id = p_structure;
 end $$;
 
@@ -4834,6 +4841,92 @@ begin
   moi := carbu.moi(c.structure_id);
   if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
   delete from carbu.contrats_entretien where id = c.id;
+end $$;
+
+-- Paquet 22 : métiers. Tournées de ménage chaque semaine avec leur liste à cocher, et passage noté par l'équipe.
+create table if not exists carbu.tournees (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  nom text not null check (length(trim(nom)) between 2 and 120),
+  jours int[] not null default '{}' check (jours <@ array[1, 2, 3, 4, 5, 6, 7]),
+  client_id uuid references carbu.clients on delete set null,
+  adresse text not null default '' check (length(adresse) <= 200),
+  membre_id uuid references carbu.membres on delete set null,
+  taches text[] not null default '{}' check (cardinality(taches) <= 40),
+  actif boolean not null default true,
+  cree_le timestamptz not null default now()
+);
+create index if not exists tournees_structure on carbu.tournees (structure_id);
+alter table carbu.tournees enable row level security;
+
+create table if not exists carbu.passages (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  tournee_id uuid not null references carbu.tournees on delete cascade,
+  jour date not null,
+  coches int[] not null default '{}',
+  fini_le timestamptz,
+  par uuid references carbu.membres on delete set null,
+  note text not null default '' check (length(note) <= 500),
+  unique (tournee_id, jour)
+);
+create index if not exists passages_structure on carbu.passages (structure_id, jour);
+alter table carbu.passages enable row level security;
+
+-- Le responsable crée ou modifie une tournée : nom, jours de la semaine (1 = lundi), client, adresse, qui la fait, liste des tâches.
+create or replace function public.pro_tournee(p_structure uuid, p_id uuid, p_nom text, p_jours int[], p_client uuid, p_adresse text, p_membre uuid, p_taches text[]) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid; v_taches text[];
+begin
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if length(trim(coalesce(p_nom, ''))) < 2 then raise exception 'Donnez un nom à cette tournée.'; end if;
+  if coalesce(cardinality(p_jours), 0) = 0 or not (p_jours <@ array[1, 2, 3, 4, 5, 6, 7]) then raise exception 'Choisissez au moins un jour.'; end if;
+  if p_client is not null and not exists (select 1 from carbu.clients where id = p_client and structure_id = p_structure) then raise exception 'Client introuvable.'; end if;
+  if p_membre is not null and not exists (select 1 from carbu.membres where id = p_membre and structure_id = p_structure and actif) then raise exception 'Choisissez la personne.'; end if;
+  select coalesce(array_agg(left(trim(x), 120)), '{}') into v_taches from unnest(coalesce(p_taches, '{}')) x where length(trim(x)) > 0;
+  if cardinality(v_taches) = 0 then raise exception 'Écrivez au moins une tâche.'; end if;
+  if cardinality(v_taches) > 40 then raise exception 'Le document est trop long.'; end if;
+  if p_id is null then
+    if (select count(*) from carbu.tournees where structure_id = p_structure) >= 500 then raise exception 'Vos listes sont pleines. Supprimez des lignes terminées.'; end if;
+    insert into carbu.tournees (structure_id, nom, jours, client_id, adresse, membre_id, taches)
+      values (p_structure, left(trim(p_nom), 120), (select array_agg(distinct j order by j) from unnest(p_jours) j), p_client, left(trim(coalesce(p_adresse, '')), 200), p_membre, v_taches)
+      returning id into v_id;
+  else
+    update carbu.tournees set nom = left(trim(p_nom), 120), jours = (select array_agg(distinct j order by j) from unnest(p_jours) j), client_id = p_client,
+      adresse = left(trim(coalesce(p_adresse, '')), 200), membre_id = p_membre, taches = v_taches
+      where id = p_id and structure_id = p_structure returning id into v_id;
+    if v_id is null then raise exception 'Cette ligne n''existe plus.'; end if;
+  end if;
+  return v_id;
+end $$;
+
+-- Arrêter une tournée : l'historique des passages reste.
+create or replace function public.pro_arreter_tournee(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare x carbu.tournees; moi carbu.membres;
+begin
+  select * into x from carbu.tournees where id = p_id;
+  if not found then return; end if;
+  moi := carbu.moi(x.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  update carbu.tournees set actif = false where id = x.id;
+end $$;
+
+-- Le passage du jour : tâches cochées, terminé ou non, une note. La personne prévue, n'importe qui si personne n'est prévu, ou un responsable.
+create or replace function public.pro_passage(p_tournee uuid, p_jour date, p_coches int[], p_fini boolean, p_note text default '') returns void
+language plpgsql security definer set search_path = '' as $$
+declare x carbu.tournees; moi carbu.membres;
+begin
+  select * into x from carbu.tournees where id = p_tournee and actif;
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  moi := carbu.moi(x.structure_id);
+  if x.membre_id is not null and x.membre_id <> moi.id and not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) then raise exception 'Cette mission n''est pas la vôtre.'; end if;
+  if p_jour is null or p_jour not between current_date - 7 and current_date + 1 then raise exception 'Cette date n''est pas valable.'; end if;
+  insert into carbu.passages (structure_id, tournee_id, jour, coches, fini_le, par, note)
+    values (x.structure_id, x.id, p_jour, coalesce((select array_agg(distinct c) from unnest(p_coches) c where c between 0 and cardinality(x.taches) - 1), '{}'),
+      case when p_fini then now() end, moi.id, left(trim(coalesce(p_note, '')), 500))
+    on conflict (tournee_id, jour) do update set coches = excluded.coches, fini_le = case when p_fini then coalesce(carbu.passages.fini_le, now()) end,
+      par = moi.id, note = excluded.note;
 end $$;
 
 do $$ declare f record; begin

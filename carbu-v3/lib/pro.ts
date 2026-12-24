@@ -289,7 +289,7 @@ export interface Rapport {
   id: string;
   projet: string | null;
   sorte: "bon" | "pv";
-  contenu: { date?: string; travaux?: string; heures?: string; materiel?: string; reserves?: string; sans_reserve?: boolean; adresse?: string; client?: string; arrivee?: string; depart?: string; panne?: string; satisfaction?: number };
+  contenu: { date?: string; travaux?: string; heures?: string; materiel?: string; reserves?: string; sans_reserve?: boolean; adresse?: string; client?: string; arrivee?: string; depart?: string; panne?: string; satisfaction?: number; genre?: "livraison"; articles?: string; photo?: string; recu_par?: string };
   signe: boolean;
   signe_nom: string;
   par: string | null;
@@ -698,6 +698,8 @@ export interface Tableau {
   fil?: { id: string; projet: string; de: string; de_id: string; texte: string; urgent: boolean; mentions: string[]; quand: string; piece: string | null }[];
   fil_lus?: { membre: string; projet: string; lu: string }[];
   contrats_entretien?: { id: string; client: string; type: string; libelle: string; prochain: string; mois: number; fait: string | null }[];
+  tournees?: { id: string; nom: string; jours: number[]; client: string | null; client_nom: string | null; client_pref: string | null; adresse: string; membre: string | null; taches: string[] }[];
+  passages?: { tournee: string; jour: string; coches: number[]; fini: string | null; par: string | null; note: string }[];
   outil_histo?: { element: string; quand: string; quoi: string; detail: string; par: string }[];
   demandes_client?: { id: string; client: string; nom: string; vente: string | null; texte: string; photo: boolean; reponse: string | null; repondu_le: string | null; traitee: boolean; cree_le: string }[] | null;
   rapports?: Rapport[];
@@ -825,7 +827,7 @@ export interface PropsPro {
 
 /* ------------------------------ Parties de l'application selon le métier ------------------------------ */
 
-export type Module = "chantiers" | "heures" | "stock" | "devis" | "atelier" | "missions";
+export type Module = "chantiers" | "heures" | "stock" | "devis" | "atelier" | "missions" | "tournees" | "securite";
 export const MODULES: [Module, string, string][] = [
   ["chantiers", "Chantiers, tâches et courses", "Fiche du chantier, tâches à cocher, matériaux, liste de courses, photos, bons et PV."],
   ["heures", "Heures de travail", "Début et fin de journée, feuille d'heures du mois."],
@@ -833,6 +835,7 @@ export const MODULES: [Module, string, string][] = [
   ["devis", "Devis et factures", "Devis signés, factures, avoirs."],
   ["atelier", "Atelier et entretien", "Réparations et entretien des véhicules."],
   ["missions", "Missions et planning", "Les missions de chaque jour et la semaine de l'équipe."],
+  ["tournees", "Tournées de ménage", "Passages chaque semaine chez les clients, avec la liste à cocher."],
 ];
 // Ce que chaque métier voit d'office. Le responsable peut tout changer dans Gestion.
 const PAR_METIER: Record<string, Module[]> = {
@@ -859,6 +862,7 @@ export function affiche(t: Tableau, m: Module): boolean {
   if (m === "stock") return (t.elements ?? []).some((e) => e.sorte === "stock" || e.sorte === "outil") || (t.logistique?.articles ?? []).length > 0;
   if (m === "devis") return (t.ventes ?? []).length > 0;
   if (m === "missions") return (t.missions ?? []).length > 0;
+  if (m === "tournees") return (t.tournees ?? []).length > 0;
   if (m === "atelier") return (t.atelier ?? []).length > 0;
   return false;
 }

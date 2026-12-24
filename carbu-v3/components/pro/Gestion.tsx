@@ -1,5 +1,6 @@
 "use client";
 
+import { GestionTournees } from "@/components/pro/Tournees22";
 import { AlertesTelephone } from "@/components/pro/Alertes19";
 import { AnciensSalaries, cache, CeQuIlVoit } from "@/components/pro/Roles18";
 import { GARAGE } from "@/lib/pro";
@@ -422,6 +423,7 @@ export default function Gestion(p: PropsPro & { quitter: () => void; changerEspa
       {(droit("equipe") || droit("trajets") || droit("entretien") || droit("comptabilite")) && affiche(t, "stock") && <Logistique {...p} />}
       {(droit("equipe") || droit("trajets") || droit("entretien")) && affiche(t, "stock") && <Outils {...p} />}
       {droit("equipe") && affiche(t, "heures") && !cache(t, "heures") && <FeuilleHeures {...p} />}
+      {(droit("trajets") || droit("equipe")) && affiche(t, "tournees") && <GestionTournees t={t} faire={faire} />}
       {(droit("trajets") || droit("entretien")) && t.structure.secteur !== GARAGE && t.structure.secteur !== "Agence de location" && (affiche(t, "chantiers") || affiche(t, "devis")) && <Clients {...p} />}
       {droit("equipe") && <CeQueJeVois {...p} />}
       {droit("equipe") && <ReglagesEntreprise {...p} />}

@@ -28,7 +28,7 @@ const FAMILLES: [string, Entree[]][] = [
     ["Atelier", "journee", ["Atelier"], "atelier"], ["Locations et prêts", "flotte", ["Locations"], undefined, "trajets"],
   ]],
   ["Équipe", [
-    ["Équipe", "gestion", ["Équipe"], undefined, "equipe"], ["Heures de l'équipe", "gestion", ["Heures de l'équipe"], "heures", "equipe"], ["Heures supplémentaires", "gestion", ["Heures de l'équipe", "Heures supplémentaires"], "heures", "equipe"],
+    ["Équipe", "gestion", ["Équipe"], undefined, "equipe"], ["Heures de l'équipe", "gestion", ["Heures de l'équipe"], "heures", "equipe"], ["Tournées de ménage", "gestion", ["Tournées de ménage"], "tournees", "trajets"], ["Heures supplémentaires", "gestion", ["Heures de l'équipe", "Heures supplémentaires"], "heures", "equipe"],
     ["Congés demandés", "journee", ["Congés demandés|Congés"], undefined, "trajets"],
   ]],
   ["Véhicules", [

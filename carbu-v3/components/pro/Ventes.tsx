@@ -651,6 +651,12 @@ export function VueDocument({ d }: { d: DocumentDessin }) {
         </div>
       </div>
     )}
+    {d.photos?.length ? (
+      <div className="grid grid-cols-2 gap-3 pt-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {d.photos.map((x, i) => <figure key={i} className="space-y-1"><img src={x.image} alt={x.legende} className="w-full rounded border border-[#d8d4d0] object-cover" /><figcaption className="text-sm">{x.legende}</figcaption></figure>)}
+      </div>
+    ) : null}
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 // Sur la fiche du chantier : le bon d'intervention et le PV de réception signés par le client, et le rapport photo.
+import { PhotoJointe } from "@/components/pro/Fichiers";
 import { lireFichier, pourEnvoi } from "@/lib/stockage-fichiers";
 import { Dicter, PhrasesPretes, suite } from "@/components/pro/Dicter";
 import { createPortal } from "react-dom";
@@ -18,6 +19,7 @@ import { base, type LigneVente, type PhotoChantier, type Projet, type PropsPro, 
 const jour = (iso: string) => new Date(iso).toLocaleDateString(locale());
 const MOMENTS: [PhotoChantier["moment"], string][] = [["avant", "Avant"], ["pendant", "Pendant"], ["apres", "Après"]];
 const TITRES = { bon: "Bon d'intervention", pv: "Procès-verbal de réception des travaux" } as const;
+const titre = (r: Rapport) => (r.contenu.genre === "livraison" ? "Bon de livraison" : TITRES[r.sorte]);
 const ascii = (s: string) => s.normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "chantier";
 
 function vendeur(t: Tableau) {
@@ -26,14 +28,28 @@ function vendeur(t: Tableau) {
 }
 
 /** Le document dessiné, pour l'écran, le PDF et le partage. */
-function dessin(t: Tableau, p: Projet, r: Rapport, signature: string | null): DocumentDessin {
+function dessin(t: Tableau, p: Projet, r: Rapport, signature: string | null, photo?: string | null): DocumentDessin {
   const c = r.contenu;
+  if (c.genre === "livraison") {
+    const articles = (c.articles ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
+    return {
+      logo: t.facturation?.logo || undefined, vendeur: vendeur(t),
+      client: [c.client || p.client_nom || r.signe_nom, ...(c.adresse || p.adresse ? [c.adresse || p.adresse!] : [])],
+      titre: T("Bon de livraison"),
+      infos: [{ texte: T("Chantier : {a}", { a: p.nom }), gras: true }, { texte: T("Date : {a}", { a: jour(c.date || r.cree) }) }, ...(r.par ? [{ texte: T("Livré par {a}", { a: r.par }) }] : [])],
+      entetes: [T("Articles livrés"), ""], lignes: articles.map((x) => [x, ""]), totaux: [],
+      mentions: [c.sans_reserve ? { texte: T("Livraison reçue complète et en bon état."), gras: true } : { texte: `${T("Livraison reçue avec les réserves suivantes :")}\n${c.reserves || ""}`, gras: true }],
+      signature: { titre: T("Signature de la personne qui reçoit"), image: signature ?? undefined, note: T("Reçu par {a} le {b}", { a: r.signe_nom, b: jour(r.cree) }) },
+      photos: photo ? [{ image: photo, legende: T("Photo de la livraison") }] : undefined,
+      rtl: document.documentElement.dir === "rtl",
+    };
+  }
   const materiel = (c.materiel ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
   return {
     logo: t.facturation?.logo || undefined,
     vendeur: vendeur(t),
     client: [c.client || p.client_nom || r.signe_nom, ...(c.adresse || p.adresse ? [c.adresse || p.adresse!] : [])],
-    titre: T(TITRES[r.sorte]),
+    titre: T(titre(r)),
     infos: [
       { texte: T("Chantier : {a}", { a: p.nom }), gras: true },
       { texte: T("Date : {a}", { a: jour(c.date || r.cree) }) },
@@ -61,17 +77,19 @@ function dessin(t: Tableau, p: Projet, r: Rapport, signature: string | null): Do
 
 function Voir({ t, p, r, fermer, aller }: { t: Tableau; p: Projet; r: Rapport; fermer: () => void; aller?: (type: "facture", lignes: LigneVente[]) => void }) {
   const [signature, setSignature] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
   const [etat, setEtat] = useState("");
   useEffect(() => {
     if (r.signe) base<string | null>("rapport_signature", { p_id: r.id }).then(setSignature, () => {});
-  }, [r.id, r.signe]);
-  const d = dessin(t, p, r, signature);
-  const nom = `${r.sorte === "bon" ? "bon-intervention" : "pv-reception"}-${ascii(p.nom)}-${(r.contenu.date || r.cree).slice(0, 10)}.pdf`;
+    if (r.contenu.photo) lireFichier("chantier", r.contenu.photo).then(setPhoto, () => {});
+  }, [r.id, r.signe, r.contenu.photo]);
+  const d = dessin(t, p, r, signature, photo);
+  const nom = `${r.contenu.genre === "livraison" ? "bon-livraison" : r.sorte === "bon" ? "bon-intervention" : "pv-reception"}-${ascii(p.nom)}-${(r.contenu.date || r.cree).slice(0, 10)}.pdf`;
   const fichier = async (partager: boolean) => {
     setEtat(T("Un instant…"));
     try {
       const b = await versPdf(d);
-      if (partager) setEtat((await partagerFichier(nom, b, T(TITRES[r.sorte]))) ? "" : T("Votre téléphone ne peut pas partager ce fichier : il est enregistré. Envoyez-le depuis vos fichiers."));
+      if (partager) setEtat((await partagerFichier(nom, b, T(titre(r)))) ? "" : T("Votre téléphone ne peut pas partager ce fichier : il est enregistré. Envoyez-le depuis vos fichiers."));
       else { enregistrer(nom, b); setEtat(T("Fichier enregistré : {a}", { a: nom })); }
     } catch {
       setEtat(T("Le fichier n'a pas pu être créé. Réessayez."));
@@ -84,7 +102,7 @@ function Voir({ t, p, r, fermer, aller }: { t: Tableau; p: Projet; r: Rapport; f
           <div className="grid grid-cols-2 gap-2">
             <Bouton onClick={() => fichier(true)}>{T("Partager au client")}</Bouton>
             <Bouton style="clair" onClick={() => fichier(false)}>{T("Enregistrer en PDF")}</Bouton>
-            {r.sorte === "bon" && aller && <Bouton style="clair" onClick={() => aller("facture", [
+            {r.sorte === "bon" && r.contenu.genre !== "livraison" && aller && <Bouton style="clair" onClick={() => aller("facture", [
               ...(r.contenu.heures ? [{ designation: T("Main-d'œuvre : {a}", { a: r.contenu.heures }), quantite: 1, unite: "forfait", prix_ht: 0, tva: 20 }] : []),
               ...(r.contenu.materiel ?? "").split("\n").map((x) => x.trim()).filter(Boolean).map((x) => ({ designation: x, quantite: 1, unite: "u", prix_ht: 0, tva: 20 })),
             ])}>{T("Faire la facture")}</Bouton>}
@@ -173,17 +191,63 @@ function Nouveau({ t, faire, p, sorte, fermer }: Pick<PropsPro, "t" | "faire"> &
   );
 }
 
+/** Bon de livraison : les articles livrés, une photo, la signature de la personne qui reçoit. */
+function NouveauLivraison({ t, faire, p, fermer }: Pick<PropsPro, "t" | "faire"> & { p: Projet; fermer: () => void }) {
+  const [articles, setArticles] = useState("");
+  const [sansReserve, setSansReserve] = useState(true);
+  const [reserves, setReserves] = useState("");
+  const [nom, setNom] = useState(p.client_nom ?? "");
+  const [signature, setSignature] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  return (
+    <div className={carte}>
+      <h4 className="text-lg font-extrabold">{T("Bon de livraison")}</h4>
+      <Formulaire bouton={T("Enregistrer avec la signature")} annuler={fermer} envoyer={async () => {
+        if (!articles.trim()) return T("Écrivez ce qui est livré.");
+        if (nom.trim().length < 2) return T("Écrivez le nom de la personne qui reçoit.");
+        if (!signature) return T("Le client signe dans le cadre.");
+        if (!sansReserve && !reserves.trim()) return T("Écrivez les réserves, ou cochez « sans réserve ».");
+        let idPhoto: string | undefined;
+        if (photo) {
+          try { idPhoto = await base<string>("photo_chantier", { p_projet: p.id, p_moment: "apres", p_legende: T("Livraison du {a}", { a: jour(new Date().toISOString()) }), p_photo: await pourEnvoi(photo) }); }
+          catch (e) { return e instanceof Error ? T(e.message) : T("La photo n'a pas pu être envoyée."); }
+        }
+        const contenu = { genre: "livraison", date: new Date().toLocaleDateString("sv-SE"), articles, sans_reserve: sansReserve, reserves, ...(idPhoto ? { photo: idPhoto } : {}), adresse: p.adresse ?? "", client: p.client_nom ?? "" };
+        if (await faire("rapport", { p_structure: t.structure.id, p_projet: p.id, p_sorte: "bon", p_contenu: contenu, p_nom: nom, p_signature: signature }, T("Bon de livraison signé et enregistré."))) fermer();
+      }}>
+        <label className="block">
+          <span className="block">{T("Articles livrés")}</span>
+          <span className="block text-sm text-gris">{T("Une ligne par article, avec la quantité.")}</span>
+          <textarea value={articles} rows={4} maxLength={4000} onChange={(e) => setArticles(e.currentTarget.value)} className="mt-1 w-full rounded-lg border border-gris/60 bg-white p-3" />
+          <Dicter ajouter={(x) => setArticles(suite(articles, x))} />
+        </label>
+        <Coche coche={sansReserve} changer={setSansReserve}>{T("Reçu complet et en bon état")}</Coche>
+        {!sansReserve && (
+          <label className="block">
+            <span className="block">{T("Réserves")}</span>
+            <textarea value={reserves} rows={3} maxLength={2000} onChange={(e) => setReserves(e.currentTarget.value)} placeholder={T("Carton abîmé, il manque 2 sacs…")} className="mt-1 w-full rounded-lg border border-gris/60 bg-white p-3" />
+          </label>
+        )}
+        <PhotoJointe photo={photo} changer={setPhoto} nom={T("Prendre une photo de la livraison")} />
+        <Texte nom={T("Nom de la personne qui reçoit")} autoComplete="off" maxLength={120} valeur={nom} changer={setNom} />
+        <Signature nom={T("Signature de la personne qui reçoit")} changer={setSignature} />
+      </Formulaire>
+    </div>
+  );
+}
+
 /** Bons et PV du chantier. */
 export function DocumentsChantier({ t, faire, droit, p, aller }: PropsPro & { p: Projet; aller?: (type: "facture", lignes: LigneVente[]) => void }) {
-  const [nouveau, setNouveau] = useState<Rapport["sorte"] | null>(null);
+  const [nouveau, setNouveau] = useState<Rapport["sorte"] | "livraison" | null>(null);
   const [vu, setVu] = useState<Rapport | null>(null);
   const liste = (t.rapports ?? []).filter((r) => r.projet === p.id);
   return (
     <div className="space-y-3">
-      {nouveau ? <Nouveau t={t} faire={faire} p={p} sorte={nouveau} fermer={() => setNouveau(null)} /> : (
+      {nouveau === "livraison" ? <NouveauLivraison t={t} faire={faire} p={p} fermer={() => setNouveau(null)} /> : nouveau ? <Nouveau t={t} faire={faire} p={p} sorte={nouveau} fermer={() => setNouveau(null)} /> : (
         <div className="grid grid-cols-2 gap-2">
           <Bouton onClick={() => setNouveau("bon")}>{T("Bon d'intervention")}</Bouton>
           <Bouton style="clair" onClick={() => setNouveau("pv")}>{T("PV de réception")}</Bouton>
+          <Bouton style="clair" onClick={() => setNouveau("livraison")}>{T("Bon de livraison")}</Bouton>
         </div>
       )}
       {liste.length === 0 ? <p className="text-gris">{T("Aucun document signé pour ce chantier.")}</p> : (
@@ -191,7 +255,7 @@ export function DocumentsChantier({ t, faire, droit, p, aller }: PropsPro & { p:
           {liste.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-2 px-3 py-2">
               <span className="min-w-0">
-                <span className="block font-semibold">{T(r.sorte === "bon" ? "Bon d'intervention" : "PV de réception")}</span>
+                <span className="block font-semibold">{T(r.contenu.genre === "livraison" ? "Bon de livraison" : r.sorte === "bon" ? "Bon d'intervention" : "PV de réception")}</span>
                 <span className="block text-sm text-gris">{T("Signé par {a} le {b}", { a: r.signe_nom, b: jour(r.cree) })}</span>
               </span>
               <span className="flex shrink-0 gap-3">
