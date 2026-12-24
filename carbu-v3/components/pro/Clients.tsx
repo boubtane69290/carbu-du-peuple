@@ -1,5 +1,6 @@
 "use client";
 // Clients d'un loueur ou d'un garage : fiche, voitures, rappels acceptés, historique.
+import { ImportClients } from "@/components/pro/Demarrer25";
 import { MaterielClient } from "@/components/pro/Securite24";
 import { EntretiensAPrevoir, FideliteClient, UnAnApres } from "@/components/pro/Fidelite21";
 import { argent } from "@/lib/monnaie-pro";
@@ -199,6 +200,7 @@ export function Clients(p: PropsPro) {
     <Bloc titre={T("Clients")} range nombre={tous.length}>
       <p>{T("Vos clients restent à vous. Une fiche est effacée 3 ans après le dernier contrat, ou dès que vous la supprimez.")}</p>
       {nouveau ? <div className={carte}><FicheClient t={t} faire={faire} fini={() => setNouveau(false)} annuler={() => setNouveau(false)} /></div> : <Bouton style="clair" onClick={() => setNouveau(true)}>{T("Nouveau client")}</Bouton>}
+      {!nouveau && <ImportClients t={t} faire={faire} />}
       {tous.length > 5 && <Texte nom={T("Chercher un client")} aide={T("Nom, téléphone ou plaque.")} type="search" valeur={cherche} changer={setCherche} />}
       {(nbOublies > 0 || oublies) && <Coche coche={oublies} changer={setOublies}>{T("Sans nouvelles depuis 6 mois ({a})", { a: nbOublies })}</Coche>}
       <DemandesClients t={t} faire={faire} />

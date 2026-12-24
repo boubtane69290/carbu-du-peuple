@@ -1,6 +1,7 @@
 "use client";
 // Devis, factures et avoirs pour tous les métiers. Une facture émise ne change plus : on la corrige par un avoir.
 // Aucun paiement n'est enregistré ici : l'application n'est pas un logiciel de caisse.
+import { LignesTypes } from "@/components/pro/Demarrer25";
 import { cache } from "@/components/pro/Roles18";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -416,6 +417,7 @@ function MesPrix({ t, faire }: PropsPro) {
   const liste = t.prix ?? [];
   return (
     <div className="space-y-3">
+      <LignesTypes t={t} faire={faire} />
       {liste.length === 0 ? <p className="text-sm">{T("Aucun prix gardé. Gardez une ligne depuis un devis, ou ajoutez-la ici.")}</p> : (
         <ul className="divide-y divide-trait">
           {liste.map((p) => (

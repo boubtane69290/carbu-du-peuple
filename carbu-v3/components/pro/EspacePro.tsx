@@ -1,5 +1,6 @@
 "use client";
 
+import { PourLesArtisans } from "@/components/pro/Demarrer25";
 import { cache } from "@/components/pro/Roles18";
 import { affiche } from "@/lib/pro";
 import Garage from "@/components/pro/Garage";
@@ -337,6 +338,7 @@ export default function EspacePro() {
             <a href="/entreprises" className="underline underline-offset-4">{T("Pour les entreprises")}</a>
           </p>
         )}
+        {ecran === "connexion" && !invitation && <PourLesArtisans />}
         {ecran === "connexion" && !invitation && (
           <div className="mt-10">
             <ProSavingsCalculator
