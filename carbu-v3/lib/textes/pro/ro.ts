@@ -3229,5 +3229,16 @@ const textes: Record<string, string> = {
   "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Clientul scanează acest cod cu camera telefonului și vă salvează contactul.",
   "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Adăugați telefonul și e-mailul în Devize, „Modificați datele mele de facturare\".",
   "Envoyer ma carte (fichier contact)": "Trimiteți cartea mea (fișier de contact)",
+  "Facturé HT": "Facturat fără TVA",
+  "TVA facturée (à reverser)": "TVA facturată (de virat)",
+  "Charges ({a} %)": "Contribuții ({a} %)",
+  "À mettre de côté": "De pus deoparte",
+  "L'argent à mettre de côté": "Banii de pus deoparte",
+  "L'argent à mettre de côté (TVA, charges)": "Banii de pus deoparte (TVA, contribuții)",
+  "Calculé à partir de vos factures. C'est une estimation : vérifiez avec votre comptable ou votre compte URSSAF.": "Calculat din facturile dvs. Este o estimare: verificați cu contabilul sau contul de contribuții.",
+  "Ce trimestre": "Acest trimestru",
+  "Votre taux de charges (%)": "Rata contribuțiilor (%)",
+  "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Rata din contul de contribuții sau cea dată de contabil. Rămâne pe acest telefon.",
+  "Changer le taux de charges": "Schimbați rata contribuțiilor",
 };
 export default textes;

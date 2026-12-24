@@ -3229,5 +3229,16 @@ const textes: Record<string, string> = {
   "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Viðskiptavinurinn skannar kóðann með myndavél símans og vistar tengiliðinn þinn.",
   "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Bættu við síma og netfangi í Tilboð, „Breyta reikningsupplýsingum mínum\".",
   "Envoyer ma carte (fichier contact)": "Senda spjaldið mitt (tengiliðaskrá)",
+  "Facturé HT": "Reikningsfært án VSK",
+  "TVA facturée (à reverser)": "Innheimtur VSK (til að skila)",
+  "Charges ({a} %)": "Gjöld ({a} %)",
+  "À mettre de côté": "Til að leggja til hliðar",
+  "L'argent à mettre de côté": "Peningar til að leggja til hliðar",
+  "L'argent à mettre de côté (TVA, charges)": "Peningar til hliðar (VSK, gjöld)",
+  "Calculé à partir de vos factures. C'est une estimation : vérifiez avec votre comptable ou votre compte URSSAF.": "Reiknað út frá reikningunum þínum. Þetta er áætlun: athugaðu hjá bókaranum eða á gjaldareikningnum þínum.",
+  "Ce trimestre": "Þessi ársfjórðungur",
+  "Votre taux de charges (%)": "Gjaldahlutfall þitt (%)",
+  "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Hlutfallið af gjaldareikningnum eða frá bókaranum. Það helst í þessum síma.",
+  "Changer le taux de charges": "Breyta gjaldahlutfalli",
 };
 export default textes;

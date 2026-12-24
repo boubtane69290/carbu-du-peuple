@@ -3229,5 +3229,16 @@ const textes: Record<string, string> = {
   "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "The customer scans this code with their phone camera and saves your contact.",
   "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Add your phone and e-mail in Quotes, \"Edit my invoicing details\".",
   "Envoyer ma carte (fichier contact)": "Send my card (contact file)",
+  "Facturé HT": "Invoiced excl. VAT",
+  "TVA facturée (à reverser)": "VAT invoiced (to pay back)",
+  "Charges ({a} %)": "Contributions ({a} %)",
+  "À mettre de côté": "To set aside",
+  "L'argent à mettre de côté": "Money to set aside",
+  "L'argent à mettre de côté (TVA, charges)": "Money to set aside (VAT, contributions)",
+  "Calculé à partir de vos factures. C'est une estimation : vérifiez avec votre comptable ou votre compte URSSAF.": "Worked out from your invoices. It is an estimate: check with your accountant or your social contributions account.",
+  "Ce trimestre": "This quarter",
+  "Votre taux de charges (%)": "Your contribution rate (%)",
+  "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "The rate from your social contributions account or from your accountant. It stays on this phone.",
+  "Changer le taux de charges": "Change the contribution rate",
 };
 export default textes;

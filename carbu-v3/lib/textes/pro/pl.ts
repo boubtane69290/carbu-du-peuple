@@ -3229,5 +3229,16 @@ const textes: Record<string, string> = {
   "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Klient skanuje ten kod aparatem w telefonie i zapisuje Twój kontakt.",
   "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Dodaj telefon i e-mail w Wyceny, „Zmień moje dane do faktur\".",
   "Envoyer ma carte (fichier contact)": "Wyślij wizytówkę (plik kontaktu)",
+  "Facturé HT": "Zafakturowano netto",
+  "TVA facturée (à reverser)": "Zafakturowany VAT (do odprowadzenia)",
+  "Charges ({a} %)": "Składki ({a} %)",
+  "À mettre de côté": "Do odłożenia",
+  "L'argent à mettre de côté": "Pieniądze do odłożenia",
+  "L'argent à mettre de côté (TVA, charges)": "Pieniądze do odłożenia (VAT, składki)",
+  "Calculé à partir de vos factures. C'est une estimation : vérifiez avec votre comptable ou votre compte URSSAF.": "Obliczone na podstawie faktur. To szacunek: sprawdź z księgowym lub na koncie składek.",
+  "Ce trimestre": "Ten kwartał",
+  "Votre taux de charges (%)": "Twoja stawka składek (%)",
+  "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Stawka z konta składek lub od księgowego. Zostaje w tym telefonie.",
+  "Changer le taux de charges": "Zmień stawkę składek",
 };
 export default textes;

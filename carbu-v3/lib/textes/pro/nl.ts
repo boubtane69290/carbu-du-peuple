@@ -3229,5 +3229,16 @@ const textes: Record<string, string> = {
   "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "De klant scant deze code met de camera van zijn telefoon en bewaart uw contact.",
   "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Voeg uw telefoon en e-mail toe bij Offertes, „Mijn factuurgegevens wijzigen\".",
   "Envoyer ma carte (fichier contact)": "Mijn kaartje sturen (contactbestand)",
+  "Facturé HT": "Gefactureerd excl. btw",
+  "TVA facturée (à reverser)": "Gefactureerde btw (af te dragen)",
+  "Charges ({a} %)": "Lasten ({a} %)",
+  "À mettre de côté": "Opzij te zetten",
+  "L'argent à mettre de côté": "Geld om opzij te zetten",
+  "L'argent à mettre de côté (TVA, charges)": "Geld om opzij te zetten (btw, lasten)",
+  "Calculé à partir de vos factures. C'est une estimation : vérifiez avec votre comptable ou votre compte URSSAF.": "Berekend uit uw facturen. Het is een schatting: controleer het met uw boekhouder of uw bijdragerekening.",
+  "Ce trimestre": "Dit kwartaal",
+  "Votre taux de charges (%)": "Uw lastenpercentage (%)",
+  "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Het percentage van uw bijdragerekening of van uw boekhouder. Het blijft op deze telefoon.",
+  "Changer le taux de charges": "Lastenpercentage wijzigen",
 };
 export default textes;

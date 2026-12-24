@@ -1,6 +1,7 @@
 "use client";
 // Devis, factures et avoirs pour tous les métiers. Une facture émise ne change plus : on la corrige par un avoir.
 // Aucun paiement n'est enregistré ici : l'application n'est pas un logiciel de caisse.
+import { ArgentDeCote } from "@/components/pro/Cote36";
 import { ChiffresDuMois } from "@/components/pro/Chiffres26";
 import { LignesTypes } from "@/components/pro/Demarrer25";
 import { cache } from "@/components/pro/Roles18";
@@ -1044,6 +1045,7 @@ export default function Ventes(p: PropsPro) {
       <div className={carte}><p className="text-gris">{T("Facturé cette année")}</p><p className="text-2xl font-extrabold">{argent(factureAn)}</p></div>
       <AuMois t={t} />
       <ChiffresDuMois t={t} />
+      <ArgentDeCote t={t} />
       <EnRetard t={t} />
       <DevisAExpirer t={t} />
       {toutes.length > 0 && <SousOnglets nom={T("Afficher")} valeur={vue} changer={setVue} choix={[["tout", T("Tout")], ["devis", T("Devis")], ["facture", T("Factures et avoirs")]]} />}

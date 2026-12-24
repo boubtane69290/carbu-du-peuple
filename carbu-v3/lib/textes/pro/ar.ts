@@ -3229,5 +3229,16 @@ const textes: Record<string, string> = {
   "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "يمسح العميل هذا الرمز بكاميرا هاتفه ويحفظ جهة اتصالك.",
   "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "أضف هاتفك وبريدك في عروض الأسعار، «تعديل معلومات الفوترة».",
   "Envoyer ma carte (fichier contact)": "إرسال بطاقتي (ملف جهة اتصال)",
+  "Facturé HT": "المفوتر دون ضريبة",
+  "TVA facturée (à reverser)": "الضريبة المفوترة (يجب دفعها للدولة)",
+  "Charges ({a} %)": "الأعباء ({a} %)",
+  "À mettre de côté": "المبلغ الواجب ادخاره",
+  "L'argent à mettre de côté": "المال الواجب ادخاره",
+  "L'argent à mettre de côté (TVA, charges)": "المال الواجب ادخاره (الضريبة، الأعباء)",
+  "Calculé à partir de vos factures. C'est une estimation : vérifiez avec votre comptable ou votre compte URSSAF.": "محسوب من فواتيرك. إنه تقدير: تحقق منه مع محاسبك أو حساب الاشتراكات الاجتماعية.",
+  "Ce trimestre": "هذا الربع",
+  "Votre taux de charges (%)": "نسبة أعبائك (%)",
+  "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "النسبة من حساب الاشتراكات أو التي يعطيك إياها محاسبك. تبقى على هذا الهاتف.",
+  "Changer le taux de charges": "تغيير نسبة الأعباء",
 };
 export default textes;

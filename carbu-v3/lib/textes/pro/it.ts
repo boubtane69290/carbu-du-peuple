@@ -3229,5 +3229,16 @@ const textes: Record<string, string> = {
   "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Il cliente scansiona questo codice con la fotocamera del telefono e salva il suo contatto.",
   "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Aggiunga telefono ed e-mail in Preventivi, «Modifica i miei dati di fatturazione».",
   "Envoyer ma carte (fichier contact)": "Inviare il mio biglietto (file contatto)",
+  "Facturé HT": "Fatturato IVA esclusa",
+  "TVA facturée (à reverser)": "IVA fatturata (da versare)",
+  "Charges ({a} %)": "Contributi ({a} %)",
+  "À mettre de côté": "Da mettere da parte",
+  "L'argent à mettre de côté": "I soldi da mettere da parte",
+  "L'argent à mettre de côté (TVA, charges)": "I soldi da mettere da parte (IVA, contributi)",
+  "Calculé à partir de vos factures. C'est une estimation : vérifiez avec votre comptable ou votre compte URSSAF.": "Calcolato dalle sue fatture. È una stima: verifichi con il commercialista o il suo conto contributivo.",
+  "Ce trimestre": "Questo trimestre",
+  "Votre taux de charges (%)": "La sua aliquota contributiva (%)",
+  "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "L'aliquota del suo conto contributivo o quella del commercialista. Resta su questo telefono.",
+  "Changer le taux de charges": "Cambiare l'aliquota contributiva",
 };
 export default textes;

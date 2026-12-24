@@ -3229,5 +3229,16 @@ const textes: Record<string, string> = {
   "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Klijent skenira ovaj kôd kamerom mobitela i sprema vaš kontakt.",
   "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Dodajte telefon i e-poštu u Ponude, „Uredi moje podatke za račune\".",
   "Envoyer ma carte (fichier contact)": "Pošalji posjetnicu (datoteka kontakta)",
+  "Facturé HT": "Fakturirano bez PDV-a",
+  "TVA facturée (à reverser)": "Fakturirani PDV (za uplatu)",
+  "Charges ({a} %)": "Doprinosi ({a} %)",
+  "À mettre de côté": "Za odvojiti",
+  "L'argent à mettre de côté": "Novac za odvojiti",
+  "L'argent à mettre de côté (TVA, charges)": "Novac za odvojiti (PDV, doprinosi)",
+  "Calculé à partir de vos factures. C'est une estimation : vérifiez avec votre comptable ou votre compte URSSAF.": "Izračunato iz vaših računa. To je procjena: provjerite s knjigovođom ili na računu doprinosa.",
+  "Ce trimestre": "Ovo tromjesečje",
+  "Votre taux de charges (%)": "Vaša stopa doprinosa (%)",
+  "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Stopa s računa doprinosa ili od knjigovođe. Ostaje na ovom mobitelu.",
+  "Changer le taux de charges": "Promijeni stopu doprinosa",
 };
 export default textes;

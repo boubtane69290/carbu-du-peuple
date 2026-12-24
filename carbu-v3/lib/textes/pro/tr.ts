@@ -3229,5 +3229,16 @@ const textes: Record<string, string> = {
   "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Müşteri bu kodu telefon kamerasıyla tarar ve kişinizi kaydeder.",
   "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Telefonunuzu ve e-postanızı Teklifler, «Fatura bilgilerimi değiştir» bölümüne ekleyin.",
   "Envoyer ma carte (fichier contact)": "Kartımı gönder (kişi dosyası)",
+  "Facturé HT": "Faturalanan (KDV hariç)",
+  "TVA facturée (à reverser)": "Faturalanan KDV (ödenecek)",
+  "Charges ({a} %)": "Giderler (%{a})",
+  "À mettre de côté": "Kenara ayrılacak",
+  "L'argent à mettre de côté": "Kenara ayrılacak para",
+  "L'argent à mettre de côté (TVA, charges)": "Kenara ayrılacak para (KDV, giderler)",
+  "Calculé à partir de vos factures. C'est une estimation : vérifiez avec votre comptable ou votre compte URSSAF.": "Faturalarınızdan hesaplandı. Bu bir tahmindir: muhasebeciniz veya prim hesabınızla kontrol edin.",
+  "Ce trimestre": "Bu çeyrek",
+  "Votre taux de charges (%)": "Gider oranınız (%)",
+  "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Prim hesabınızdaki veya muhasebecinizin verdiği oran. Bu telefonda kalır.",
+  "Changer le taux de charges": "Gider oranını değiştir",
 };
 export default textes;

@@ -3229,5 +3229,16 @@ const textes: Record<string, string> = {
   "Le client scanne ce code avec l'appareil photo de son téléphone et enregistre votre contact.": "Der Kunde scannt diesen Code mit der Handykamera und speichert Ihren Kontakt.",
   "Ajoutez votre téléphone et votre e-mail dans Devis, « Modifier mes informations de facturation ».": "Fügen Sie Telefon und E-Mail unter Angebote, „Meine Rechnungsangaben ändern\" hinzu.",
   "Envoyer ma carte (fichier contact)": "Meine Karte senden (Kontaktdatei)",
+  "Facturé HT": "Berechnet netto",
+  "TVA facturée (à reverser)": "Berechnete MwSt. (abzuführen)",
+  "Charges ({a} %)": "Abgaben ({a} %)",
+  "À mettre de côté": "Zurücklegen",
+  "L'argent à mettre de côté": "Geld zum Zurücklegen",
+  "L'argent à mettre de côté (TVA, charges)": "Geld zum Zurücklegen (MwSt., Abgaben)",
+  "Calculé à partir de vos factures. C'est une estimation : vérifiez avec votre comptable ou votre compte URSSAF.": "Aus Ihren Rechnungen berechnet. Es ist eine Schätzung: Prüfen Sie es mit Ihrem Steuerberater oder Ihrem Beitragskonto.",
+  "Ce trimestre": "Dieses Quartal",
+  "Votre taux de charges (%)": "Ihr Abgabensatz (%)",
+  "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Der Satz aus Ihrem Beitragskonto oder von Ihrem Steuerberater. Er bleibt auf diesem Handy.",
+  "Changer le taux de charges": "Abgabensatz ändern",
 };
 export default textes;
