@@ -3405,5 +3405,7 @@ const textes: Record<string, string> = {
   "Factures": "Reikningar",
   "Comptabilité : rapports du jour, du mois, de l'année…": "Bókhald: skýrslur fyrir dag, mánuð, ár…",
   "Date": "Dagsetning",
+  "Facture électronique : le PDF contient aussi le fichier Factur-X que les logiciels de vos clients lisent tout seuls.": "Rafrænn reikningur: PDF-skjalið inniheldur líka Factur-X skrána sem hugbúnaður viðskiptavina les sjálfur.",
+  "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Bættu við SIREN og heimilisfangi í „Breyta reikningsupplýsingum mínum\" fyrir fullgildan rafrænan reikning.",
 };
 export default textes;

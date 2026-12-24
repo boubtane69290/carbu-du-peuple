@@ -3405,5 +3405,7 @@ const textes: Record<string, string> = {
   "Factures": "Invoices",
   "Comptabilité : rapports du jour, du mois, de l'année…": "Accounts: reports for the day, month, year…",
   "Date": "Date",
+  "Facture électronique : le PDF contient aussi le fichier Factur-X que les logiciels de vos clients lisent tout seuls.": "Electronic invoice: the PDF also contains the Factur-X file that your customers' software reads by itself.",
+  "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Add your SIREN and address in \"Edit my invoicing details\" for a complete electronic invoice.",
 };
 export default textes;

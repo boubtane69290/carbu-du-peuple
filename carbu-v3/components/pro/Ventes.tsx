@@ -13,7 +13,8 @@ import Partager from "@/components/Partager";
 import { Coche } from "@/components/pro/Accueil";
 import { Signature } from "@/components/pro/Signature";
 import { Bloc, Bouton, carte, Choix, Formulaire, Plus, SousOnglets, Texte } from "@/components/pro/ui";
-import { type DocumentDessin, enregistrer, partagerFichier, versImage, versPdf } from "@/lib/dessin-document";
+import { type DocumentDessin, enregistrer, type PieceFacturX, partagerFichier, versImage, versPdf } from "@/lib/dessin-document";
+import { SRGB_ICC, type Vendeur, versFacturX, xmpFacturX } from "@/lib/facturx";
 import { telecharger, versTableur } from "@/lib/export-pro";
 import { comprendre, type Dictee, type LigneDictee } from "@/lib/dictee-devis";
 import { nomFec, versFec } from "@/lib/fec";
@@ -33,6 +34,13 @@ const TITRE = { devis: "Devis n° {a}", facture: "Facture n° {a}", avoir: "Avoi
 const BROUILLON = { devis: "Devis pas encore envoyé", facture: "Facture en brouillon, sans valeur", avoir: "Avoir en brouillon, sans valeur", acompte: "Facture d'acompte en brouillon, sans valeur", situation: "Facture de situation en brouillon, sans valeur" } as const;
 const nomCourt = (v: Vente) => (v.numero ? T(COURT[sorte(v)], { a: v.numero }) : T(BROUILLON[sorte(v)]));
 const titreDoc = (v: Vente) => (v.numero ? T(TITRE[sorte(v)], { a: v.numero }) : T(BROUILLON[sorte(v)]));
+/** Paquet 49 : une facture ou un avoir émis part au format Factur-X (PDF lisible + fichier XML pour les logiciels). */
+export function pieceFacturX(v: Vente, t?: Tableau | null): PieceFacturX | undefined {
+  if (v.type === "devis" || !v.numero || v.statut === "brouillon") return undefined;
+  const f = (v.vendeur ?? { nom: t?.structure.nom, ...(t?.facturation ?? {}) }) as Vendeur;
+  return { xml: versFacturX(v, f, [], v.details?.mode_paiement ? texteMode(v.details.mode_paiement, (f as Record<string, string>).delai) : ""), xmp: xmpFacturX(titreDoc(v), new Date()), icc: Uint8Array.from(atob(SRGB_ICC), (c) => c.charCodeAt(0)) };
+}
+
 /** Le mode de paiement écrit en toutes lettres, dans la langue de l'écran. */
 export const texteMode = (code: string, delai?: string) => { const m = MODES_PAIEMENT.find(([k]) => k === code); return m ? T(m[1], { a: delai || "30" }) : code; };
 const texteMoyens = (s: string) => s.split(/\s*,\s*/).filter(Boolean).map((x) => T(x)).join(", ");
@@ -749,7 +757,7 @@ function Feuille({ v, t, fermer, auto = false }: { v: Vente; t: Tableau; fermer:
     setEtat(T("Un instant…"));
     try {
       const dd = { ...d, rtl: document.documentElement.dir === "rtl" };
-      const b = quoi === "image" ? await versImage(dd) : await versPdf(dd);
+      const b = quoi === "image" ? await versImage(dd) : await versPdf(dd, pieceFacturX(v, t));
       const nom = nomFichier(v, quoi === "image" ? "jpg" : "pdf");
       if (quoi === "email") {
         const sujet = `${d.titre}${v.numero ? ` ${v.numero}` : ""} · ${t.facturation?.raison || t.structure.nom}`;
@@ -783,7 +791,7 @@ function Feuille({ v, t, fermer, auto = false }: { v: Vente; t: Tableau; fermer:
     let fini = false;
     (async () => {
       try {
-        const b = await versPdf({ ...d, rtl: document.documentElement.dir === "rtl" });
+        const b = await versPdf({ ...d, rtl: document.documentElement.dir === "rtl" }, pieceFacturX(v, t));
         const f = new File([b], nomFichier(v, "pdf"), { type: b.type });
         if (fini || !navigator.canShare?.({ files: [f] })) return;
         await navigator.share({ files: [f], title: d.titre, text: texteEnvoi() });
@@ -796,6 +804,12 @@ function Feuille({ v, t, fermer, auto = false }: { v: Vente; t: Tableau; fermer:
     <div className="feuille-contrat fixed inset-0 z-50 overflow-auto bg-white text-[#141212]" role="dialog" aria-modal="true" aria-label={d.titre}>
       <div className="mx-auto max-w-2xl space-y-4 p-5 text-[0.95rem]">
         <div className="space-y-2 print:hidden">
+          {v.type !== "devis" && v.numero && (
+            <p className="rounded-lg bg-brume p-3 text-sm">
+              {T("Facture électronique : le PDF contient aussi le fichier Factur-X que les logiciels de vos clients lisent tout seuls.")}
+              {!(v.vendeur ?? t.facturation)?.siren && <span className="mt-1 block font-semibold text-perte">{T("Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.")}</span>}
+            </p>
+          )}
           {auto && <p role="status" className="rounded-lg border-s-8 border-gain bg-brume p-3 font-semibold">{T("{a} est prêt. Touchez « Partager au client » et choisissez WhatsApp, SMS ou e-mail.", { a: d.titre })}</p>}
           <div className="grid grid-cols-2 gap-2">
             <Bouton onClick={() => fichier("partager")}>{T("Partager au client")}</Bouton>

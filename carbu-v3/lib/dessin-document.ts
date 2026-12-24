@@ -231,7 +231,10 @@ export async function versImage(d: DocumentDessin): Promise<Blob> {
 }
 
 /** Un PDF de pages A4 : chaque page est une image, coupée entre deux lignes. */
-export async function versPdf(d: DocumentDessin): Promise<Blob> {
+/** Pièce jointe Factur-X : le fichier XML et les métadonnées XMP (paquet 49). */
+export interface PieceFacturX { xml: string; xmp: string; icc: Uint8Array }
+
+export async function versPdf(d: DocumentDessin, fx?: PieceFacturX): Promise<Blob> {
   const { toile, coupes } = await dessiner(d);
   const pages: HTMLCanvasElement[] = [];
   let haut = 0;
@@ -252,17 +255,19 @@ export async function versPdf(d: DocumentDessin): Promise<Blob> {
     haut = bas;
   }
   const images = await Promise.all(pages.map(async (p) => new Uint8Array(await (await enJpeg(p)).arrayBuffer())));
-  return pdf(images);
+  return pdf(images, fx);
 }
 
 /** Le plus petit PDF possible : une image JPEG pleine page par page. */
-function pdf(jpegs: Uint8Array[]): Blob {
-  const morceaux: (string | Uint8Array)[] = [];
+function pdf(jpegs: Uint8Array[], fx?: PieceFacturX): Blob {
+  const enc = new TextEncoder();
+  const morceaux: Uint8Array[] = [];
   const decalages: number[] = [];
   let taille = 0;
   const ajouter = (x: string | Uint8Array) => {
-    morceaux.push(x);
-    taille += typeof x === "string" ? new TextEncoder().encode(x).length : x.length;
+    const o = typeof x === "string" ? enc.encode(x) : x;
+    morceaux.push(o);
+    taille += o.length;
   };
   const objet = (n: number, corps: (string | Uint8Array)[]) => {
     decalages[n] = taille;
@@ -270,10 +275,15 @@ function pdf(jpegs: Uint8Array[]): Blob {
     corps.forEach(ajouter);
     ajouter("\nendobj\n");
   };
-  ajouter("%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n");
+  ajouter(fx ? "%PDF-1.7\n%\u00e2\u00e3\u00cf\u00d3\n" : "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n");
   const nb = jpegs.length;
   const kids = jpegs.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
-  objet(1, ["<< /Type /Catalog /Pages 2 0 R >>"]);
+  const apres = 3 + nb * 3; // numéros libres après les pages
+  // Factur-X : métadonnées, fichier XML joint, profil de couleurs (PDF/A-3).
+  const [META, FICHIER, SPEC, ICC, INTENT] = [apres, apres + 1, apres + 2, apres + 3, apres + 4];
+  objet(1, [fx
+    ? `<< /Type /Catalog /Pages 2 0 R /Metadata ${META} 0 R /AF [${SPEC} 0 R] /Names << /EmbeddedFiles << /Names [(factur-x.xml) ${SPEC} 0 R] >> >> /OutputIntents [${INTENT} 0 R] /PageMode /UseAttachments >>`
+    : "<< /Type /Catalog /Pages 2 0 R >>"]);
   objet(2, [`<< /Type /Pages /Kids [${kids}] /Count ${nb} >>`]);
   jpegs.forEach((j, i) => {
     const page = 3 + i * 3;
@@ -282,13 +292,24 @@ function pdf(jpegs: Uint8Array[]): Blob {
     objet(page + 1, [`<< /Type /XObject /Subtype /Image /Width ${L} /Height ${PAGE} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>\nstream\n`, j, "\nendstream"]);
     objet(page + 2, [`<< /Length ${contenu.length} >>\nstream\n${contenu}\nendstream`]);
   });
+  let total = apres;
+  if (fx) {
+    const xmp = enc.encode(fx.xmp), xml = enc.encode(fx.xml);
+    const maintenant = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+    objet(META, [`<< /Type /Metadata /Subtype /XML /Length ${xmp.length} >>\nstream\n`, xmp, "\nendstream"]);
+    objet(FICHIER, [`<< /Type /EmbeddedFile /Subtype /text#2Fxml /Params << /ModDate (D:${maintenant}Z) /Size ${xml.length} >> /Length ${xml.length} >>\nstream\n`, xml, "\nendstream"]);
+    objet(SPEC, [`<< /Type /Filespec /F (factur-x.xml) /UF (factur-x.xml) /Desc (Factur-X Invoice) /AFRelationship /Data /EF << /F ${FICHIER} 0 R /UF ${FICHIER} 0 R >> >>`]);
+    objet(ICC, [`<< /N 3 /Length ${fx.icc.length} >>\nstream\n`, fx.icc, "\nendstream"]);
+    objet(INTENT, [`<< /Type /OutputIntent /S /GTS_PDFA1 /OutputConditionIdentifier (sRGB) /Info (sRGB IEC61966-2.1) /DestOutputProfile ${ICC} 0 R >>`]);
+    total = INTENT + 1;
+  }
   const xref = taille;
-  const total = 3 + nb * 3;
   let table = `xref\n0 ${total}\n0000000000 65535 f \n`;
   for (let n = 1; n < total; n++) table += `${String(decalages[n]).padStart(10, "0")} 00000 n \n`;
   ajouter(table);
-  ajouter(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
-  return new Blob(morceaux.map((x) => (typeof x === "string" ? new TextEncoder().encode(x) : x)) as BlobPart[], { type: "application/pdf" });
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, "0")).join("");
+  ajouter(`trailer\n<< /Size ${total} /Root 1 0 R /ID [<${id}> <${id}>] >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(morceaux as BlobPart[], { type: "application/pdf" });
 }
 
 export function enregistrer(nom: string, b: Blob) {

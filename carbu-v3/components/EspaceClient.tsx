@@ -4,7 +4,7 @@
 import { PrendreRendezVous } from "@/components/pro/Rdv27";
 import { useEffect, useState } from "react";
 import ChoixLangue from "@/components/ChoixLangue";
-import { lignesDocument, nomFichier, VueDocument } from "@/components/pro/Ventes";
+import { lignesDocument, nomFichier, pieceFacturX, VueDocument } from "@/components/pro/Ventes";
 import config from "@/data/config.json";
 import { enregistrer, versPdf } from "@/lib/dessin-document";
 import { locale, serveur as S, t as T, useLangue } from "@/lib/langue";
@@ -135,7 +135,7 @@ function Document({ v, e, fermer }: { v: Vente & { structure: string }; e: Espac
       <button type="button" onClick={fermer} className="min-h-11 font-semibold underline underline-offset-4 print:hidden">{T("← Tous vos documents")}</button>
       <VueDocument d={d} />
       <div className="grid grid-cols-2 gap-2 print:hidden">
-        <button type="button" onClick={async () => { try { enregistrer(nomFichier(v, "pdf"), await versPdf({ ...d, rtl: document.documentElement.dir === "rtl" })); } catch { setMsg(T("Le fichier n'a pas pu être créé. Réessayez.")); } }} className={`${bouton} border-2 border-route text-route`}>{T("Enregistrer en PDF")}</button>
+        <button type="button" onClick={async () => { try { enregistrer(nomFichier(v, "pdf"), await versPdf({ ...d, rtl: document.documentElement.dir === "rtl" }, pieceFacturX(v))); } catch { setMsg(T("Le fichier n'a pas pu être créé. Réessayez.")); } }} className={`${bouton} border-2 border-route text-route`}>{T("Enregistrer en PDF")}</button>
         <button type="button" onClick={() => window.print()} className={`${bouton} border-2 border-route text-route`}>{T("Imprimer")}</button>
       </div>
       {resume?.lien && <a href={`/signer#${resume.lien}`} className={`${bouton} flex items-center justify-center bg-route text-white print:hidden`}>{T("Lire et signer")}</a>}

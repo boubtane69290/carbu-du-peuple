@@ -3405,5 +3405,7 @@ const textes: Record<string, string> = {
   "Factures": "الفواتير",
   "Comptabilité : rapports du jour, du mois, de l'année…": "المحاسبة: تقارير اليوم والشهر والسنة…",
   "Date": "التاريخ",
+  "Facture électronique : le PDF contient aussi le fichier Factur-X que les logiciels de vos clients lisent tout seuls.": "فاتورة إلكترونية: يحتوي ملف PDF أيضاً على ملف Factur-X الذي تقرؤه برامج عملائك تلقائياً.",
+  "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "أضف رقم SIREN وعنوانك في «تعديل معلومات الفوترة» لفاتورة إلكترونية كاملة.",
 };
 export default textes;
