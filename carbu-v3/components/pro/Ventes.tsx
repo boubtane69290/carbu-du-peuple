@@ -448,8 +448,6 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
           )}
           <Texte nom={T("Objet")} placeholder={T("Facultatif : réparation, course du 12 mars…")} maxLength={200} valeur={objet} changer={setObjet} />
           <Dicter ajouter={(x) => setObjet(suite(objet, x).slice(0, 200))} />
-          <Choix nom={T("Ce que vous vendez")} valeur={categorie} changer={(x) => setCategorie(x as Vente["categorie"])} options={NOMS_CATEGORIE.map(([k, n]) => [k, T(n)])} />
-          {categorie !== "PS" && <Texte nom={T("Adresse de livraison, si elle est différente")} maxLength={300} valeur={libre.livraison ?? ""} changer={(x) => setLibre({ ...libre, livraison: x })} />}
           {m.details.map((d) => <Texte key={d} nom={T(NOMS_DETAILS[d])} maxLength={120} valeur={details[d] ?? ""} changer={(x) => setDetails({ ...details, [d]: x })} />)}
           {type !== "avoir" && (
             <ListeLibre memoire="modes" max={80} nom={T("Mode de paiement")} valeur={details.mode_paiement ?? ""} vide={T("Ne pas l'écrire")} autre={T("Autre mode de paiement")} placeholder={T("ex. 50 % au début, 50 % à la fin")} changer={(x) => { const y = { ...details }; if (x) y.mode_paiement = x; else delete y.mode_paiement; setDetails(y); }}
@@ -465,8 +463,13 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
               <button type="button" onClick={() => { const x = { ...details }; delete x[d]; setDetails(x); }} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>
             </div>
           ))}
+          {/* Les détails facultatifs, repliés pour garder le devis court (paquet 53). */}
+          <Plus>
+          <Choix nom={T("Ce que vous vendez")} valeur={categorie} changer={(x) => setCategorie(x as Vente["categorie"])} options={NOMS_CATEGORIE.map(([k, n]) => [k, T(n)])} />
+          {categorie !== "PS" && <Texte nom={T("Adresse de livraison, si elle est différente")} maxLength={300} valeur={libre.livraison ?? ""} changer={(x) => setLibre({ ...libre, livraison: x })} />}
           <ChampLibre ajouter={(nom, valeur) => setDetails({ ...details, [nom]: valeur })} pris={Object.keys(details)} />
           <Texte nom={T("Date de la prestation ou de la vente")} type="date" valeur={datePrestation} changer={setDatePrestation} />
+          </Plus>
           {type === "facture" && (
             <ChoixLibre nom={T("Date limite de paiement")} valeur={echeance} changer={setEcheance} type="date"
               options={[["", T("Selon mon délai habituel")], [dansJours(0), T("À réception")], ...[15, 30, 45, 60].map((n): [string, string] => [dansJours(n), T("{n} jours", { n })])]} />
