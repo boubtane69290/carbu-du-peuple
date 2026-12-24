@@ -19,7 +19,12 @@ const FAMILLES: [string, Entree[]][] = [
   ["Chantiers et clients", [
     ["Chantiers", "chantiers", ["?Chantiers", "Chantiers et courses"], "chantiers"], ["Planning de l'équipe", "chantiers", ["Planning de l'équipe"], "chantiers", "trajets"],
     ["Missions jour par jour", "flotte", ["Planning de l'équipe"], "missions", "trajets"],
-    ["Clients", "gestion", ["Clients"]], ["Stock et outils", "gestion", ["Stock et outils"], "stock"],
+    ["Clients", "gestion", ["Clients"]], ["Stock et entrepôts", "gestion", ["Stock et entrepôts"], "stock", undefined, (_t, d) => !(d("equipe") || d("trajets") || d("entretien") || d("comptabilite"))],
+    ["Stock et pièces", "journee", ["Stock et entrepôts"], "stock", undefined, (_t, d) => d("equipe") || d("trajets") || d("entretien") || d("comptabilite")],
+    ["Commandes aux fournisseurs", "gestion", ["Stock et entrepôts", "Commandes"], "stock", undefined, (_t, d) => !(d("equipe") || d("trajets") || d("entretien") || d("comptabilite"))],
+    ["Préparation et expédition", "gestion", ["Stock et entrepôts", "Préparations"], "stock", undefined, (_t, d) => !(d("equipe") || d("trajets") || d("entretien") || d("comptabilite"))],
+    ["Inventaire", "gestion", ["Stock et entrepôts", "Inventaire"], "stock", undefined, (_t, d) => !(d("equipe") || d("trajets") || d("entretien") || d("comptabilite"))],
+    ["Outils prêtés", "gestion", ["Outils prêtés"], "stock"],
     ["Atelier", "journee", ["Atelier"], "atelier"], ["Locations et prêts", "flotte", ["Locations"], undefined, "trajets"],
   ]],
   ["Équipe", [

@@ -1905,6 +1905,25 @@ begin
         'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end, 'acces', acces) order by nom), '[]')
       from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta)),
     -- Les clés confiées : toutes pour le chef, celles qu'on a soi-même pour les autres.
+    'logistique', jsonb_build_object(
+      'lieux', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'nom', l.nom, 'type', l.type, 'vehicule', l.vehicule_id, 'actif', l.actif) order by l.type, l.nom), '[]')
+        from carbu.lieux_stock l where l.structure_id = p_structure and l.actif),
+      'articles', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'nom', a.nom, 'reference', a.reference, 'code', a.code, 'unite', a.unite,
+          'achat', case when compta or trajets then a.prix_achat end, 'fournisseur', a.fournisseur_id, 'ref_fournisseur', a.ref_fournisseur, 'delai', a.delai_jours,
+          'seuil_commande', a.seuil_commande, 'seuil_rupture', a.seuil_rupture,
+          'stocks', (select coalesce(jsonb_agg(jsonb_build_object('lieu', st.lieu_id, 'q', st.quantite, 'ou', st.emplacement)), '[]') from carbu.stocks st where st.article_id = a.id)) order by a.nom), '[]')
+        from carbu.articles a where a.structure_id = p_structure and a.actif),
+      'mouvements', (select coalesce(jsonb_agg(x.j order by x.le desc), '[]') from (
+        select mv.le, jsonb_build_object('id', mv.id, 'article', mv.article_id, 'lieu', mv.lieu_id, 'vers', mv.vers_lieu, 'projet', mv.projet_id, 'motif', mv.motif,
+          'delta', mv.delta, 'apres', mv.apres, 'nom', mm.nom, 'note', mv.note, 'le', mv.le) as j
+        from carbu.mouvements mv left join carbu.membres mm on mm.id = mv.membre_id where mv.structure_id = p_structure order by mv.le desc limit 300) x),
+      'commandes', (select coalesce(jsonb_agg(x.j order by x.cree_le desc), '[]') from (
+        select c.cree_le, jsonb_build_object('id', c.id, 'fournisseur', c.fournisseur_id, 'statut', c.statut, 'lignes', c.lignes, 'suivi', c.suivi, 'cree_le', c.cree_le, 'maj_le', c.maj_le) as j
+        from carbu.commandes c where c.structure_id = p_structure and (c.statut in ('a_envoyer', 'envoyee') or c.maj_le > now() - interval '120 days') order by c.cree_le desc limit 200) x),
+      'preparations', (select coalesce(jsonb_agg(x.j order by x.cree_le desc), '[]') from (
+        select pr.cree_le, jsonb_build_object('id', pr.id, 'nom', pr.nom, 'projet', pr.projet_id, 'lieu', pr.lieu_id, 'vers', pr.vers_lieu, 'statut', pr.statut,
+          'lignes', pr.lignes, 'suivi', pr.suivi, 'sortie_faite', pr.sortie_faite, 'maj_le', pr.maj_le) as j
+        from carbu.preparations pr where pr.structure_id = p_structure and (pr.statut <> 'livree' or pr.maj_le > now() - interval '60 days') order by pr.cree_le desc limit 200) x)),
     'phrases', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'texte', f.texte, 'par', f.membre_id) order by f.cree_le desc), '[]')
       from carbu.phrases f where f.structure_id = p_structure),
     'cles', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'projet', c.projet_id, 'libelle', c.libelle, 'membre', c.membre_id, 'nom', m.nom,
@@ -3707,6 +3726,391 @@ begin
 end $$;
 
 /* ------------------------------ Droits d'appel ------------------------------ */
+
+-- Paquet 23 : logistique, stock et entrepôts.
+-- Lieux de stock : entrepôt, agence ou secteur, ou un véhicule (le stock de la camionnette).
+create table if not exists carbu.lieux_stock (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  nom text not null check (length(trim(nom)) between 1 and 120),
+  type text not null default 'entrepot' check (type in ('entrepot', 'agence', 'vehicule')),
+  vehicule_id uuid references carbu.vehicules on delete cascade,
+  actif boolean not null default true,
+  cree_le timestamptz not null default now()
+);
+create index if not exists lieux_stock_structure on carbu.lieux_stock (structure_id);
+create unique index if not exists lieux_stock_vehicule on carbu.lieux_stock (vehicule_id) where vehicule_id is not null;
+alter table carbu.lieux_stock enable row level security;
+
+-- Fiche article : référence, code-barres ou QR, fournisseur attitré, seuils.
+create table if not exists carbu.articles (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  nom text not null check (length(trim(nom)) between 1 and 160),
+  reference text not null default '' check (length(reference) <= 60),
+  code text not null default '' check (length(code) <= 80),
+  unite text not null default '' check (length(unite) <= 20),
+  prix_achat numeric(12, 2) check (prix_achat is null or prix_achat between 0 and 1000000),
+  fournisseur_id uuid references carbu.fournisseurs on delete set null,
+  ref_fournisseur text not null default '' check (length(ref_fournisseur) <= 60),
+  delai_jours int check (delai_jours is null or delai_jours between 0 and 365),
+  seuil_commande numeric(12, 2) check (seuil_commande is null or seuil_commande between 0 and 1000000),
+  seuil_rupture numeric(12, 2) check (seuil_rupture is null or seuil_rupture between 0 and 1000000),
+  actif boolean not null default true,
+  cree_le timestamptz not null default now()
+);
+create index if not exists articles_structure on carbu.articles (structure_id);
+alter table carbu.articles enable row level security;
+
+-- La quantité d'un article dans un lieu, et son emplacement exact (Allée B, Rayon 3, Bac 12).
+create table if not exists carbu.stocks (
+  article_id uuid not null references carbu.articles on delete cascade,
+  lieu_id uuid not null references carbu.lieux_stock on delete cascade,
+  quantite numeric(12, 2) not null default 0 check (quantite between 0 and 1000000),
+  emplacement text not null default '' check (length(emplacement) <= 80),
+  primary key (article_id, lieu_id)
+);
+alter table carbu.stocks enable row level security;
+
+-- Historique des entrées et sorties : qui, quand, combien.
+create table if not exists carbu.mouvements (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  article_id uuid not null references carbu.articles on delete cascade,
+  lieu_id uuid not null references carbu.lieux_stock on delete cascade,
+  vers_lieu uuid references carbu.lieux_stock on delete set null,
+  projet_id uuid references carbu.projets on delete set null,
+  motif text not null check (motif in ('entree', 'sortie', 'inventaire', 'transfert', 'livraison', 'preparation')),
+  delta numeric(12, 2) not null,
+  apres numeric(12, 2) not null,
+  membre_id uuid references carbu.membres on delete set null,
+  note text not null default '' check (length(note) <= 200),
+  le timestamptz not null default now()
+);
+create index if not exists mouvements_structure on carbu.mouvements (structure_id, le desc);
+alter table carbu.mouvements enable row level security;
+
+-- Commandes aux fournisseurs, puis répartition de la livraison.
+create table if not exists carbu.commandes (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  fournisseur_id uuid references carbu.fournisseurs on delete set null,
+  statut text not null default 'a_envoyer' check (statut in ('a_envoyer', 'envoyee', 'recue', 'annulee')),
+  lignes jsonb not null default '[]' check (jsonb_typeof(lignes) = 'array' and jsonb_array_length(lignes) <= 200),
+  suivi text not null default '' check (length(suivi) <= 120),
+  cree_par uuid references carbu.membres on delete set null,
+  cree_le timestamptz not null default now(),
+  maj_le timestamptz not null default now()
+);
+create index if not exists commandes_structure on carbu.commandes (structure_id, cree_le desc);
+alter table carbu.commandes enable row level security;
+
+-- Préparation de commande et expédition : liste avec emplacements, articles cochés, colis validé, puis expédié et livré.
+create table if not exists carbu.preparations (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  nom text not null check (length(trim(nom)) between 1 and 160),
+  projet_id uuid references carbu.projets on delete set null,
+  lieu_id uuid not null references carbu.lieux_stock on delete cascade,
+  vers_lieu uuid references carbu.lieux_stock on delete set null,
+  statut text not null default 'en_preparation' check (statut in ('en_preparation', 'prete', 'expediee', 'livree')),
+  lignes jsonb not null default '[]' check (jsonb_typeof(lignes) = 'array' and jsonb_array_length(lignes) <= 200),
+  suivi text not null default '' check (length(suivi) <= 120),
+  sortie_faite boolean not null default false,
+  cree_par uuid references carbu.membres on delete set null,
+  cree_le timestamptz not null default now(),
+  maj_le timestamptz not null default now()
+);
+create index if not exists preparations_structure on carbu.preparations (structure_id, cree_le desc);
+alter table carbu.preparations enable row level security;
+
+-- Les responsables (trajets, équipe, entretien ou comptabilité) tiennent les fiches, les lieux et les commandes.
+create or replace function carbu.chef_stock(moi carbu.membres) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite');
+$$;
+
+-- Change une quantité et garde la trace. Ne descend jamais sous zéro.
+create or replace function carbu.stock_ajuster(p_structure uuid, p_article uuid, p_lieu uuid, p_delta numeric, p_motif text, p_membre uuid,
+  p_vers uuid default null, p_projet uuid default null, p_note text default '') returns numeric
+language plpgsql security definer set search_path = '' as $$
+declare avant numeric; apres numeric;
+begin
+  if not exists (select 1 from carbu.articles where id = p_article and structure_id = p_structure) then raise exception 'Article introuvable.'; end if;
+  if not exists (select 1 from carbu.lieux_stock where id = p_lieu and structure_id = p_structure) then raise exception 'Lieu de stock introuvable.'; end if;
+  insert into carbu.stocks (article_id, lieu_id, quantite) values (p_article, p_lieu, 0) on conflict do nothing;
+  select quantite into avant from carbu.stocks where article_id = p_article and lieu_id = p_lieu for update;
+  apres := avant + p_delta;
+  if apres < 0 then raise exception 'Pas assez en stock à cet endroit.'; end if;
+  if apres > 1000000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  update carbu.stocks set quantite = apres where article_id = p_article and lieu_id = p_lieu;
+  if p_delta <> 0 or p_motif = 'inventaire' then
+    insert into carbu.mouvements (structure_id, article_id, lieu_id, vers_lieu, projet_id, motif, delta, apres, membre_id, note)
+      values (p_structure, p_article, p_lieu, p_vers, p_projet, p_motif, p_delta, apres, p_membre, left(coalesce(p_note, ''), 200));
+  end if;
+  return apres;
+end $$;
+
+create or replace function public.pro_lieu_stock(p_structure uuid, p_id uuid, p_nom text, p_type text default 'entrepot', p_vehicule uuid default null, p_actif boolean default true) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid;
+begin
+  if not carbu.chef_stock(moi) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if coalesce(p_type, '') not in ('entrepot', 'agence', 'vehicule') then raise exception 'Cette action n''est pas possible.'; end if;
+  if p_type = 'vehicule' and (p_vehicule is null or not exists (select 1 from carbu.vehicules where id = p_vehicule and structure_id = p_structure)) then raise exception 'Véhicule introuvable.'; end if;
+  if length(trim(coalesce(p_nom, ''))) < 1 then raise exception 'Donnez un nom à ce lieu.'; end if;
+  if p_id is null then
+    if (select count(*) from carbu.lieux_stock where structure_id = p_structure) >= 200 then raise exception 'Trop de lieux de stock.'; end if;
+    if p_type = 'vehicule' then
+      select id into v_id from carbu.lieux_stock where vehicule_id = p_vehicule;
+      if found then update carbu.lieux_stock set actif = true, nom = left(trim(p_nom), 120) where id = v_id; return v_id; end if;
+    end if;
+    insert into carbu.lieux_stock (structure_id, nom, type, vehicule_id) values (p_structure, left(trim(p_nom), 120), p_type, case when p_type = 'vehicule' then p_vehicule end) returning id into v_id;
+  else
+    update carbu.lieux_stock set nom = left(trim(p_nom), 120), actif = coalesce(p_actif, true) where id = p_id and structure_id = p_structure returning id into v_id;
+    if v_id is null then raise exception 'Lieu de stock introuvable.'; end if;
+  end if;
+  return v_id;
+end $$;
+
+create or replace function public.pro_article(p_structure uuid, p_id uuid, p_nom text, p_reference text default '', p_code text default '', p_unite text default '',
+  p_achat numeric default null, p_fournisseur uuid default null, p_ref_fournisseur text default '', p_delai int default null,
+  p_seuil_commande numeric default null, p_seuil_rupture numeric default null, p_actif boolean default true) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid; c text := left(trim(coalesce(p_code, '')), 80);
+begin
+  if not carbu.chef_stock(moi) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if length(trim(coalesce(p_nom, ''))) < 1 then raise exception 'Donnez un nom à l''article.'; end if;
+  if p_fournisseur is not null and not exists (select 1 from carbu.fournisseurs where id = p_fournisseur and structure_id = p_structure) then raise exception 'Fournisseur introuvable.'; end if;
+  if coalesce(p_achat, 0) not between 0 and 1000000 or coalesce(p_seuil_commande, 0) not between 0 and 1000000 or coalesce(p_seuil_rupture, 0) not between 0 and 1000000
+    or coalesce(p_delai, 0) not between 0 and 365 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  if c <> '' and exists (select 1 from carbu.articles where structure_id = p_structure and code = c and id is distinct from p_id) then raise exception 'Ce code est déjà sur un autre article.'; end if;
+  if p_id is null then
+    if (select count(*) from carbu.articles where structure_id = p_structure) >= 5000 then raise exception 'Trop d''articles.'; end if;
+    insert into carbu.articles (structure_id, nom, reference, code, unite, prix_achat, fournisseur_id, ref_fournisseur, delai_jours, seuil_commande, seuil_rupture)
+      values (p_structure, left(trim(p_nom), 160), left(trim(coalesce(p_reference, '')), 60), c, left(trim(coalesce(p_unite, '')), 20), p_achat, p_fournisseur,
+        left(trim(coalesce(p_ref_fournisseur, '')), 60), p_delai, p_seuil_commande, p_seuil_rupture) returning id into v_id;
+  else
+    update carbu.articles set nom = left(trim(p_nom), 160), reference = left(trim(coalesce(p_reference, '')), 60), code = c, unite = left(trim(coalesce(p_unite, '')), 20),
+      prix_achat = p_achat, fournisseur_id = p_fournisseur, ref_fournisseur = left(trim(coalesce(p_ref_fournisseur, '')), 60), delai_jours = p_delai,
+      seuil_commande = p_seuil_commande, seuil_rupture = p_seuil_rupture, actif = coalesce(p_actif, true)
+      where id = p_id and structure_id = p_structure returning id into v_id;
+    if v_id is null then raise exception 'Article introuvable.'; end if;
+  end if;
+  return v_id;
+end $$;
+
+create or replace function public.pro_stock_emplacement(p_article uuid, p_lieu uuid, p_emplacement text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s uuid; moi carbu.membres;
+begin
+  select structure_id into s from carbu.articles where id = p_article;
+  moi := carbu.moi(s);
+  if not carbu.chef_stock(moi) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if not exists (select 1 from carbu.lieux_stock where id = p_lieu and structure_id = s) then raise exception 'Lieu de stock introuvable.'; end if;
+  insert into carbu.stocks (article_id, lieu_id, emplacement) values (p_article, p_lieu, left(trim(coalesce(p_emplacement, '')), 80))
+    on conflict (article_id, lieu_id) do update set emplacement = excluded.emplacement;
+end $$;
+
+-- Entrée ou sortie : toute l'équipe peut prendre ou ranger une pièce (la trace dit qui).
+create or replace function public.pro_stock_bouger(p_article uuid, p_lieu uuid, p_quantite numeric, p_sortie boolean, p_projet uuid default null, p_note text default '') returns numeric
+language plpgsql security definer set search_path = '' as $$
+declare s uuid; moi carbu.membres;
+begin
+  select structure_id into s from carbu.articles where id = p_article;
+  moi := carbu.moi(s);
+  if p_quantite is null or p_quantite <= 0 or p_quantite > 1000000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  perform carbu.verifier_projet(s, p_projet);
+  return carbu.stock_ajuster(s, p_article, p_lieu, case when p_sortie then -p_quantite else p_quantite end, case when p_sortie then 'sortie' else 'entree' end, moi.id, null, p_projet, p_note);
+end $$;
+
+-- Transfert d'un lieu à un autre (du dépôt vers la camionnette d'un technicien, par exemple).
+create or replace function public.pro_stock_transfert(p_article uuid, p_de uuid, p_vers uuid, p_quantite numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s uuid; moi carbu.membres;
+begin
+  select structure_id into s from carbu.articles where id = p_article;
+  moi := carbu.moi(s);
+  if p_de = p_vers then raise exception 'Choisissez deux lieux différents.'; end if;
+  if p_quantite is null or p_quantite <= 0 or p_quantite > 1000000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  perform carbu.stock_ajuster(s, p_article, p_de, -p_quantite, 'transfert', moi.id, p_vers);
+  perform carbu.stock_ajuster(s, p_article, p_vers, p_quantite, 'transfert', moi.id, p_de);
+end $$;
+
+-- Inventaire d'un lieu : on donne ce qu'on a compté, l'écart est enregistré.
+create or replace function public.pro_stock_inventaire(p_lieu uuid, p_comptes jsonb) returns int
+language plpgsql security definer set search_path = '' as $$
+declare s uuid; moi carbu.membres; x jsonb; n numeric; avant numeric; ecarts int := 0;
+begin
+  select structure_id into s from carbu.lieux_stock where id = p_lieu;
+  moi := carbu.moi(s);
+  if jsonb_typeof(p_comptes) <> 'array' or jsonb_array_length(p_comptes) > 1000 then raise exception 'Cette action n''est pas possible.'; end if;
+  for x in select * from jsonb_array_elements(p_comptes) loop
+    n := (x->>'quantite')::numeric;
+    if n is null or n < 0 or n > 1000000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+    select coalesce((select quantite from carbu.stocks where article_id = (x->>'article')::uuid and lieu_id = p_lieu), 0) into avant;
+    perform carbu.stock_ajuster(s, (x->>'article')::uuid, p_lieu, n - avant, 'inventaire', moi.id, null, null, 'Inventaire');
+    if n <> avant then ecarts := ecarts + 1; end if;
+  end loop;
+  return ecarts;
+end $$;
+
+-- Commande à un fournisseur : lignes [{article, quantite}].
+create or replace function public.pro_commande(p_structure uuid, p_fournisseur uuid, p_lignes jsonb) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid; propres jsonb;
+begin
+  if not carbu.chef_stock(moi) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p_fournisseur is not null and not exists (select 1 from carbu.fournisseurs where id = p_fournisseur and structure_id = p_structure) then raise exception 'Fournisseur introuvable.'; end if;
+  if jsonb_typeof(p_lignes) <> 'array' or jsonb_array_length(p_lignes) = 0 or jsonb_array_length(p_lignes) > 200 then raise exception 'Ajoutez au moins un article.'; end if;
+  select jsonb_agg(jsonb_build_object('article', a.id, 'quantite', (x->>'quantite')::numeric)) into propres
+    from jsonb_array_elements(p_lignes) x join carbu.articles a on a.id = (x->>'article')::uuid and a.structure_id = p_structure
+    where (x->>'quantite')::numeric > 0 and (x->>'quantite')::numeric <= 1000000;
+  if propres is null then raise exception 'Ajoutez au moins un article.'; end if;
+  if (select count(*) from carbu.commandes where structure_id = p_structure and cree_le > now() - interval '1 day') >= 100 then raise exception 'Trop de commandes aujourd''hui.'; end if;
+  insert into carbu.commandes (structure_id, fournisseur_id, lignes, cree_par) values (p_structure, p_fournisseur, propres, moi.id) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.pro_commande_etat(p_id uuid, p_statut text, p_suivi text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.commandes; moi carbu.membres;
+begin
+  select * into c from carbu.commandes where id = p_id;
+  if not found then raise exception 'Cette commande n''existe plus.'; end if;
+  moi := carbu.moi(c.structure_id);
+  if not carbu.chef_stock(moi) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p_statut not in ('a_envoyer', 'envoyee', 'annulee') or c.statut = 'recue' then raise exception 'Cette action n''est pas possible.'; end if;
+  update carbu.commandes set statut = p_statut, suivi = left(trim(coalesce(p_suivi, suivi)), 120), maj_le = now() where id = c.id;
+end $$;
+
+-- Livraison reçue : chaque quantité va dans un lieu de stock, ou part directement sur un chantier.
+-- p_repartition : [{article, quantite, lieu}] ou [{article, quantite, lieu, projet}] (alors entrée puis sortie pour ce chantier).
+create or replace function public.pro_commande_recevoir(p_id uuid, p_repartition jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.commandes; moi carbu.membres; x jsonb; n numeric; v_projet uuid;
+begin
+  select * into c from carbu.commandes where id = p_id for update;
+  if not found then raise exception 'Cette commande n''existe plus.'; end if;
+  moi := carbu.moi(c.structure_id);
+  if not carbu.chef_stock(moi) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if c.statut in ('recue', 'annulee') then raise exception 'Cette action n''est pas possible.'; end if;
+  if jsonb_typeof(p_repartition) <> 'array' or jsonb_array_length(p_repartition) > 600 then raise exception 'Cette action n''est pas possible.'; end if;
+  for x in select * from jsonb_array_elements(p_repartition) loop
+    n := (x->>'quantite')::numeric;
+    if n is null or n <= 0 then continue; end if;
+    v_projet := nullif(x->>'projet', '')::uuid;
+    perform carbu.verifier_projet(c.structure_id, v_projet);
+    perform carbu.stock_ajuster(c.structure_id, (x->>'article')::uuid, (x->>'lieu')::uuid, n, 'livraison', moi.id, null, null, 'Commande reçue');
+    if v_projet is not null then
+      perform carbu.stock_ajuster(c.structure_id, (x->>'article')::uuid, (x->>'lieu')::uuid, -n, 'sortie', moi.id, null, v_projet, 'Livré sur le chantier');
+    end if;
+  end loop;
+  update carbu.commandes set statut = 'recue', maj_le = now() where id = c.id;
+end $$;
+
+-- Préparation : lignes [{article, quantite, fait}] prises dans un lieu, pour un chantier ou un autre lieu.
+create or replace function public.pro_preparation(p_structure uuid, p_id uuid, p_nom text, p_lieu uuid, p_lignes jsonb, p_projet uuid default null, p_vers uuid default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid; propres jsonb; pr carbu.preparations;
+begin
+  if not carbu.chef_stock(moi) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if not exists (select 1 from carbu.lieux_stock where id = p_lieu and structure_id = p_structure) then raise exception 'Lieu de stock introuvable.'; end if;
+  if p_vers is not null and not exists (select 1 from carbu.lieux_stock where id = p_vers and structure_id = p_structure) then raise exception 'Lieu de stock introuvable.'; end if;
+  perform carbu.verifier_projet(p_structure, p_projet);
+  if length(trim(coalesce(p_nom, ''))) < 1 then raise exception 'Donnez un nom à la préparation.'; end if;
+  if jsonb_typeof(p_lignes) <> 'array' or jsonb_array_length(p_lignes) > 200 then raise exception 'Cette action n''est pas possible.'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('article', a.id, 'quantite', (x->>'quantite')::numeric, 'fait', coalesce((x->>'fait')::boolean, false))), '[]') into propres
+    from jsonb_array_elements(p_lignes) x join carbu.articles a on a.id = (x->>'article')::uuid and a.structure_id = p_structure
+    where (x->>'quantite')::numeric > 0 and (x->>'quantite')::numeric <= 1000000;
+  if jsonb_array_length(propres) = 0 then raise exception 'Ajoutez au moins un article.'; end if;
+  if p_id is null then
+    if (select count(*) from carbu.preparations where structure_id = p_structure and cree_le > now() - interval '1 day') >= 200 then raise exception 'Trop de préparations aujourd''hui.'; end if;
+    insert into carbu.preparations (structure_id, nom, projet_id, lieu_id, vers_lieu, lignes, cree_par)
+      values (p_structure, left(trim(p_nom), 160), p_projet, p_lieu, p_vers, propres, moi.id) returning id into v_id;
+  else
+    select * into pr from carbu.preparations where id = p_id and structure_id = p_structure;
+    if not found then raise exception 'Cette préparation n''existe plus.'; end if;
+    if pr.sortie_faite then raise exception 'Le colis est déjà validé : il ne se modifie plus.'; end if;
+    update carbu.preparations set nom = left(trim(p_nom), 160), projet_id = p_projet, lieu_id = p_lieu, vers_lieu = p_vers, lignes = propres, maj_le = now() where id = p_id returning id into v_id;
+  end if;
+  return v_id;
+end $$;
+
+-- Cocher un article pendant la préparation : toute l'équipe.
+create or replace function public.pro_preparation_cocher(p_id uuid, p_article uuid, p_fait boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare pr carbu.preparations; moi carbu.membres;
+begin
+  select * into pr from carbu.preparations where id = p_id for update;
+  if not found then raise exception 'Cette préparation n''existe plus.'; end if;
+  moi := carbu.moi(pr.structure_id);
+  if pr.sortie_faite then raise exception 'Le colis est déjà validé : il ne se modifie plus.'; end if;
+  update carbu.preparations set lignes = (select jsonb_agg(case when x->>'article' = p_article::text then x || jsonb_build_object('fait', coalesce(p_fait, false)) else x end) from jsonb_array_elements(lignes) x),
+    maj_le = now() where id = pr.id;
+end $$;
+
+-- Colis validé (le stock sort du lieu, ou part vers l'autre lieu), puis Expédié (n° de suivi) et Livré.
+create or replace function public.pro_preparation_etat(p_id uuid, p_statut text, p_suivi text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare pr carbu.preparations; moi carbu.membres; x jsonb;
+begin
+  select * into pr from carbu.preparations where id = p_id for update;
+  if not found then raise exception 'Cette préparation n''existe plus.'; end if;
+  moi := carbu.moi(pr.structure_id);
+  if p_statut not in ('prete', 'expediee', 'livree') then raise exception 'Cette action n''est pas possible.'; end if;
+  if not pr.sortie_faite then
+    if exists (select 1 from jsonb_array_elements(pr.lignes) l where not coalesce((l->>'fait')::boolean, false)) then raise exception 'Cochez d''abord tous les articles du colis.'; end if;
+    for x in select * from jsonb_array_elements(pr.lignes) loop
+      if pr.vers_lieu is not null then
+        perform carbu.stock_ajuster(pr.structure_id, (x->>'article')::uuid, pr.lieu_id, -((x->>'quantite')::numeric), 'transfert', moi.id, pr.vers_lieu, pr.projet_id, left(pr.nom, 200));
+      else
+        perform carbu.stock_ajuster(pr.structure_id, (x->>'article')::uuid, pr.lieu_id, -((x->>'quantite')::numeric), 'preparation', moi.id, null, pr.projet_id, left(pr.nom, 200));
+      end if;
+    end loop;
+  end if;
+  -- Un colis vers un autre lieu entre dans ce lieu à la livraison.
+  if p_statut = 'livree' and pr.vers_lieu is not null and pr.statut <> 'livree' then
+    for x in select * from jsonb_array_elements(pr.lignes) loop
+      perform carbu.stock_ajuster(pr.structure_id, (x->>'article')::uuid, pr.vers_lieu, (x->>'quantite')::numeric, 'transfert', moi.id, pr.lieu_id, pr.projet_id, left(pr.nom, 200));
+    end loop;
+  end if;
+  update carbu.preparations set statut = p_statut, sortie_faite = true, suivi = left(trim(coalesce(p_suivi, suivi)), 120), maj_le = now() where id = pr.id;
+end $$;
+
+create or replace function public.pro_supprimer_stock(p_type text, p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s uuid; moi carbu.membres;
+begin
+  if p_type = 'article' then select structure_id into s from carbu.articles where id = p_id;
+  elsif p_type = 'lieu' then select structure_id into s from carbu.lieux_stock where id = p_id;
+  elsif p_type = 'commande' then select structure_id into s from carbu.commandes where id = p_id;
+  elsif p_type = 'preparation' then select structure_id into s from carbu.preparations where id = p_id;
+  else raise exception 'Cette action n''est pas possible.'; end if;
+  if s is null then return; end if;
+  moi := carbu.moi(s);
+  if not carbu.chef_stock(moi) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  -- Un article ou un lieu qui a de l'historique est seulement retiré de la liste (l'historique reste).
+  if p_type = 'article' then
+    if exists (select 1 from carbu.mouvements where article_id = p_id) then update carbu.articles set actif = false where id = p_id; else delete from carbu.articles where id = p_id; end if;
+  elsif p_type = 'lieu' then
+    if exists (select 1 from carbu.stocks where lieu_id = p_id and quantite > 0) then raise exception 'Ce lieu contient encore du stock. Transférez-le d''abord.'; end if;
+    if exists (select 1 from carbu.mouvements where lieu_id = p_id) then update carbu.lieux_stock set actif = false where id = p_id; else delete from carbu.lieux_stock where id = p_id; end if;
+  elsif p_type = 'commande' then delete from carbu.commandes where id = p_id and statut <> 'recue';
+  else delete from carbu.preparations where id = p_id and not sortie_faite; end if;
+end $$;
+
+-- L'ancien « stock du dépôt » passe dans le nouveau stock, une seule fois, sans rien effacer.
+do $$ declare s record; v_lieu uuid; e record; v_art uuid; begin
+  for s in select distinct structure_id from carbu.elements where sorte = 'stock'
+    and not exists (select 1 from carbu.lieux_stock l where l.structure_id = elements.structure_id) loop
+    insert into carbu.lieux_stock (structure_id, nom, type) values (s.structure_id, 'Dépôt principal', 'entrepot') returning id into v_lieu;
+    for e in select * from carbu.elements where structure_id = s.structure_id and sorte = 'stock' loop
+      insert into carbu.articles (structure_id, nom, unite, prix_achat, seuil_commande) values (s.structure_id, left(e.libelle, 160), e.unite, e.prix_ht, e.seuil) returning id into v_art;
+      insert into carbu.stocks (article_id, lieu_id, quantite) values (v_art, v_lieu, greatest(0, coalesce(e.quantite, 0)));
+    end loop;
+  end loop;
+end $$;
 
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace

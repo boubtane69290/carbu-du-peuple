@@ -640,6 +640,28 @@ export interface PrixPro {
   prix_ht: number;
   tva: number;
 }
+/** Paquet 23 : stock par lieu (entrepôt, agence, véhicule), commandes et préparations. */
+export interface LieuStock { id: string; nom: string; type: "entrepot" | "agence" | "vehicule"; vehicule: string | null; actif: boolean }
+export interface Article {
+  id: string; nom: string; reference: string; code: string; unite: string; achat: number | null; fournisseur: string | null; ref_fournisseur: string;
+  delai: number | null; seuil_commande: number | null; seuil_rupture: number | null; stocks: { lieu: string; q: number; ou: string }[];
+}
+export interface Mouvement { id: string; article: string; lieu: string; vers: string | null; projet: string | null; motif: string; delta: number; apres: number; nom: string | null; note: string; le: string }
+export interface Commande { id: string; fournisseur: string | null; statut: "a_envoyer" | "envoyee" | "recue" | "annulee"; lignes: { article: string; quantite: number }[]; suivi: string; cree_le: string; maj_le: string }
+export interface Preparation {
+  id: string; nom: string; projet: string | null; lieu: string; vers: string | null; statut: "en_preparation" | "prete" | "expediee" | "livree";
+  lignes: { article: string; quantite: number; fait: boolean }[]; suivi: string; sortie_faite: boolean; maj_le: string;
+}
+export interface Logistique { lieux: LieuStock[]; articles: Article[]; mouvements: Mouvement[]; commandes: Commande[]; preparations: Preparation[] }
+export const totalArticle = (a: Article) => a.stocks.reduce((s, x) => s + Number(x.q), 0);
+/** « rupture » sous le seuil de rupture, « commander » sous le seuil de commande. */
+export function niveauStock(a: Article): "rupture" | "commander" | null {
+  const q = totalArticle(a);
+  if (a.seuil_rupture !== null && q <= Number(a.seuil_rupture)) return "rupture";
+  if (a.seuil_commande !== null && q <= Number(a.seuil_commande)) return "commander";
+  return null;
+}
+
 export interface Tableau {
   structure: { id: string; nom: string; secteur: string; regles: string; budget: number | null; pays: string[]; devise?: string; tva?: number; devise_fixe?: boolean; controle?: string[]; modules?: Partial<Record<Module, boolean>> };
   missions?: Mission[];
@@ -652,6 +674,7 @@ export interface Tableau {
   modeles?: { id: string; nom: string; lignes: LigneVente[] }[];
   pointages?: Pointage[];
   phrases?: { id: string; texte: string; par: string | null }[];
+  logistique?: Logistique;
   rapports?: Rapport[];
   cles?: Cle[];
   photos_chantier?: PhotoChantier[];
@@ -807,7 +830,7 @@ export function affiche(t: Tableau, m: Module): boolean {
   if (parDefaut(t.structure.secteur, m)) return true;
   if (m === "chantiers") return (t.elements ?? []).some((e) => e.projet) || (t.rapports ?? []).length > 0 || (t.photos_chantier ?? []).length > 0;
   if (m === "heures") return (t.pointages ?? []).length > 0;
-  if (m === "stock") return (t.elements ?? []).some((e) => e.sorte === "stock" || e.sorte === "outil");
+  if (m === "stock") return (t.elements ?? []).some((e) => e.sorte === "stock" || e.sorte === "outil") || (t.logistique?.articles ?? []).length > 0;
   if (m === "devis") return (t.ventes ?? []).length > 0;
   if (m === "missions") return (t.missions ?? []).length > 0;
   if (m === "atelier") return (t.atelier ?? []).length > 0;

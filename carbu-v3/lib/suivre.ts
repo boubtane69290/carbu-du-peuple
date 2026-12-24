@@ -74,6 +74,12 @@ export async function suivreEtapes(etapes: string[], tr: (s: string) => string):
     }
     if (!b && facultatif) continue;
     if (!b) {
+      // L'étape d'avant était une rubrique : on montre au moins celle-ci.
+      if (dernier && (dernier.dataset.tiroir !== undefined || /^H[234]$/.test(dernier.tagName))) {
+        isoler(boite(dernier), nom(dernier.querySelector("span span") ?? dernier).replace(/\d+$/, "").trim());
+        window.scrollTo({ top: 0 });
+        return true;
+      }
       vide(noms[0]);
       return false;
     }

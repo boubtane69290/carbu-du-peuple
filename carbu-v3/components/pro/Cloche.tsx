@@ -4,9 +4,9 @@ import { createPortal } from "react-dom";
 import { useState } from "react";
 import { suivre, type Onglet } from "@/components/pro/Menu";
 import { alertes } from "@/lib/echeances";
-import { t as T } from "@/lib/langue";
+import { locale, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
-import { absencesValides, type Droit, type Tableau } from "@/lib/pro";
+import { absencesValides, niveauStock, totalArticle, type Droit, type Tableau } from "@/lib/pro";
 import { useStocke } from "@/lib/stockage";
 
 type Famille = "argent" | "equipe" | "vehicules" | "materiel";
@@ -27,7 +27,10 @@ export function notifications(t: Tableau, droit: (d: Droit) => boolean): Notif[]
     for (const v of (t.ventes ?? []).filter((x) => x.type === "devis" && x.statut === "accepte" && x.accepte && Date.now() - Date.parse(x.accepte) < 14 * 86_400_000)) l.push({ id: `d:${v.id}`, texte: T("Devis accepté"), detail: `${v.numero ?? ""} · ${v.client.nom ?? ""} · ${argent(v.ttc)}`, famille: "argent", urgent: false, onglet: "devis", etapes: [] });
     for (const v of (t.ventes ?? []).filter((x) => x.type === "facture" && x.statut === "emis" && x.echeance && x.echeance < auj)) l.push({ id: `f:${v.id}`, texte: T("Facture en retard de paiement"), detail: `${v.numero ?? ""} · ${v.client.nom ?? ""} · ${argent(v.ttc)}`, famille: "argent", urgent: true, onglet: "devis", etapes: [] });
   }
-  for (const e of (t.elements ?? []).filter((x) => x.sorte === "stock" && x.seuil != null && (x.quantite ?? 0) <= x.seuil)) l.push({ id: `s:${e.id}:${e.quantite}`, texte: T("Stock bas"), detail: `${e.libelle} : ${e.quantite ?? 0}`, famille: "materiel", urgent: (e.quantite ?? 0) <= 0, onglet: "gestion", etapes: ["Stock et outils"] });
+  for (const a of t.logistique?.articles ?? []) {
+    const n = niveauStock(a);
+    if (n) l.push({ id: `s:${a.id}:${n}:${totalArticle(a)}`, texte: n === "rupture" ? T("Rupture de stock") : T("À commander"), detail: `${a.nom} : ${totalArticle(a).toLocaleString(locale())}${a.unite ? ` ${a.unite}` : ""}`, famille: "materiel", urgent: n === "rupture", onglet: "gestion", etapes: ["Stock et entrepôts", "Commandes"] });
+  }
   for (const a of absencesValides(t.absences ?? []).filter((x) => x.membre === t.moi.id && x.statut === "acceptee" && x.du >= auj)) l.push({ id: `ca:${a.id}`, texte: T("Congés acceptés"), detail: `${a.du} → ${a.au}`, famille: "equipe", urgent: false, onglet: "journee", etapes: ["Mes congés"] });
   return l.sort((a, b) => Number(b.urgent) - Number(a.urgent));
 }

@@ -12,7 +12,8 @@ import { argent } from "@/lib/monnaie-pro";
 import { enHeures } from "@/components/pro/Heures";
 import { MODELES_CHANTIER } from "@/lib/modeles-chantier";
 import { AccesChantier, ClesChantier } from "@/components/pro/Acces";
-import { base, type Element, type LigneVente, type Projet, type PropsPro, type Sorte, type Tableau } from "@/lib/pro";
+import { VerifChantier } from "@/components/pro/Logistique";
+import { affiche, base, type Element, type LigneVente, type Projet, type PropsPro, type Sorte, type Tableau } from "@/lib/pro";
 
 const chef = (droit: PropsPro["droit"]) => droit("trajets") || droit("equipe") || droit("entretien") || droit("comptabilite");
 const nombre = (s: string) => (s.trim() ? Number(s.replace(/\s/g, "").replace(",", ".")) : null);
@@ -238,6 +239,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         return m > 0 ? <p className="font-semibold">{T("Temps pointé sur ce chantier (2 derniers mois) : {a}", { a: enHeures(m) })}</p> : null;
       })()}
       {droit("comptabilite") && <DocsDuChantier t={t} p={p} ouvrir={() => aller?.()} />}
+      {affiche(t, "stock") && <VerifChantier t={t} faire={faire} droit={droit} projet={p} />}
       <AccesChantier p={p} faire={faire} chef={chef(droit)} />
       <ClesChantier t={t} faire={faire} p={p} chef={droit("trajets") || droit("equipe")} />
       {chef(droit) && !modifier && <Bouton style="clair" onClick={() => setModifier(true)}>{p.adresse || p.note || c ? T("Modifier l'adresse, le client, la note") : T("Ajouter l'adresse, le client, une note")}</Bouton>}
@@ -418,20 +420,9 @@ export function VerifBord({ t, vehicule, manque, changer }: { t: Tableau; vehicu
 /** Pour le responsable, dans Gestion : stock du dépôt et outils prêtés (points 14 et 15). */
 export function StockEtOutils(p: PropsPro) {
   const { t, faire } = p;
-  const stock = liste(t, "stock");
   const outils = liste(t, "outil");
-  const bas = stock.filter((e) => e.seuil !== null && (e.quantite ?? 0) < e.seuil);
   return (
-    <Bloc titre={T("Stock et outils")} range nombre={bas.length || undefined}>
-      <h3 className="text-lg font-extrabold">{T("Stock du dépôt")}</h3>
-      {bas.length > 0 && <p className="font-semibold text-perte">{T("Bientôt épuisé : {a}", { a: bas.map((e) => e.libelle).join(", ") })}</p>}
-      {stock.length === 0 ? <p className="text-gris">{T("Aucun article. Ajoutez ce que vous gardez au dépôt.")}</p> : (
-        <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
-          {stock.map((e) => <LigneStock key={e.id} e={e} {...p} />)}
-        </ul>
-      )}
-      <Ajouter {...p} sorte="stock" />
-      <h3 className="pt-2 text-lg font-extrabold">{T("Outils prêtés")}</h3>
+    <Bloc titre={T("Outils prêtés")} range nombre={outils.filter((e) => e.membre).length || undefined}>
       {outils.length === 0 ? <p className="text-gris">{T("Aucun outil. Ajoutez la perceuse, la nacelle, le laser… pour savoir qui les a.")}</p> : (
         <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
           {outils.map((e) => (
@@ -450,24 +441,6 @@ export function StockEtOutils(p: PropsPro) {
   );
 }
 
-function LigneStock({ e, faire }: PropsPro & { e: Element }) {
-  const [q, setQ] = useState(enTexte(e.quantite));
-  const bas = e.seuil !== null && (e.quantite ?? 0) < e.seuil;
-  return (
-    <li className="space-y-1 px-3 py-2">
-      <p className="font-semibold wrap-anywhere">{e.libelle}{bas && <span className="ms-2 rounded-full bg-perte px-2 text-sm text-white">{T("Bientôt épuisé")}</span>}</p>
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1"><Texte nom={e.unite ? T("Quantité ({a})", { a: e.unite }) : T("Quantité")} inputMode="decimal" valeur={q} changer={setQ} /></div>
-        <Bouton style="clair" onClick={() => {
-          const n = nombre(q);
-          if (n === null || !Number.isFinite(n) || n < 0) return;
-          faire("element_etat", { p_id: e.id, p_etat: "fait", p_quantite: n }, T("Stock mis à jour."));
-        }}>{T("Enregistrer")}</Bouton>
-      </div>
-      {e.seuil !== null && <p className="text-sm text-gris">{T("Alerte sous {a}", { a: enTexte(e.seuil) })}{e.fait_par && e.fait_le ? ` · ${T("{a}, le {b}", { a: e.fait_par, b: jour(e.fait_le) })}` : ""}</p>}
-    </li>
-  );
-}
 
 /* ------------------------------ Météo du chantier ------------------------------ */
 

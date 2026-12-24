@@ -1,5 +1,6 @@
 "use client";
 
+import Logistique from "@/components/pro/Logistique";
 import { MesCles } from "@/components/pro/Acces";
 import { DemandesConges, MesConges } from "@/components/pro/Absences";
 import { affiche } from "@/lib/pro";
@@ -377,6 +378,8 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
       {p.droit("trajets") && <DemandesConges t={t} faire={faire} />}
       <MesMissions {...p} />
       <MesCles t={p.t} faire={p.faire} />
+      {/* Le stock pour l'équipe : prendre une pièce, ranger, transférer, compter sa camionnette. */}
+      {!(p.droit("equipe") || p.droit("trajets") || p.droit("entretien") || p.droit("comptabilite")) && affiche(t, "stock") && (t.logistique?.lieux ?? []).length > 0 && <Logistique {...p} />}
 
       <MesReservations {...p} />
       {miens.length > 0 && (
