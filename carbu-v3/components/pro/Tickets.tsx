@@ -1,5 +1,6 @@
 "use client";
 
+import CarburantMoinsCher, { noterPrixMin, PleinMoinsCher } from "@/components/pro/Carburant14";
 import { BilanDepenses } from "@/components/pro/BilanDepenses";
 import { lireFichier, pourEnvoi } from "@/lib/stockage-fichiers";
 import Partager from "@/components/Partager";
@@ -156,6 +157,7 @@ function NouveauPlein({ t, faire }: PropsPro) {
               T("Ticket enregistré."),
             );
             if (ok) {
+              void noterPrixMin(t, carburant);
               retenir();
               setLitres("");
               setMontant("");
@@ -287,6 +289,8 @@ function TicketsEtFrais(p: PropsPro) {
   return (
     <div className="space-y-2.5">
       <Nouveau {...p} />
+      <PleinMoinsCher {...p} />
+      {compta && <CarburantMoinsCher {...p} />}
       <Bloc titre={compta ? T("Tickets de l'équipe") : T("Vos derniers tickets")} range nombre={liste.length}>
         {liste.length === 0 && <p>{T("Aucun ticket pour le moment.")}</p>}
         {compta && liste.length + frais.length > 0 && (

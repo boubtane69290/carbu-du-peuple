@@ -2005,7 +2005,7 @@ begin
     'depots', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'adresse', adresse, 'lat', lat, 'lng', lng, 'rayon', rayon_m) order by nom), '[]')
       from carbu.depots where structure_id = p_structure and actif and equipe),
     'membres', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'role', role, 'domicile', retour_domicile,
-        'permissions', permissions, 'inscrit', user_id is not null,
+        'permissions', permissions, 'inscrit', user_id is not null, 'plafond', case when equipe or compta then plafond end,
         'code', case when equipe and user_id is null and code_expire > now() then code end) order by nom), '[]')
       from carbu.membres where structure_id = p_structure and actif and (equipe or trajets or entretien or compta)),
     'messages', (select coalesce(jsonb_agg(x.j order by x.cree_le desc), '[]') from (
@@ -2058,7 +2058,7 @@ begin
       where e.structure_id = p_structure and e.fait_le is null and entretien),
     'tickets', (select coalesce(jsonb_agg(x.j order by x.quand desc), '[]') from (
       select t.quand, jsonb_build_object('id', t.id, 'quand', t.quand, 'plaque', v.plaque, 'nom', m.nom, 'station', t.station, 'numero', t.numero, 'carburant', t.carburant,
-          'litres', t.litres, 'montant', t.montant, 'km', t.km, 'tva_pct', t.tva_pct, 'taux', t.taux_tva, 'pays', t.pays, 'corrections', case when compta then t.corrections else '[]' end, 'projet', (select nom from carbu.projets where id = t.projet_id),
+          'litres', t.litres, 'montant', t.montant, 'km', t.km, 'membre', t.membre_id, 'prix_min', t.prix_min, 'tva_pct', t.tva_pct, 'taux', t.taux_tva, 'pays', t.pays, 'corrections', case when compta then t.corrections else '[]' end, 'projet', (select nom from carbu.projets where id = t.projet_id),
           'photo', exists (select 1 from carbu.ticket_photos f where f.ticket_id = t.id),
           'a_verifier', case when compta then t.a_verifier else '{}' end) as j
       from carbu.tickets t join carbu.vehicules v on v.id = t.vehicule_id join carbu.membres m on m.id = t.membre_id
@@ -4348,6 +4348,34 @@ begin
       order by v.plaque, m), '[]')
     from carbu.vehicules v, generate_series(date_trunc('month', now()) - interval '11 months', date_trunc('month', now()), interval '1 month') m
     where v.structure_id = p_structure and v.actif);
+end $$;
+
+-- Paquet 14 : carburant moins cher. Plafond mensuel par conducteur, et le prix le moins cher autour au moment du plein.
+alter table carbu.membres add column if not exists plafond numeric(10, 2) check (plafond is null or plafond between 1 and 100000);
+alter table carbu.tickets add column if not exists prix_min numeric(8, 3) check (prix_min is null or prix_min between 0.01 and 50);
+
+-- Le responsable fixe un plafond de carburant et de frais par mois pour une personne (vide : pas de plafond).
+create or replace function public.pro_plafond(p_membre uuid, p_plafond numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+declare m carbu.membres; moi carbu.membres;
+begin
+  select * into m from carbu.membres where id = p_membre;
+  if not found then raise exception 'Personne introuvable dans l''équipe.'; end if;
+  moi := carbu.moi(m.structure_id);
+  if not (carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p_plafond is not null and p_plafond not between 1 and 100000 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  update carbu.membres set plafond = p_plafond where id = m.id;
+end $$;
+
+-- Juste après un plein : le prix le plus bas trouvé autour (5 km), pour voir l'économie possible. Seulement son propre ticket, dans les 2 heures.
+create or replace function public.pro_ticket_prix_min(p_structure uuid, p_prix numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid;
+begin
+  if p_prix is null or p_prix not between 0.01 and 50 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  select id into v_id from carbu.tickets where structure_id = p_structure and membre_id = moi.id and annule_le is null and quand > now() - interval '2 hours'
+    order by quand desc limit 1;
+  if v_id is not null then update carbu.tickets set prix_min = round(p_prix, 3) where id = v_id; end if;
 end $$;
 
 do $$ declare f record; begin

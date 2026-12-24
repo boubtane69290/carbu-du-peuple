@@ -1,5 +1,6 @@
 "use client";
 // La cloche en haut de chaque écran : tout ce qui demande une action, avec le nombre de nouveautés non lues.
+import { depenseMois } from "@/components/pro/Carburant14";
 import { createPortal } from "react-dom";
 import { useState } from "react";
 import { suivre, type Onglet } from "@/components/pro/Menu";
@@ -26,6 +27,10 @@ export function notifications(t: Tableau, droit: (d: Droit) => boolean): Notif[]
   if (droit("comptabilite")) {
     for (const v of (t.ventes ?? []).filter((x) => x.type === "devis" && x.statut === "accepte" && x.accepte && Date.now() - Date.parse(x.accepte) < 14 * 86_400_000)) l.push({ id: `d:${v.id}`, texte: T("Devis accepté"), detail: `${v.numero ?? ""} · ${v.client.nom ?? ""} · ${argent(v.ttc)}`, famille: "argent", urgent: false, onglet: "devis", etapes: [] });
     for (const v of (t.ventes ?? []).filter((x) => x.type === "facture" && x.statut === "emis" && x.echeance && x.echeance < auj)) l.push({ id: `f:${v.id}`, texte: T("Facture en retard de paiement"), detail: `${v.numero ?? ""} · ${v.client.nom ?? ""} · ${argent(v.ttc)}`, famille: "argent", urgent: true, onglet: "devis", etapes: [] });
+  }
+  if (droit("comptabilite") || droit("equipe")) for (const m of t.membres.filter((x) => x.plafond)) {
+    const dep = depenseMois(t, m);
+    if (dep > Number(m.plafond)) l.push({ id: `pl:${m.id}:${auj.slice(0, 7)}`, texte: T("Plafond dépassé"), detail: `${m.nom} : ${argent(dep)} / ${argent(Number(m.plafond))}`, famille: "argent", urgent: false, onglet: "tickets", etapes: ["Carburant moins cher", "Plafond par personne"] });
   }
   for (const d of (t.demandes_client ?? []).filter((x) => !x.traitee)) l.push({ id: `q:${d.id}`, texte: T("Question d'un client"), detail: `${d.nom} : ${d.texte.slice(0, 70)}`, famille: "argent", urgent: false, onglet: "gestion", etapes: ["Clients", "Questions des clients"] });
   for (const a of t.logistique?.articles ?? []) {

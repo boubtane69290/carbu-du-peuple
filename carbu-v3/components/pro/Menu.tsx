@@ -42,7 +42,7 @@ const FAMILLES: [string, Entree[]][] = [
   ["Argent", [
     ["Devis et factures", "devis", [], "devis", "comptabilite"], ["Mes prix", "devis", ["Mes prix"], "devis", "comptabilite"],
     ["Mes modèles de devis", "devis", ["Mes modèles de devis"], "devis", "comptabilite"], ["Pour le comptable et la loi", "devis", ["Pour le comptable et la loi"], "devis", "comptabilite"],
-    ["Noter un plein ou un frais", "tickets", []], ["Relevé de carte carburant", "tickets", ["Contrôle anti-vol de carburant"], undefined, "comptabilite"],
+    ["Noter un plein ou un frais", "tickets", []], ["Faire le plein moins cher", "tickets", ["Faire le plein moins cher"]], ["Carburant moins cher", "tickets", ["Carburant moins cher"], undefined, "comptabilite"], ["Plafond par personne", "tickets", ["Carburant moins cher", "Plafond par personne"], undefined, "comptabilite"], ["Relevé de carte carburant", "tickets", ["Contrôle anti-vol de carburant"], undefined, "comptabilite"],
     ["Avances de frais", "tickets", ["Avances de frais"]], ["Indemnités kilométriques et recharge", "tickets", ["Ma voiture personnelle (indemnités kilométriques)"]],
     ["Bilan des dépenses (PDF)", "tickets", ["Bilan des dépenses (PDF)"], undefined, "comptabilite"], ["Bilan de l'année", "tickets", ["Bilan de l'année"], undefined, "comptabilite"],
     ["Coût par chantier ou client", "tickets", ["Coût par chantier ou client"], undefined, "comptabilite"],

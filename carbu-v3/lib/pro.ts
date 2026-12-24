@@ -432,6 +432,7 @@ export interface Membre {
   permissions: Droit[];
   inscrit: boolean;
   code: string | null;
+  plafond?: number | null; // carburant et frais par mois
 }
 export interface MessagePro {
   id: string;
@@ -474,6 +475,8 @@ export interface Ticket {
   litres: number;
   montant: number;
   km: number | null;
+  membre?: string | null;
+  prix_min?: number | null; // prix le plus bas à 5 km au moment du plein
   tva_pct: number; // part récupérable
   taux?: number; // taux de TVA le jour du ticket
   photo: boolean;
