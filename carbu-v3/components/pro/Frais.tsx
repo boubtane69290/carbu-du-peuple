@@ -25,7 +25,7 @@ export function NouveauFrais({ t, faire }: PropsPro) {
   const [plaque, setPlaque] = useState("");
   const autreVehicule = vehicule === "__autre__";
   const avecVehicule = FRAIS_VEHICULE.has(type);
-  const noms = t.membres.map((m) => m.nom);
+  const noms = [...new Set([...t.membres.map((m) => m.nom), ...(t.annuaire ?? []).map((a) => a.nom)])].filter(Boolean);
   const choisis = convives.split(",").map((x) => x.trim()).filter(Boolean);
   const basculer = (n: string) => setConvives((choisis.includes(n) ? choisis.filter((x) => x !== n) : [...choisis.filter((x) => x !== T("Toute l'équipe")), n]).join(", "));
   const [projet, champProjet, retenir] = useProjet(t, mien?.trajet?.projet);
