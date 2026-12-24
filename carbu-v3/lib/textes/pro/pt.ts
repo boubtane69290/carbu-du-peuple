@@ -3241,5 +3241,14 @@ const textes: Record<string, string> = {
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "A taxa da sua conta de contribuições ou a do seu contabilista. Fica neste telemóvel.",
   "Changer le taux de charges": "Alterar a taxa de encargos",
   "Intervention du {a}": "Intervenção de {a}",
+  "Avant de partir": "Antes de sair",
+  "Nouvelle ligne": "Nova linha",
+  "Fini": "Feito",
+  "Changer cette liste": "Alterar esta lista",
+  "Eau, gaz ou courant remis": "Água, gás ou luz repostos",
+  "Pas de fuite, tout fonctionne": "Sem fugas, tudo funciona",
+  "Photo après les travaux": "Foto depois das obras",
+  "Lieu propre, déchets emportés": "Local limpo, resíduos levados",
+  "Client prévenu et d'accord": "Cliente avisado e de acordo",
 };
 export default textes;

@@ -3241,5 +3241,14 @@ const textes: Record<string, string> = {
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Hlutfallið af gjaldareikningnum eða frá bókaranum. Það helst í þessum síma.",
   "Changer le taux de charges": "Breyta gjaldahlutfalli",
   "Intervention du {a}": "Verk {a}",
+  "Avant de partir": "Áður en þú ferð",
+  "Nouvelle ligne": "Ný lína",
+  "Fini": "Búið",
+  "Changer cette liste": "Breyta þessum lista",
+  "Eau, gaz ou courant remis": "Vatn, gas eða rafmagn komið aftur á",
+  "Pas de fuite, tout fonctionne": "Enginn leki, allt virkar",
+  "Photo après les travaux": "Mynd eftir verkið",
+  "Lieu propre, déchets emportés": "Svæðið hreint, rusl tekið",
+  "Client prévenu et d'accord": "Viðskiptavinur upplýstur og sáttur",
 };
 export default textes;

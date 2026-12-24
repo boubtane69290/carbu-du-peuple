@@ -3,6 +3,7 @@
 import { RendezVousEnLigne } from "@/components/pro/Rdv27";
 import { APrevoirChezClient } from "@/components/pro/Fidelite21";
 import { useState } from "react";
+import { AvantDePartir, noteAvecCoches } from "@/components/pro/Fin38";
 import { telechargerAgenda, versAgenda } from "@/lib/agenda";
 import { PrevenirClient } from "@/components/pro/Prevenir31";
 import { telValable } from "@/lib/contact";
@@ -31,6 +32,7 @@ function LienTournee({ l }: { l: Mission[] }) {
 
 function Ligne({ m, t, faire, chef, facturer = false }: { m: Mission; chef: boolean; facturer?: boolean } & Pick<PropsPro, "t" | "faire">) {
   const [note, setNote] = useState(m.note);
+  const [coches, setCoches] = useState<string[]>([]);
   const [ouvert, setOuvert] = useState(false);
   const [prevenir, setPrevenir] = useState(false);
   const telClient = (t.clients ?? []).find((x) => x.id === m.client)?.telephone;
@@ -58,7 +60,8 @@ function Ligne({ m, t, faire, chef, facturer = false }: { m: Mission; chef: bool
       </div>
       {prevenir && <PrevenirClient t={t} m={m} />}
       {ouvert && (
-        <Formulaire bouton={T("Confirmer")} annuler={() => setOuvert(false)} envoyer={async () => { if (await faire("mission_faite", { p_id: m.id, p_fait: true, p_note: note }, T("Mission faite."))) setOuvert(false); }}>
+        <Formulaire bouton={T("Confirmer")} annuler={() => setOuvert(false)} envoyer={async () => { if (await faire("mission_faite", { p_id: m.id, p_fait: true, p_note: noteAvecCoches(coches, note) }, T("Mission faite."))) { setOuvert(false); setCoches([]); } }}>
+          <AvantDePartir coches={coches} changer={setCoches} />
           <Texte nom={T("Un mot pour le responsable")} placeholder={T("Facultatif : client absent, colis laissé à l'accueil…")} maxLength={300} valeur={note} changer={setNote} />
         </Formulaire>
       )}

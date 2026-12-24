@@ -3241,5 +3241,14 @@ const textes: Record<string, string> = {
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Stawka z konta składek lub od księgowego. Zostaje w tym telefonie.",
   "Changer le taux de charges": "Zmień stawkę składek",
   "Intervention du {a}": "Interwencja z {a}",
+  "Avant de partir": "Przed wyjściem",
+  "Nouvelle ligne": "Nowy wiersz",
+  "Fini": "Gotowe",
+  "Changer cette liste": "Zmień tę listę",
+  "Eau, gaz ou courant remis": "Woda, gaz lub prąd przywrócone",
+  "Pas de fuite, tout fonctionne": "Brak wycieku, wszystko działa",
+  "Photo après les travaux": "Zdjęcie po pracach",
+  "Lieu propre, déchets emportés": "Miejsce czyste, odpady zabrane",
+  "Client prévenu et d'accord": "Klient poinformowany i zgadza się",
 };
 export default textes;

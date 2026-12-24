@@ -3241,5 +3241,14 @@ const textes: Record<string, string> = {
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Rata din contul de contribuții sau cea dată de contabil. Rămâne pe acest telefon.",
   "Changer le taux de charges": "Schimbați rata contribuțiilor",
   "Intervention du {a}": "Intervenția din {a}",
+  "Avant de partir": "Înainte de plecare",
+  "Nouvelle ligne": "Rând nou",
+  "Fini": "Gata",
+  "Changer cette liste": "Schimbați această listă",
+  "Eau, gaz ou courant remis": "Apă, gaz sau curent repuse",
+  "Pas de fuite, tout fonctionne": "Fără scurgeri, totul funcționează",
+  "Photo après les travaux": "Fotografie după lucrări",
+  "Lieu propre, déchets emportés": "Loc curat, deșeuri luate",
+  "Client prévenu et d'accord": "Client anunțat și de acord",
 };
 export default textes;

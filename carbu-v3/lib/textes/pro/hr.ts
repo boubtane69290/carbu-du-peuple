@@ -3241,5 +3241,14 @@ const textes: Record<string, string> = {
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Stopa s računa doprinosa ili od knjigovođe. Ostaje na ovom mobitelu.",
   "Changer le taux de charges": "Promijeni stopu doprinosa",
   "Intervention du {a}": "Intervencija od {a}",
+  "Avant de partir": "Prije odlaska",
+  "Nouvelle ligne": "Novi redak",
+  "Fini": "Gotovo",
+  "Changer cette liste": "Promijeni ovaj popis",
+  "Eau, gaz ou courant remis": "Voda, plin ili struja vraćeni",
+  "Pas de fuite, tout fonctionne": "Nema curenja, sve radi",
+  "Photo après les travaux": "Fotografija nakon radova",
+  "Lieu propre, déchets emportés": "Mjesto čisto, otpad odnesen",
+  "Client prévenu et d'accord": "Klijent obaviješten i suglasan",
 };
 export default textes;

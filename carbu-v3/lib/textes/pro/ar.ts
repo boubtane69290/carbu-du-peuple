@@ -3241,5 +3241,14 @@ const textes: Record<string, string> = {
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "النسبة من حساب الاشتراكات أو التي يعطيك إياها محاسبك. تبقى على هذا الهاتف.",
   "Changer le taux de charges": "تغيير نسبة الأعباء",
   "Intervention du {a}": "تدخل بتاريخ {a}",
+  "Avant de partir": "قبل المغادرة",
+  "Nouvelle ligne": "سطر جديد",
+  "Fini": "انتهى",
+  "Changer cette liste": "تغيير هذه القائمة",
+  "Eau, gaz ou courant remis": "أعيد الماء أو الغاز أو الكهرباء",
+  "Pas de fuite, tout fonctionne": "لا تسرب، كل شيء يعمل",
+  "Photo après les travaux": "صورة بعد الأشغال",
+  "Lieu propre, déchets emportés": "المكان نظيف، تم أخذ النفايات",
+  "Client prévenu et d'accord": "تم إبلاغ العميل وهو موافق",
 };
 export default textes;

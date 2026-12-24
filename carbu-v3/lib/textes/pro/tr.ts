@@ -3241,5 +3241,14 @@ const textes: Record<string, string> = {
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Prim hesabınızdaki veya muhasebecinizin verdiği oran. Bu telefonda kalır.",
   "Changer le taux de charges": "Gider oranını değiştir",
   "Intervention du {a}": "{a} tarihli müdahale",
+  "Avant de partir": "Ayrılmadan önce",
+  "Nouvelle ligne": "Yeni satır",
+  "Fini": "Bitti",
+  "Changer cette liste": "Bu listeyi değiştir",
+  "Eau, gaz ou courant remis": "Su, gaz veya elektrik açıldı",
+  "Pas de fuite, tout fonctionne": "Sızıntı yok, her şey çalışıyor",
+  "Photo après les travaux": "İş sonrası fotoğraf",
+  "Lieu propre, déchets emportés": "Alan temiz, atıklar götürüldü",
+  "Client prévenu et d'accord": "Müşteri bilgilendirildi ve onayladı",
 };
 export default textes;

@@ -3241,5 +3241,14 @@ const textes: Record<string, string> = {
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Het percentage van uw bijdragerekening of van uw boekhouder. Het blijft op deze telefoon.",
   "Changer le taux de charges": "Lastenpercentage wijzigen",
   "Intervention du {a}": "Interventie van {a}",
+  "Avant de partir": "Voor u vertrekt",
+  "Nouvelle ligne": "Nieuwe regel",
+  "Fini": "Klaar",
+  "Changer cette liste": "Deze lijst wijzigen",
+  "Eau, gaz ou courant remis": "Water, gas of stroom weer aan",
+  "Pas de fuite, tout fonctionne": "Geen lek, alles werkt",
+  "Photo après les travaux": "Foto na de werken",
+  "Lieu propre, déchets emportés": "Plaats schoon, afval meegenomen",
+  "Client prévenu et d'accord": "Klant ingelicht en akkoord",
 };
 export default textes;
