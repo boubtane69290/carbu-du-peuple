@@ -3409,5 +3409,7 @@ const textes: Record<string, string> = {
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Add your SIREN and address in \"Edit my invoicing details\" for a complete electronic invoice.",
   "Ce réglage est trop long.": "This setting is too long.",
   "Vous avez trop de réglages.": "You have too many settings.",
+  "Journal des ventes et des achats au format FEC": "Sales and purchases journal in FEC format",
+  "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "For your accountant: the entries for your sales and expenses (fuel, tolls, meals, equipment…) for the year, ready to import. They add your bank.",
 };
 export default textes;

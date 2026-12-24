@@ -17,7 +17,7 @@ import { type DocumentDessin, enregistrer, type PieceFacturX, partagerFichier, v
 import { SRGB_ICC, type Vendeur, versFacturX, xmpFacturX } from "@/lib/facturx";
 import { telecharger, versTableur } from "@/lib/export-pro";
 import { comprendre, type Dictee, type LigneDictee } from "@/lib/dictee-devis";
-import { nomFec, versFec } from "@/lib/fec";
+import { type Achat, nomFec, versFec } from "@/lib/fec";
 import { partager } from "@/lib/partage";
 import { useStocke } from "@/lib/stockage";
 import { Dicter, PhrasesPretes, suite } from "@/components/pro/Dicter";
@@ -1176,8 +1176,19 @@ export default function Ventes(p: PropsPro) {
         {toutes.some((v) => v.statut !== "brouillon" && v.type !== "devis") && <Bouton style="clair" onClick={exporter}>{T("Télécharger les factures pour Excel (CSV)")}</Bouton>}
         {toutes.some((v) => v.statut !== "brouillon" && v.type !== "devis") && (
           <>
-            <Bouton style="clair" onClick={() => telecharger(nomFec(t.facturation?.siren ?? "", an), versFec(toutes, an))}>{T("Journal des ventes au format FEC")}</Bouton>
-            <p className="text-sm text-gris">{T("Pour votre comptable : les écritures de vos ventes de l'année, prêtes à importer. Il y ajoute vos achats et votre banque.")}</p>
+            <Bouton style="clair" onClick={async () => {
+              // Paquet 51 : les ventes et les achats de l'année (carburant, frais), dans le même fichier.
+              let achats: Achat[] = [];
+              try {
+                const d = await base<{ carburant: { id: string; le: string; montant: number; taux: number | null; recup: number; numero: string | null; carburant: string; station: string }[]; frais: { id: string; le: string; montant: number; tva: number | null; type: string; detail: string; numero: string | null }[] }>("compta", { p_structure: t.structure.id, p_du: `${an}-01-01`, p_au: `${an}-12-31` });
+                achats = [
+                  ...d.carburant.map((c) => { const taux = c.taux ?? 20; const tva = Math.round(((c.montant * taux) / (100 + taux)) * c.recup) / 100; return { id: c.id, le: c.le, montant: c.montant, tva, type: "carburant", libelle: [T("Carburant"), c.carburant, c.station].filter(Boolean).join(" "), numero: c.numero }; }),
+                  ...d.frais.map((f) => ({ id: f.id, le: f.le, montant: f.montant, tva: f.tva ?? 0, type: f.type, libelle: [f.type, f.detail].filter(Boolean).join(" "), numero: f.numero })),
+                ];
+              } catch { /* sans droit ou sans réseau : les ventes seules */ }
+              telecharger(nomFec(t.facturation?.siren ?? "", an), versFec(toutes, an, achats));
+            }}>{T("Journal des ventes et des achats au format FEC")}</Bouton>
+            <p className="text-sm text-gris">{T("Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.")}</p>
           </>
         )}
         {complet && p.droit("equipe") && !infos && <Bouton style="clair" onClick={() => setInfos(true)}>{T("Modifier mes informations de facturation")}</Bouton>}

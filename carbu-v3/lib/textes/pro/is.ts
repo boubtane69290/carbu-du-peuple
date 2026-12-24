@@ -3409,5 +3409,7 @@ const textes: Record<string, string> = {
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Bættu við SIREN og heimilisfangi í „Breyta reikningsupplýsingum mínum\" fyrir fullgildan rafrænan reikning.",
   "Ce réglage est trop long.": "Þessi stilling er of löng.",
   "Vous avez trop de réglages.": "Þú ert með of margar stillingar.",
+  "Journal des ventes et des achats au format FEC": "Sölu- og innkaupadagbók á FEC-sniði",
+  "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "Fyrir bókarann: færslur sölu og útgjalda (eldsneyti, veggjöld, matur, efni…) ársins, tilbúnar til innflutnings. Hann bætir við bankanum.",
 };
 export default textes;

@@ -3409,5 +3409,7 @@ const textes: Record<string, string> = {
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Eksiksiz bir e-fatura için SIREN ve adresinizi «Fatura bilgilerimi değiştir» bölümüne ekleyin.",
   "Ce réglage est trop long.": "Bu ayar çok uzun.",
   "Vous avez trop de réglages.": "Çok fazla ayarınız var.",
+  "Journal des ventes et des achats au format FEC": "FEC biçiminde satış ve alış yevmiyesi",
+  "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "Muhasebeciniz için: yılın satış ve gider (yakıt, otoyol, yemek, malzeme…) kayıtları, içe aktarmaya hazır. Bankayı o ekler.",
 };
 export default textes;

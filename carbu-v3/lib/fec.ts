@@ -19,7 +19,16 @@ export const codeClient = (nom: string) => {
   return `C${base}${(h % 1000).toString().padStart(3, "0")}`;
 };
 
-export function versFec(ventes: Vente[], an: number): string {
+/** Paquet 51 : les dépenses enregistrées (carburant, péage, repas, matériel…), pour le journal des achats. */
+export interface Achat { id: string; le: string; montant: number; tva: number; type: string; libelle: string; numero: string | null }
+// Comptes du plan comptable général pour chaque sorte de dépense.
+const COMPTES: Record<string, [string, string]> = {
+  carburant: ["606220", "Carburants"], peage: ["625100", "Voyages et déplacements"], parking: ["625100", "Voyages et déplacements"],
+  lavage: ["615500", "Entretien et réparations des véhicules"], garage: ["615500", "Entretien et réparations des véhicules"], adblue: ["606220", "Carburants"],
+  repas: ["625700", "Réceptions"], hotel: ["625600", "Missions"], fournitures: ["606300", "Fournitures d'entretien et petit équipement"],
+};
+
+export function versFec(ventes: Vente[], an: number, achats: Achat[] = []): string {
   const docs = ventes
     .filter((v) => v.type !== "devis" && v.statut !== "brouillon" && v.emis && new Date(v.emis).getFullYear() === an)
     .sort((a, b) => (a.emis ?? "").localeCompare(b.emis ?? "") || (a.numero ?? "").localeCompare(b.numero ?? ""));
@@ -43,6 +52,18 @@ export function versFec(ventes: Vente[], an: number): string {
       if (x.base) ligne(compte[0], compte[1], "", "", x.base, false);
       if (x.tva) ligne("445710", `TVA collectée ${String(taux).replace(".", ",")} %`, "", "", x.tva, false);
     }
+  });
+  // Journal des achats : la charge et la TVA déductible au débit, le fournisseur au crédit.
+  achats.filter((x) => new Date(x.le).getFullYear() === an && Math.abs(x.montant) > 0).sort((a, c) => a.le.localeCompare(c.le)).forEach((x, i) => {
+    const num = String(i + 1), jour = date(x.le);
+    const [compte, libCompte] = COMPTES[x.type] ?? ["628800", "Autres charges externes"];
+    const lib = propre(x.libelle || libCompte);
+    const ht = Math.round((x.montant - x.tva) * 100) / 100;
+    const l = (c: string, cl: string, aux: string, auxLib: string, debit: number, credit: number) =>
+      lignes.push(["AC", "Achats", num, jour, c, cl, aux, auxLib, propre(x.numero ?? x.id.slice(0, 8)), jour, lib, montant(debit), montant(credit), "", "", jour, "", ""]);
+    l(compte, libCompte, "", "", ht, 0);
+    if (x.tva) l("445660", "TVA déductible", "", "", x.tva, 0);
+    l("401000", "Fournisseurs", "FDIVERS", "Fournisseurs divers", 0, x.montant);
   });
   return [COLONNES, ...lignes].map((l) => l.join("\t")).join("\r\n") + "\r\n";
 }

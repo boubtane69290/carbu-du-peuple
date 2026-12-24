@@ -3409,5 +3409,7 @@ const textes: Record<string, string> = {
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "أضف رقم SIREN وعنوانك في «تعديل معلومات الفوترة» لفاتورة إلكترونية كاملة.",
   "Ce réglage est trop long.": "هذا الإعداد طويل جداً.",
   "Vous avez trop de réglages.": "لديك إعدادات كثيرة جداً.",
+  "Journal des ventes et des achats au format FEC": "دفتر المبيعات والمشتريات بصيغة FEC",
+  "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "لمحاسبك: قيود مبيعاتك ومصاريفك (وقود، رسوم طريق، وجبات، معدات…) للسنة، جاهزة للاستيراد. يضيف هو البنك.",
 };
 export default textes;

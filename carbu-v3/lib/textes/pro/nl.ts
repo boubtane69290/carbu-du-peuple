@@ -3409,5 +3409,7 @@ const textes: Record<string, string> = {
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Voeg uw SIREN en adres toe bij „Mijn factuurgegevens wijzigen\" voor een volledige e-factuur.",
   "Ce réglage est trop long.": "Deze instelling is te lang.",
   "Vous avez trop de réglages.": "U hebt te veel instellingen.",
+  "Journal des ventes et des achats au format FEC": "Verkoop- en aankoopdagboek in FEC-formaat",
+  "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "Voor uw boekhouder: de boekingen van uw verkopen en uitgaven (brandstof, tol, maaltijden, materiaal…) van het jaar, klaar om te importeren. Hij voegt uw bank toe.",
 };
 export default textes;

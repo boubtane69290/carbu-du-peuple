@@ -3409,5 +3409,7 @@ const textes: Record<string, string> = {
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Dodajte SIREN i adresu u „Uredi moje podatke za račune\" za potpun e-račun.",
   "Ce réglage est trop long.": "Ova postavka je preduga.",
   "Vous avez trop de réglages.": "Imate previše postavki.",
+  "Journal des ventes et des achats au format FEC": "Dnevnik prodaje i nabave u formatu FEC",
+  "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "Za knjigovođu: knjiženja prodaje i troškova (gorivo, cestarina, obroci, materijal…) za godinu, spremna za uvoz. On dodaje banku.",
 };
 export default textes;

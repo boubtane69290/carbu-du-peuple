@@ -3409,5 +3409,7 @@ const textes: Record<string, string> = {
   "Ajoutez votre SIREN et votre adresse dans « Modifier mes informations de facturation » pour une facture électronique complète.": "Adăugați SIREN-ul și adresa în „Modificați datele mele de facturare\" pentru o factură electronică completă.",
   "Ce réglage est trop long.": "Această setare este prea lungă.",
   "Vous avez trop de réglages.": "Aveți prea multe setări.",
+  "Journal des ventes et des achats au format FEC": "Jurnalul vânzărilor și achizițiilor în format FEC",
+  "Pour votre comptable : les écritures de vos ventes et de vos dépenses (carburant, péage, repas, matériel…) de l'année, prêtes à importer. Il y ajoute votre banque.": "Pentru contabil: înregistrările vânzărilor și cheltuielilor (combustibil, taxe drum, mese, materiale…) din an, gata de importat. El adaugă banca.",
 };
 export default textes;
