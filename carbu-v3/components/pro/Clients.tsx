@@ -1,5 +1,6 @@
 "use client";
 // Clients d'un loueur ou d'un garage : fiche, voitures, rappels acceptés, historique.
+import { ApresTravaux } from "@/components/pro/Apres28";
 import { ImportClients } from "@/components/pro/Demarrer25";
 import { MaterielClient } from "@/components/pro/Securite24";
 import { EntretiensAPrevoir, FideliteClient, UnAnApres } from "@/components/pro/Fidelite21";
@@ -137,6 +138,7 @@ function UnClient(p: { c: ClientPro } & PropsPro) {
       <p className="text-gris wrap-anywhere">{[c.telephone, c.email, contrats > 0 && T("{a} contrat(s)", { a: contrats }), c.rappels === false && T("pas de rappel")].filter(Boolean).join(", ")}</p>
       {c.note && <p className="whitespace-pre-line">{c.note}</p>}
       <FideliteClient t={t} faire={faire} c={c} />
+      <ApresTravaux t={t} faire={faire} c={c} />
       {affiche(t, "securite") && <MaterielClient t={t} faire={faire} c={c} />}
       {voitures.map((w) =>
         ouvert === w.id ? (

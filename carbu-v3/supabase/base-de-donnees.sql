@@ -1921,7 +1921,7 @@ begin
         where vehicule_id = v.id and fin is not null order by fin desc limit 1) z on true
       where v.structure_id = p_structure and v.actif),
     -- Le nom et le téléphone du client du chantier : l'équipe sur place peut l'appeler.
-    'projets', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'actif', actif, 'adresse', adresse, 'client', client_id, 'note', note,
+    'projets', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'actif', actif, 'cree', cree_le, 'adresse', adresse, 'client', client_id, 'note', note,
         'client_nom', (select c.nom from carbu.clients c where c.id = client_id), 'client_pref', (select c.preferences from carbu.clients c where c.id = client_id), 'client_telephone', (select c.telephone from carbu.clients c where c.id = client_id),
         'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end, 'acces', acces, 'affectes', affectes,
         'prevu', heures_prevues, 'passe_min', case when trajets or equipe or compta then (select coalesce(sum(greatest(0, extract(epoch from (coalesce(o.fin, now()) - o.debut)) / 60 - o.pause_min)), 0)::int
@@ -5121,6 +5121,21 @@ begin
     raise exception 'Vous avez déjà 3 demandes en attente. Attendez la réponse de l''entreprise.';
   end if;
   update carbu.creneaux set client_id = c.id, motif = left(trim(coalesce(p_motif, '')), 300), pris_le = now() where id = x.id;
+end $$;
+
+-- Paquet 28 : toutes les interventions faites chez un client, pour l'historique du logement.
+create or replace function public.pro_historique_client(p_client uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare c carbu.clients; moi carbu.membres;
+begin
+  select * into c from carbu.clients where id = p_client;
+  if not found then raise exception 'Client introuvable.'; end if;
+  moi := carbu.moi(c.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'comptabilite') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('jour', m.jour, 'heure', m.heure, 'detail', m.detail, 'fait', m.fait_le, 'note', m.note) order by m.jour desc), '[]')
+    from (select * from carbu.missions where structure_id = c.structure_id
+      and (client_id = c.id or (c.adresse <> '' and lower(regexp_replace(trim(adresse), '\s+', ' ', 'g')) = lower(regexp_replace(trim(c.adresse), '\s+', ' ', 'g'))))
+      order by jour desc limit 200) m);
 end $$;
 
 do $$ declare f record; begin
