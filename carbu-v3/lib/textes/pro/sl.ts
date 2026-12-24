@@ -3215,5 +3215,12 @@ const textes: Record<string, string> = {
   "1 h 30": "1 h 30",
   "L'image n'a pas pu être créée. Réessayez.": "Slike ni bilo mogoče ustvariti. Poskusite znova.",
   "Partager en une seule image (réseaux, WhatsApp)": "Deli kot eno sliko (omrežja, WhatsApp)",
+  "Réponses rapides": "Hitri odgovori",
+  "Aussi par WhatsApp": "Tudi prek WhatsAppa",
+  "Merci pour votre message, je vous rappelle aujourd'hui.": "Hvala za sporočilo, poklical vas bom danes.",
+  "Pouvez-vous m'envoyer une photo du problème ?": "Mi lahko pošljete fotografijo težave?",
+  "Je passe demain, je vous confirme l'heure.": "Pridem jutri, uro vam še potrdim.",
+  "Je vous prépare un devis cette semaine.": "Ta teden vam pripravim ponudbo.",
+  "Votre document est dans votre espace client.": "Vaš dokument je v vašem prostoru za stranke.",
 };
 export default textes;

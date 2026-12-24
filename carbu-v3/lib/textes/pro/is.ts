@@ -3215,5 +3215,12 @@ const textes: Record<string, string> = {
   "1 h 30": "1 klst. 30",
   "L'image n'a pas pu être créée. Réessayez.": "Ekki tókst að búa til myndina. Reyndu aftur.",
   "Partager en une seule image (réseaux, WhatsApp)": "Deila sem einni mynd (samfélagsmiðlar, WhatsApp)",
+  "Réponses rapides": "Fljótleg svör",
+  "Aussi par WhatsApp": "Líka með WhatsApp",
+  "Merci pour votre message, je vous rappelle aujourd'hui.": "Takk fyrir skilaboðin, ég hringi í þig í dag.",
+  "Pouvez-vous m'envoyer une photo du problème ?": "Geturðu sent mér mynd af vandamálinu?",
+  "Je passe demain, je vous confirme l'heure.": "Ég kem á morgun og staðfesti tímann.",
+  "Je vous prépare un devis cette semaine.": "Ég útbý tilboð fyrir þig í þessari viku.",
+  "Votre document est dans votre espace client.": "Skjalið þitt er á þínu svæði.",
 };
 export default textes;

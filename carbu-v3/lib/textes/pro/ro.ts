@@ -3215,5 +3215,12 @@ const textes: Record<string, string> = {
   "1 h 30": "1 h 30",
   "L'image n'a pas pu être créée. Réessayez.": "Imaginea nu a putut fi creată. Încercați din nou.",
   "Partager en une seule image (réseaux, WhatsApp)": "Distribuiți într-o singură imagine (rețele, WhatsApp)",
+  "Réponses rapides": "Răspunsuri rapide",
+  "Aussi par WhatsApp": "Și prin WhatsApp",
+  "Merci pour votre message, je vous rappelle aujourd'hui.": "Vă mulțumesc pentru mesaj, vă sun astăzi.",
+  "Pouvez-vous m'envoyer une photo du problème ?": "Îmi puteți trimite o fotografie cu problema?",
+  "Je passe demain, je vous confirme l'heure.": "Trec mâine, vă confirm ora.",
+  "Je vous prépare un devis cette semaine.": "Vă pregătesc un deviz săptămâna aceasta.",
+  "Votre document est dans votre espace client.": "Documentul dvs. este în spațiul de client.",
 };
 export default textes;

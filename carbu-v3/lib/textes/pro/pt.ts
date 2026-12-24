@@ -3215,5 +3215,12 @@ const textes: Record<string, string> = {
   "1 h 30": "1 h 30",
   "L'image n'a pas pu être créée. Réessayez.": "Não foi possível criar a imagem. Tente novamente.",
   "Partager en une seule image (réseaux, WhatsApp)": "Partilhar numa só imagem (redes, WhatsApp)",
+  "Réponses rapides": "Respostas rápidas",
+  "Aussi par WhatsApp": "Também por WhatsApp",
+  "Merci pour votre message, je vous rappelle aujourd'hui.": "Obrigado pela mensagem, ligo-lhe hoje.",
+  "Pouvez-vous m'envoyer une photo du problème ?": "Pode enviar-me uma foto do problema?",
+  "Je passe demain, je vous confirme l'heure.": "Passo aí amanhã, confirmo-lhe a hora.",
+  "Je vous prépare un devis cette semaine.": "Preparo-lhe um orçamento esta semana.",
+  "Votre document est dans votre espace client.": "O seu documento está no seu espaço de cliente.",
 };
 export default textes;

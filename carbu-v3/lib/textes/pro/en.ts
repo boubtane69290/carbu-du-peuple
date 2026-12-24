@@ -3215,5 +3215,12 @@ const textes: Record<string, string> = {
   "1 h 30": "1 h 30",
   "L'image n'a pas pu être créée. Réessayez.": "The image could not be created. Try again.",
   "Partager en une seule image (réseaux, WhatsApp)": "Share as one image (social media, WhatsApp)",
+  "Réponses rapides": "Quick replies",
+  "Aussi par WhatsApp": "Also by WhatsApp",
+  "Merci pour votre message, je vous rappelle aujourd'hui.": "Thank you for your message, I'll call you back today.",
+  "Pouvez-vous m'envoyer une photo du problème ?": "Can you send me a photo of the problem?",
+  "Je passe demain, je vous confirme l'heure.": "I'll come by tomorrow, I'll confirm the time.",
+  "Je vous prépare un devis cette semaine.": "I'll prepare a quote for you this week.",
+  "Votre document est dans votre espace client.": "Your document is in your customer space.",
 };
 export default textes;

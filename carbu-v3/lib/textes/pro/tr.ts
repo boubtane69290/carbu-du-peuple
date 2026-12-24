@@ -3215,5 +3215,12 @@ const textes: Record<string, string> = {
   "1 h 30": "1 sa 30 dk",
   "L'image n'a pas pu être créée. Réessayez.": "Görsel oluşturulamadı. Tekrar deneyin.",
   "Partager en une seule image (réseaux, WhatsApp)": "Tek görsel olarak paylaş (sosyal medya, WhatsApp)",
+  "Réponses rapides": "Hızlı yanıtlar",
+  "Aussi par WhatsApp": "WhatsApp ile de",
+  "Merci pour votre message, je vous rappelle aujourd'hui.": "Mesajınız için teşekkürler, bugün sizi ararım.",
+  "Pouvez-vous m'envoyer une photo du problème ?": "Bana sorunun fotoğrafını gönderebilir misiniz?",
+  "Je passe demain, je vous confirme l'heure.": "Yarın uğrayacağım, saati size teyit edeceğim.",
+  "Je vous prépare un devis cette semaine.": "Bu hafta size bir teklif hazırlayacağım.",
+  "Votre document est dans votre espace client.": "Belgeniz müşteri alanınızda.",
 };
 export default textes;

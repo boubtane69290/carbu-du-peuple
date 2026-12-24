@@ -230,6 +230,8 @@ function DemandesClients({ t, faire }: Pick<PropsPro, "t" | "faire">) {
   );
 }
 
+const REPONSES = ["Merci pour votre message, je vous rappelle aujourd'hui.", "Pouvez-vous m'envoyer une photo du problème ?", "Je passe demain, je vous confirme l'heure.", "Je vous prépare un devis cette semaine.", "Votre document est dans votre espace client."];
+
 function UneDemande({ d, t, faire }: { d: NonNullable<Tableau["demandes_client"]>[number] } & Pick<PropsPro, "t" | "faire">) {
   const [reponse, setReponse] = useState(d.reponse ?? "");
   const [photo, setPhoto] = useState("");
@@ -247,9 +249,15 @@ function UneDemande({ d, t, faire }: { d: NonNullable<Tableau["demandes_client"]
         {T("Votre réponse (le client la voit dans son espace)")}
         <textarea value={reponse} onChange={(e) => setReponse(e.currentTarget.value)} maxLength={1000} rows={3} className="mt-1 w-full rounded-lg border border-gris/60 bg-white p-3 font-normal" />
       </label>
+      {/* Paquet 33 : répondre vite. Une phrase toute prête ou la voix, puis on relit et on envoie. */}
+      <div className="flex flex-wrap gap-2" aria-label={T("Réponses rapides")}>
+        {REPONSES.map((x) => <button key={x} type="button" onClick={() => setReponse(suite(reponse, T(x)))} className="min-h-11 rounded-3xl border border-asphalte bg-white px-3 text-start text-sm font-semibold">{T(x)}</button>)}
+      </div>
+      <Dicter ajouter={(x) => setReponse(suite(reponse, x))} />
       <div className="flex flex-wrap items-center gap-2">
         <Bouton onClick={() => reponse.trim() && faire("repondre_demande", { p_id: d.id, p_reponse: reponse, p_traitee: true }, T("Réponse envoyée dans l'espace du client."))}>{T("Répondre")}</Bouton>
         {client && telValable(client.telephone) && reponse.trim() && <a href={lienSms(client.telephone, reponse)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("Aussi par SMS")}</a>}
+        {client && telValable(client.telephone) && reponse.trim() && <a href={lienWhatsApp(client.telephone, reponse)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("Aussi par WhatsApp")}</a>}
         {!d.traitee ? <button type="button" onClick={() => faire("repondre_demande", { p_id: d.id, p_reponse: null, p_traitee: true }, T("Demande traitée."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Marquer comme traitée")}</button>
           : <button type="button" onClick={() => faire("repondre_demande", { p_id: d.id, p_reponse: null, p_traitee: false }, T("Demande rouverte."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Rouvrir")}</button>}
       </div>
