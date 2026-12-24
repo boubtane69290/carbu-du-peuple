@@ -1,5 +1,6 @@
 "use client";
 
+import { RappelsDemain } from "@/components/pro/Fidelite21";
 import { cache } from "@/components/pro/Roles18";
 import { DiscussionsALire } from "@/components/pro/Fil17";
 import { Annuaire, RappelSoir } from "@/components/pro/Equipe16";
@@ -377,6 +378,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
   return (
     <div className="space-y-2.5">
       <RappelSoir t={t} />
+      {p.droit("trajets") && <RappelsDemain t={t} />}
       <DiscussionsALire t={t} aller={(id) => { try { sessionStorage.setItem("fx-chantier-ouvrir", id); } catch {} p.aller("chantiers"); }} />
       <Raccourcis {...p} miens={miens.length} libres={libres.length} />
       {affiche(t, "heures") && <MaJourneeTravail {...p} />}

@@ -325,6 +325,7 @@ export interface Projet {
   nom: string;
   actif: boolean;
   affectes?: string[]; // équipe du chantier ; vide : tout le monde
+  client_pref?: string | null;
   adresse?: string;
   client?: string | null;
   client_nom?: string | null;
@@ -528,6 +529,8 @@ export interface Mission {
   heure: string;
   fait: string | null;
   note: string;
+  client?: string | null;
+  client_pref?: string | null;
 }
 export interface ClientPro {
   id: string;
@@ -539,6 +542,8 @@ export interface ClientPro {
   permis?: string;
   permis_le?: string | null;
   rappels?: boolean; // accepte les rappels (CT, entretien)
+  preferences?: string; // montré à l'équipe avant l'intervention
+  remise?: number | null; // client fidèle, en %
 }
 export interface VoitureClient {
   id: string;
@@ -692,6 +697,7 @@ export interface Tableau {
   heures_semaine?: number;
   fil?: { id: string; projet: string; de: string; de_id: string; texte: string; urgent: boolean; mentions: string[]; quand: string; piece: string | null }[];
   fil_lus?: { membre: string; projet: string; lu: string }[];
+  contrats_entretien?: { id: string; client: string; type: string; libelle: string; prochain: string; mois: number; fait: string | null }[];
   outil_histo?: { element: string; quand: string; quoi: string; detail: string; par: string }[];
   demandes_client?: { id: string; client: string; nom: string; vente: string | null; texte: string; photo: boolean; reponse: string | null; repondu_le: string | null; traitee: boolean; cree_le: string }[] | null;
   rapports?: Rapport[];

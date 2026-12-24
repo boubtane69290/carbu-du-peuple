@@ -1,6 +1,7 @@
 "use client";
 // Devis, factures et avoirs pour tous les métiers. Une facture émise ne change plus : on la corrige par un avoir.
 // Aucun paiement n'est enregistré ici : l'application n'est pas un logiciel de caisse.
+import { cache } from "@/components/pro/Roles18";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Partager from "@/components/Partager";
@@ -222,6 +223,17 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
         }}
       >
         <Choix nom={T("Client")} valeur={client} changer={setClient} vide={T("Écrire le client à la main")} options={(t.clients ?? []).map((c) => [c.id, [c.nom, c.telephone].filter(Boolean).join(", ")])} />
+        {(() => {
+          const cf = (t.clients ?? []).find((c) => c.id === client);
+          if (!cf?.remise || type === "avoir") return null;
+          const r = String(cf.remise).replace(".", ",");
+          return (
+            <div className="space-y-2 rounded-lg bg-brume p-3">
+              <p className="font-semibold">{T("Client fidèle : remise de {a} % prévue.", { a: r })}</p>
+              <Bouton style="clair" onClick={() => setLignes(lignes.map((l) => (l.titre ? l : { ...l, saisieRemise: String(cf.remise) })))}>{T("Appliquer la remise de fidélité")}</Bouton>
+            </div>
+          );
+        })()}
         {!client && (
           <>
             <Texte nom={T("Nom du client")} maxLength={160} valeur={libre.nom ?? ""} changer={(x) => setLibre({ ...libre, nom: x })} />
@@ -324,7 +336,7 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
               }}>{T("Appliquer à toutes les lignes")}</Bouton>
             </div>
           )}
-          {gain && (
+          {gain && !cache(t, "marges") && (
             <p className={`rounded-lg p-3 font-semibold ${gain.marge < 0 ? "bg-perte text-white" : "bg-brume"}`}>
               {T("Marge : {a} HT ({b} %)", { a: argent(gain.marge), b: gain.pct.toLocaleString(locale()) })}
               <span className="block text-sm font-normal">{T("Prix d'achat notés : {a} HT. Visible par vous seul.", { a: argent(gain.achats) })}</span>
@@ -650,12 +662,26 @@ function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void })
     if (v.signe) base<string | null>("vente_signature", { p_id: v.id }).then(setSignature, () => {});
   }, [v.id, v.signe]);
   const d = lignesDocument(v, t, signature);
-  const fichier = async (quoi: "pdf" | "image" | "partager") => {
+  const fichier = async (quoi: "pdf" | "image" | "partager" | "email") => {
     setEtat(T("Un instant…"));
     try {
       const dd = { ...d, rtl: document.documentElement.dir === "rtl" };
       const b = quoi === "image" ? await versImage(dd) : await versPdf(dd);
       const nom = nomFichier(v, quoi === "image" ? "jpg" : "pdf");
+      if (quoi === "email") {
+        const sujet = `${d.titre}${v.numero ? ` ${v.numero}` : ""} · ${t.facturation?.raison || t.structure.nom}`;
+        const corps = [T("Bonjour,"), T("Vous trouverez en pièce jointe votre document {a}.", { a: v.numero ?? "" }), T("Bien cordialement,"), t.facturation?.raison || t.structure.nom].join("\n\n");
+        const f = new File([b], nom, { type: b.type });
+        if (navigator.canShare?.({ files: [f] })) {
+          try { await navigator.share({ files: [f], title: sujet, text: corps }); } catch {}
+          setEtat("");
+        } else {
+          enregistrer(nom, b);
+          location.href = `mailto:${encodeURIComponent(v.client?.email ?? "")}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+          setEtat(T("Le PDF est enregistré : ajoutez-le en pièce jointe de l'e-mail."));
+        }
+        return;
+      }
       if (quoi === "partager") {
         const texte = v.type === "devis" && v.statut === "emis" ? T("Voici votre devis {a}. Pour l'accepter, signez-le avec la mention « bon pour accord » et renvoyez-le, ou répondez à ce message.", { a: v.numero ?? "" }) : T("Voici votre document {a}.", { a: v.numero ?? "" });
         const partage = await partagerFichier(nom, b, texte);
@@ -674,6 +700,7 @@ function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void })
         <div className="space-y-2 print:hidden">
           <div className="grid grid-cols-2 gap-2">
             <Bouton onClick={() => fichier("partager")}>{T("Partager au client")}</Bouton>
+            <Bouton style="clair" onClick={() => fichier("email")}>{T("Préparer l'e-mail")}</Bouton>
             <Bouton style="clair" onClick={() => fichier("pdf")}>{T("Enregistrer en PDF")}</Bouton>
             <Bouton style="clair" onClick={() => fichier("image")}>{T("Enregistrer en image")}</Bouton>
             <Bouton style="clair" onClick={() => window.print()}>{T("Imprimer")}</Bouton>

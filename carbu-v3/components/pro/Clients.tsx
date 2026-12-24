@@ -1,5 +1,6 @@
 "use client";
 // Clients d'un loueur ou d'un garage : fiche, voitures, rappels acceptés, historique.
+import { EntretiensAPrevoir, FideliteClient, UnAnApres } from "@/components/pro/Fidelite21";
 import { argent } from "@/lib/monnaie-pro";
 import { useState } from "react";
 import { Coche } from "@/components/pro/Accueil";
@@ -133,6 +134,7 @@ function UnClient(p: { c: ClientPro } & PropsPro) {
       <p className="font-semibold wrap-anywhere">{c.nom}</p>
       <p className="text-gris wrap-anywhere">{[c.telephone, c.email, contrats > 0 && T("{a} contrat(s)", { a: contrats }), c.rappels === false && T("pas de rappel")].filter(Boolean).join(", ")}</p>
       {c.note && <p className="whitespace-pre-line">{c.note}</p>}
+      <FideliteClient t={t} faire={faire} c={c} />
       {voitures.map((w) =>
         ouvert === w.id ? (
           <FicheVoiture key={w.id} t={t} client={c.id} w={w} faire={faire} fini={fini} />
@@ -198,6 +200,8 @@ export function Clients(p: PropsPro) {
       {tous.length > 5 && <Texte nom={T("Chercher un client")} aide={T("Nom, téléphone ou plaque.")} type="search" valeur={cherche} changer={setCherche} />}
       {(nbOublies > 0 || oublies) && <Coche coche={oublies} changer={setOublies}>{T("Sans nouvelles depuis 6 mois ({a})", { a: nbOublies })}</Coche>}
       <DemandesClients t={t} faire={faire} />
+      <EntretiensAPrevoir t={t} faire={faire} />
+      <UnAnApres t={t} />
       <ul className="space-y-2">{liste.map((c) => <UnClient key={c.id} {...p} c={c} />)}</ul>
       {tous.length > 0 && <button type="button" onClick={exporter} className="min-h-11 font-semibold underline underline-offset-4">{T("Exporter la liste (tableur)")}</button>}
     </Bloc>

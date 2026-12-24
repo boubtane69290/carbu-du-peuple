@@ -1922,7 +1922,7 @@ begin
       where v.structure_id = p_structure and v.actif),
     -- Le nom et le téléphone du client du chantier : l'équipe sur place peut l'appeler.
     'projets', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'actif', actif, 'adresse', adresse, 'client', client_id, 'note', note,
-        'client_nom', (select c.nom from carbu.clients c where c.id = client_id), 'client_telephone', (select c.telephone from carbu.clients c where c.id = client_id),
+        'client_nom', (select c.nom from carbu.clients c where c.id = client_id), 'client_pref', (select c.preferences from carbu.clients c where c.id = client_id), 'client_telephone', (select c.telephone from carbu.clients c where c.id = client_id),
         'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end, 'acces', acces, 'affectes', affectes) order by nom), '[]')
       from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta) and carbu.voit_projet(moi, affectes)),
     -- Les clés confiées : toutes pour le chef, celles qu'on a soi-même pour les autres.
@@ -1935,6 +1935,9 @@ begin
         and exists (select 1 from carbu.projets pv where pv.id = carbu.fil.projet_id and carbu.voit_projet(moi, pv.affectes)) order by cree_le desc limit 600) f join carbu.membres m on m.id = f.de_membre),
     'fil_lus', (select coalesce(jsonb_agg(jsonb_build_object('membre', l.membre_id, 'projet', l.projet_id, 'lu', l.lu_le)), '[]')
       from carbu.fil_lus l join carbu.membres m on m.id = l.membre_id where m.structure_id = p_structure),
+    'contrats_entretien', case when trajets or entretien or compta then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'client', x.client_id, 'type', x.type,
+        'libelle', x.libelle, 'prochain', x.prochain, 'mois', x.tous_mois, 'fait', x.fait_le) order by x.prochain), '[]')
+      from carbu.contrats_entretien x where x.structure_id = p_structure) else '[]' end,
     'outil_histo', (select coalesce(jsonb_agg(jsonb_build_object('element', h.element_id, 'quand', h.quand, 'quoi', h.quoi, 'detail', h.detail, 'par', h.par) order by h.quand desc), '[]')
       from (select * from carbu.outil_histo where structure_id = p_structure and (trajets or equipe or entretien or compta) order by quand desc limit 500) h),
     'logistique', jsonb_build_object(
@@ -2047,7 +2050,7 @@ begin
         and (l.rendu_le is null or l.rendu_le > now() - interval '120 days' or l.litige)
       order by l.debut desc limit 1000) x) else '[]' end,
     'clients', case when trajets or entretien then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'telephone', telephone, 'email', email, 'adresse', adresse, 'note', note,
-        'permis', permis, 'permis_le', permis_le, 'rappels', rappels) order by nom), '[]')
+        'permis', permis, 'permis_le', permis_le, 'rappels', rappels, 'preferences', preferences, 'remise', remise) order by nom), '[]')
       from carbu.clients where structure_id = p_structure) else '[]' end,
     'voitures_clients', case when trajets or entretien then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'client', client_id, 'plaque', plaque, 'nom', nom,
         'ct_le', ct_le, 'entretien_le', entretien_le, 'entretien_km', entretien_km, 'note', note, 'relance_le', relance_le) order by plaque), '[]')
@@ -2069,8 +2072,9 @@ begin
     'prix', case when compta then (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'designation', designation, 'unite', unite, 'prix_ht', prix_ht, 'tva', tva) order by designation), '[]')
       from carbu.prix where structure_id = p_structure) else '[]' end,
     'missions', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'jour', x.jour, 'ordre', x.ordre, 'membre', x.membre_id, 'nom', m.nom, 'vehicule', x.vehicule_id,
-        'titre', x.titre, 'adresse', x.adresse, 'detail', x.detail, 'heure', x.heure, 'fait', x.fait_le, 'note', x.note) order by x.jour, x.ordre, x.heure, x.cree_le), '[]')
-      from carbu.missions x left join carbu.membres m on m.id = x.membre_id
+        'titre', x.titre, 'adresse', x.adresse, 'detail', x.detail, 'heure', x.heure, 'fait', x.fait_le, 'note', x.note,
+        'client', x.client_id, 'client_pref', c.preferences) order by x.jour, x.ordre, x.heure, x.cree_le), '[]')
+      from carbu.missions x left join carbu.membres m on m.id = x.membre_id left join carbu.clients c on c.id = x.client_id
       where x.structure_id = p_structure and x.jour between current_date - 1 and current_date + 14 and (trajets or x.membre_id = moi.id or x.membre_id is null)),
     'entretiens', (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'vehicule', e.vehicule_id, 'libelle', e.libelle, 'km', e.km, 'le', e.le, 'type', e.type, 'mois', e.tous_les_mois, 'jours', e.tous_les_jours, 'cout', e.cout, 'tous_km', e.tous_les_km)), '[]')
       from carbu.entretiens e join carbu.vehicules v on v.id = e.vehicule_id and v.actif
@@ -4738,6 +4742,98 @@ begin
         and ((m.id = any(f.mentions) and 'mention' = any(m.push)) or (f.urgent and 'urgent' = any(m.push)) or 'fil' = any(m.push))
       join carbu.appareils a on a.user_id = m.user_id and a.vu_le > now() - interval '90 days';
   return r || r2;
+end $$;
+
+-- Paquet 21 : fidéliser les clients. Ce que le client préfère (montré avant l'intervention), sa remise de client fidèle,
+-- le client d'un rendez-vous (pour le rappel la veille) et les entretiens annuels (chaudière, clim, ramonage…).
+alter table carbu.clients add column if not exists preferences text not null default '' check (length(preferences) <= 500);
+alter table carbu.clients add column if not exists remise numeric(4, 1) check (remise is null or remise between 0 and 50);
+alter table carbu.missions add column if not exists client_id uuid references carbu.clients on delete set null;
+
+create table if not exists carbu.contrats_entretien (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  client_id uuid not null references carbu.clients on delete cascade,
+  type text not null check (type in ('chaudiere', 'clim', 'ramonage', 'pompe_chaleur', 'alarme', 'video', 'autre')),
+  libelle text not null default '' check (length(libelle) <= 120),
+  prochain date not null,
+  tous_mois int not null default 12 check (tous_mois between 1 and 60),
+  fait_le date,
+  cree_le timestamptz not null default now()
+);
+create index if not exists contrats_entretien_structure on carbu.contrats_entretien (structure_id, prochain);
+alter table carbu.contrats_entretien enable row level security;
+
+-- Préférences et remise de fidélité d'un client.
+create or replace function public.pro_client_fidelite(p_client uuid, p_preferences text, p_remise numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.clients; moi carbu.membres;
+begin
+  select * into c from carbu.clients where id = p_client;
+  if not found then raise exception 'Client introuvable.'; end if;
+  moi := carbu.moi(c.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p_remise is not null and p_remise not between 0 and 50 then raise exception 'La remise doit être entre 0 et 50 %%.'; end if;
+  update carbu.clients set preferences = left(trim(coalesce(p_preferences, '')), 500), remise = p_remise where id = c.id;
+end $$;
+
+-- Un rendez-vous chez un client : comme une mission, avec le client, pour le rappel de la veille.
+create or replace function public.pro_rdv(p_structure uuid, p_jour date, p_membre uuid, p_vehicule uuid, p_titre text,
+  p_adresse text, p_detail text, p_heure text, p_ordre int, p_client uuid) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  if p_client is not null and not exists (select 1 from carbu.clients where id = p_client and structure_id = p_structure) then raise exception 'Client introuvable.'; end if;
+  perform public.pro_mission(p_structure, null, p_jour, p_membre, p_vehicule, p_titre, p_adresse, p_detail, p_heure, p_ordre);
+  select id into v_id from carbu.missions where structure_id = p_structure and jour = p_jour and titre = trim(p_titre) order by cree_le desc limit 1;
+  update carbu.missions set client_id = p_client where id = v_id;
+  return v_id;
+end $$;
+
+-- Entretien annuel d'un client : ajouter, modifier, marquer comme fait (le suivant est calculé), supprimer.
+create or replace function public.pro_contrat_entretien(p_structure uuid, p_id uuid, p_client uuid, p_type text, p_libelle text, p_prochain date, p_mois int) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid;
+begin
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if not exists (select 1 from carbu.clients where id = p_client and structure_id = p_structure) then raise exception 'Client introuvable.'; end if;
+  if p_type not in ('chaudiere', 'clim', 'ramonage', 'pompe_chaleur', 'alarme', 'video', 'autre') then raise exception 'Cette action n''est pas possible.'; end if;
+  if p_prochain is null or p_prochain not between current_date - 3650 and current_date + 3650 then raise exception 'Cette date n''est pas valable.'; end if;
+  if coalesce(p_mois, 12) not between 1 and 60 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  if p_id is null then
+    if (select count(*) from carbu.contrats_entretien where structure_id = p_structure) >= 3000 then raise exception 'Vos listes sont pleines. Supprimez des lignes terminées.'; end if;
+    insert into carbu.contrats_entretien (structure_id, client_id, type, libelle, prochain, tous_mois)
+      values (p_structure, p_client, p_type, left(trim(coalesce(p_libelle, '')), 120), p_prochain, coalesce(p_mois, 12)) returning id into v_id;
+  else
+    update carbu.contrats_entretien set type = p_type, libelle = left(trim(coalesce(p_libelle, '')), 120), prochain = p_prochain, tous_mois = coalesce(p_mois, 12)
+      where id = p_id and structure_id = p_structure returning id into v_id;
+    if v_id is null then raise exception 'Cette ligne n''existe plus.'; end if;
+  end if;
+  return v_id;
+end $$;
+
+create or replace function public.pro_contrat_fait(p_id uuid) returns date
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.contrats_entretien; moi carbu.membres; v date;
+begin
+  select * into c from carbu.contrats_entretien where id = p_id;
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  moi := carbu.moi(c.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  v := (greatest(current_date, c.prochain - 60) + make_interval(months => c.tous_mois))::date;
+  update carbu.contrats_entretien set fait_le = current_date, prochain = v where id = c.id;
+  return v;
+end $$;
+
+create or replace function public.pro_supprimer_contrat(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.contrats_entretien; moi carbu.membres;
+begin
+  select * into c from carbu.contrats_entretien where id = p_id;
+  if not found then return; end if;
+  moi := carbu.moi(c.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  delete from carbu.contrats_entretien where id = c.id;
 end $$;
 
 do $$ declare f record; begin

@@ -1,5 +1,6 @@
 "use client";
 // Missions du jour : clients à voir, livraisons, chantiers. Le chef les prépare, le conducteur coche ce qui est fait.
+import { APrevoirChezClient } from "@/components/pro/Fidelite21";
 import { useState } from "react";
 import Partager from "@/components/Partager";
 import { Bloc, Bouton, carte, Choix, Formulaire, nomVehicule, Texte } from "@/components/pro/ui";
@@ -35,6 +36,7 @@ function Ligne({ m, t, faire, chef }: { m: Mission; chef: boolean } & Pick<Props
           <h3 className={`text-lg font-semibold wrap-anywhere ${m.fait ? "line-through decoration-2" : ""}`}>{[m.heure, m.titre].filter(Boolean).join(" · ")}</h3>
           {m.adresse && <p className="wrap-anywhere">{m.adresse}</p>}
           {m.detail && <p className="whitespace-pre-line text-gris wrap-anywhere">{m.detail}</p>}
+          <APrevoirChezClient pref={m.client_pref} />
           <p className="text-gris">{[chef && (m.nom ?? T("Pour toute l'équipe")), v && nomVehicule(v)].filter(Boolean).join(", ")}</p>
           {m.fait && <p className="font-semibold text-gain">{T("Fait")}{m.note && ` : ${m.note}`}</p>}
         </div>
@@ -155,6 +157,7 @@ export function PlanMissions({ t, faire }: PropsPro) {
   const [adresse, setAdresse] = useState("");
   const [heure, setHeure] = useState("");
   const [detail, setDetail] = useState("");
+  const [client, setClient] = useState("");
   const missions = t.missions ?? [];
   const jours = [...new Set([jourIso(), ...missions.map((m) => m.jour)])].filter((j) => j >= jourIso(-1)).sort();
   const texteJour = (j: string) => [
@@ -176,10 +179,11 @@ export function PlanMissions({ t, faire }: PropsPro) {
             if (!jour) return T("Choisissez le jour.");
             if (!verifier(t, jour, membre || null, heure)) return;
             const ordre = missions.filter((m) => m.jour === jour).length;
-            if (await faire("mission", { p_structure: t.structure.id, p_id: null, p_jour: jour, p_membre: membre || null, p_vehicule: vehicule || null, p_titre: titre, p_adresse: adresse, p_detail: detail, p_heure: heure, p_ordre: ordre }, T("Mission ajoutée."))) {
+            if (await faire(client ? "rdv" : "mission", { p_structure: t.structure.id, ...(client ? { p_client: client } : { p_id: null }), p_jour: jour, p_membre: membre || null, p_vehicule: vehicule || null, p_titre: titre, p_adresse: adresse, p_detail: detail, p_heure: heure, p_ordre: ordre }, T("Mission ajoutée."))) {
               setTitre("");
               setAdresse("");
               setDetail("");
+              setClient("");
               setHeure("");
             }
           }}
@@ -187,6 +191,10 @@ export function PlanMissions({ t, faire }: PropsPro) {
           {chantiers.length > 0 && (
             <Choix nom={T("Chantier en cours")} valeur={chantiers.find((x) => x.nom === titre)?.id ?? ""} vide={T("Autre")} options={chantiers.map((x) => [x.id, x.nom])}
               changer={(id) => { const c = chantiers.find((x) => x.id === id); if (c) { setTitre(c.nom); setAdresse(c.adresse ?? ""); } }} />
+          )}
+          {(t.clients ?? []).length > 0 && (
+            <Choix nom={T("Client (pour le rappel la veille)")} valeur={client} vide={T("Aucun")} options={(t.clients ?? []).map((c) => [c.id, c.nom])}
+              changer={(id) => { setClient(id); const c = (t.clients ?? []).find((x) => x.id === id); if (c) { if (!titre.trim()) setTitre(c.nom); if (!adresse.trim()) setAdresse(c.adresse); } }} />
           )}
           <Texte nom={T("Client, chantier ou lieu")} maxLength={120} valeur={titre} changer={setTitre} />
           <Texte nom={T("Adresse")} placeholder={T("Facultatif : pour l'itinéraire")} maxLength={200} autoComplete="street-address" valeur={adresse} changer={setAdresse} />

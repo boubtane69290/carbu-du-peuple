@@ -1,6 +1,7 @@
 "use client";
 // Chantiers : la fiche (adresse, client, note), les tâches à cocher, les matériaux, et la liste de courses de l'équipe.
 // Le contenu des camionnettes se règle dans la fiche du véhicule et se vérifie à la prise et au retour.
+import { APrevoirChezClient } from "@/components/pro/Fidelite21";
 import { cache, EquipeChantier } from "@/components/pro/Roles18";
 import { FilChantier, nonLus } from "@/components/pro/Fil17";
 import { Dicter, suite } from "@/components/pro/Dicter";
@@ -238,6 +239,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
       )}
       {c?.telephone && <EnRoute t={t} tel={c.telephone} />}
       {p.note && <p className="whitespace-pre-line rounded-lg bg-brume p-3">{p.note}</p>}
+      <APrevoirChezClient pref={p.client_pref} />
       {(droit("equipe") || droit("comptabilite")) && (() => {
         const m = (t.pointages ?? []).filter((x) => x.projet === p.id).reduce((s, x) => s + Math.max(0, Math.round(((x.fin ? Date.parse(x.fin) : Date.now()) - Date.parse(x.debut)) / 60000) - x.pause), 0);
         return m > 0 ? <p className="font-semibold">{T("Temps pointé sur ce chantier (2 derniers mois) : {a}", { a: enHeures(m) })}</p> : null;

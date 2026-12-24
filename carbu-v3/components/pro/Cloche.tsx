@@ -1,5 +1,6 @@
 "use client";
 // La cloche en haut de chaque écran : tout ce qui demande une action, avec le nombre de nouveautés non lues.
+import { entretiensProches, TYPES_ENTRETIEN } from "@/components/pro/Fidelite21";
 import { nonLus } from "@/components/pro/Fil17";
 import { journeesOubliees } from "@/components/pro/Equipe16";
 import { controlesProches, outilsDe } from "@/components/pro/Outils15";
@@ -33,6 +34,10 @@ export function notifications(t: Tableau, droit: (d: Droit) => boolean): Notif[]
     for (const v of (t.ventes ?? []).filter((x) => x.type === "facture" && x.statut === "emis" && x.echeance && x.echeance < auj)) l.push({ id: `f:${v.id}`, texte: T("Facture en retard de paiement"), detail: `${v.numero ?? ""} · ${v.client.nom ?? ""} · ${argent(v.ttc)}`, famille: "argent", urgent: true, onglet: "devis", etapes: [] });
   }
   for (const f of nonLus(t).filter((x) => x.urgent || x.mentions.includes(t.moi.id))) l.push({ id: `fil:${f.id}`, texte: f.urgent ? T("Message urgent") : T("On vous a mentionné"), detail: `${t.projets.find((p) => p.id === f.projet)?.nom ?? ""} · ${f.de} : ${f.texte.slice(0, 60)}`, famille: "equipe", urgent: f.urgent, onglet: "journee", etapes: ["Messages des chantiers"] });
+  for (const x of entretiensProches(t)) {
+    const c = (t.clients ?? []).find((y) => y.id === x.client);
+    if (c) l.push({ id: `ce:${x.id}:${x.prochain}`, texte: T("Entretien client à prévoir"), detail: `${c.nom} · ${x.libelle || TYPES_ENTRETIEN[x.type]}`, famille: "argent", urgent: false, onglet: "gestion", etapes: ["Clients", "Entretiens annuels à prévoir"] });
+  }
   for (const p of journeesOubliees(t)) {
     if (p.membre === t.moi.id) l.push({ id: `jo:${p.id}`, texte: T("Journée pas finie"), detail: T("Touchez « Finir ma journée »."), famille: "equipe", urgent: false, onglet: "journee", etapes: [] });
     else if (droit("equipe")) l.push({ id: `jo:${p.id}`, texte: T("Pointage pas fini"), detail: p.nom, famille: "equipe", urgent: false, onglet: "gestion", etapes: ["Heures de l'équipe"] });
