@@ -3190,5 +3190,16 @@ const textes: Record<string, string> = {
   "Parfait achèvement (1 an)": "Ábyrgð á fullnaðarfrágangi (1 ár)",
   "Bon fonctionnement (2 ans)": "Rétt virkni (2 ár)",
   "Décennale (10 ans)": "Tíu ára ábyrgð (10 ár)",
+  "Facturé cette semaine (HT)": "Reikningsfært í þessari viku (án VSK)",
+  "{a} facture(s)": "{a} reikningur/reikningar",
+  "Devis envoyés": "Send tilboð",
+  "Devis signés": "Undirrituð tilboð",
+  "Factures en retard de paiement": "Reikningar í vanskilum",
+  "Heures de {a}": "Tímar hjá {a}",
+  "Rendez-vous la semaine prochaine": "Tímar í næstu viku",
+  "Entretiens clients à prévoir": "Viðhald viðskiptavina til að skipuleggja",
+  "Bilan de la semaine du {a} au {b}": "Vikuyfirlit frá {a} til {b}",
+  "Le bilan de la semaine": "Vikuyfirlitið",
+  "Partager le bilan": "Deila yfirlitinu",
 };
 export default textes;

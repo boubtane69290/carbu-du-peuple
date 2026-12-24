@@ -3190,5 +3190,16 @@ const textes: Record<string, string> = {
   "Parfait achèvement (1 an)": "Garantia de perfeita conclusão (1 ano)",
   "Bon fonctionnement (2 ans)": "Bom funcionamento (2 anos)",
   "Décennale (10 ans)": "Decenal (10 anos)",
+  "Facturé cette semaine (HT)": "Faturado esta semana (sem IVA)",
+  "{a} facture(s)": "{a} fatura(s)",
+  "Devis envoyés": "Orçamentos enviados",
+  "Devis signés": "Orçamentos assinados",
+  "Factures en retard de paiement": "Faturas com pagamento em atraso",
+  "Heures de {a}": "Horas de {a}",
+  "Rendez-vous la semaine prochaine": "Marcações na próxima semana",
+  "Entretiens clients à prévoir": "Manutenções de clientes a prever",
+  "Bilan de la semaine du {a} au {b}": "Balanço da semana de {a} a {b}",
+  "Le bilan de la semaine": "O balanço da semana",
+  "Partager le bilan": "Partilhar o balanço",
 };
 export default textes;

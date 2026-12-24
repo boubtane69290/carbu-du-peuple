@@ -3190,5 +3190,16 @@ const textes: Record<string, string> = {
   "Parfait achèvement (1 an)": "Garanția de finalizare perfectă (1 an)",
   "Bon fonctionnement (2 ans)": "Bună funcționare (2 ani)",
   "Décennale (10 ans)": "Garanția decenală (10 ani)",
+  "Facturé cette semaine (HT)": "Facturat săptămâna aceasta (fără TVA)",
+  "{a} facture(s)": "{a} factură/facturi",
+  "Devis envoyés": "Devize trimise",
+  "Devis signés": "Devize semnate",
+  "Factures en retard de paiement": "Facturi cu plata întârziată",
+  "Heures de {a}": "Orele lui {a}",
+  "Rendez-vous la semaine prochaine": "Programări săptămâna viitoare",
+  "Entretiens clients à prévoir": "Întrețineri clienți de planificat",
+  "Bilan de la semaine du {a} au {b}": "Bilanțul săptămânii {a} – {b}",
+  "Le bilan de la semaine": "Bilanțul săptămânii",
+  "Partager le bilan": "Distribuiți bilanțul",
 };
 export default textes;

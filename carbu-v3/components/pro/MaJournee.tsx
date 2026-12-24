@@ -1,5 +1,6 @@
 "use client";
 
+import { BilanSemaine } from "@/components/pro/Semaine29";
 import { PourBienDemarrer } from "@/components/pro/Demarrage";
 import { TourneesDuJour } from "@/components/pro/Tournees22";
 import { RappelsDemain } from "@/components/pro/Fidelite21";
@@ -427,6 +428,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
       {!p.droit("trajets") && !p.droit("entretien") && <div id="ecrire" className="scroll-mt-4"><Envoyer {...p} /></div>}
       {/* Bilans et outils secondaires, rangés en bas. */}
       <h2 className="px-1 pt-3 text-base font-extrabold text-gris">{T("Bilans et autres outils")}</h2>
+      {(p.droit("trajets") || p.droit("comptabilite")) && <BilanSemaine {...p} />}
       {p.droit("trajets") && t.vehicules.length > 0 && <Bloc titre={T("Le point du jour")} range><Resume t={t} /></Bloc>}
       {t.moi.role !== "patron" && <MesConges t={t} faire={faire} />}
       <Annuaire {...p} />

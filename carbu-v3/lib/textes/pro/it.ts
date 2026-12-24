@@ -3190,5 +3190,16 @@ const textes: Record<string, string> = {
   "Parfait achèvement (1 an)": "Garanzia di perfetto completamento (1 anno)",
   "Bon fonctionnement (2 ans)": "Buon funzionamento (2 anni)",
   "Décennale (10 ans)": "Decennale (10 anni)",
+  "Facturé cette semaine (HT)": "Fatturato questa settimana (IVA esclusa)",
+  "{a} facture(s)": "{a} fattura/e",
+  "Devis envoyés": "Preventivi inviati",
+  "Devis signés": "Preventivi firmati",
+  "Factures en retard de paiement": "Fatture in ritardo di pagamento",
+  "Heures de {a}": "Ore di {a}",
+  "Rendez-vous la semaine prochaine": "Appuntamenti la prossima settimana",
+  "Entretiens clients à prévoir": "Manutenzioni clienti da prevedere",
+  "Bilan de la semaine du {a} au {b}": "Bilancio della settimana dal {a} al {b}",
+  "Le bilan de la semaine": "Il bilancio della settimana",
+  "Partager le bilan": "Condividere il bilancio",
 };
 export default textes;

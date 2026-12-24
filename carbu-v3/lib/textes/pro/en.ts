@@ -3190,5 +3190,16 @@ const textes: Record<string, string> = {
   "Parfait achèvement (1 an)": "Completion warranty (1 year)",
   "Bon fonctionnement (2 ans)": "Proper working (2 years)",
   "Décennale (10 ans)": "Ten-year warranty (10 years)",
+  "Facturé cette semaine (HT)": "Invoiced this week (excl. VAT)",
+  "{a} facture(s)": "{a} invoice(s)",
+  "Devis envoyés": "Quotes sent",
+  "Devis signés": "Signed quotes",
+  "Factures en retard de paiement": "Overdue invoices",
+  "Heures de {a}": "Hours of {a}",
+  "Rendez-vous la semaine prochaine": "Appointments next week",
+  "Entretiens clients à prévoir": "Customer services to plan",
+  "Bilan de la semaine du {a} au {b}": "Week summary from {a} to {b}",
+  "Le bilan de la semaine": "The week summary",
+  "Partager le bilan": "Share the summary",
 };
 export default textes;

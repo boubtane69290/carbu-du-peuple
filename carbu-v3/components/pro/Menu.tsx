@@ -11,7 +11,7 @@ export type Onglet = "journee" | "chantiers" | "flotte" | "suivi" | "tickets" | 
 type Entree = [nom: string, onglet: Onglet, etapes: string[], module?: Module, droit?: Droit, cacher?: (t: Tableau, droit: (d: Droit) => boolean) => boolean];
 const FAMILLES: [string, Entree[]][] = [
   ["Ma journée", [
-    ["Ma journée", "journee", []], ["Mes missions", "journee", ["Mes missions"], "missions"], ["Mes réservations", "journee", ["Mes réservations"]],
+    ["Ma journée", "journee", []], ["Le bilan de la semaine", "journee", ["Le bilan de la semaine"], undefined, "comptabilite"], ["Mes missions", "journee", ["Mes missions"], "missions"], ["Mes réservations", "journee", ["Mes réservations"]],
     ["Mes congés", "journee", ["Mes congés"], undefined, undefined, (t) => t.moi.role === "patron"], ["Messages", "journee", ["Messages pour vous"]], ["Annuaire de l'équipe", "journee", ["Annuaire de l'équipe"]], ["Écrire au responsable", "journee", ["Écrire au responsable"], undefined, undefined, (_t, d) => d("trajets") || d("entretien")],
     ["Envoyer une consigne", "suivi", ["?À faire", "Envoyer une consigne"], undefined, "entretien", (t) => !t.membres.some((m) => m.id !== t.moi.id)],
     ["Poser une question sur les chiffres", "journee", ["Poser une question"]],

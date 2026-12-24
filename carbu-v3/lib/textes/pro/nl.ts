@@ -3190,5 +3190,16 @@ const textes: Record<string, string> = {
   "Parfait achèvement (1 an)": "Garantie van volledige oplevering (1 jaar)",
   "Bon fonctionnement (2 ans)": "Goede werking (2 jaar)",
   "Décennale (10 ans)": "Tienjarige garantie (10 jaar)",
+  "Facturé cette semaine (HT)": "Deze week gefactureerd (excl. btw)",
+  "{a} facture(s)": "{a} factuur/facturen",
+  "Devis envoyés": "Verzonden offertes",
+  "Devis signés": "Getekende offertes",
+  "Factures en retard de paiement": "Facturen met betalingsachterstand",
+  "Heures de {a}": "Uren van {a}",
+  "Rendez-vous la semaine prochaine": "Afspraken volgende week",
+  "Entretiens clients à prévoir": "Klantonderhoud te plannen",
+  "Bilan de la semaine du {a} au {b}": "Weekoverzicht van {a} tot {b}",
+  "Le bilan de la semaine": "Het weekoverzicht",
+  "Partager le bilan": "Overzicht delen",
 };
 export default textes;

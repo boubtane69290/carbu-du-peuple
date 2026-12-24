@@ -3190,5 +3190,16 @@ const textes: Record<string, string> = {
   "Parfait achèvement (1 an)": "ضمان الإنجاز التام (سنة)",
   "Bon fonctionnement (2 ans)": "حسن التشغيل (سنتان)",
   "Décennale (10 ans)": "الضمان العشري (10 سنوات)",
+  "Facturé cette semaine (HT)": "المفوتر هذا الأسبوع (دون ضريبة)",
+  "{a} facture(s)": "{a} فاتورة",
+  "Devis envoyés": "عروض الأسعار المرسلة",
+  "Devis signés": "عروض الأسعار الموقعة",
+  "Factures en retard de paiement": "فواتير متأخرة الدفع",
+  "Heures de {a}": "ساعات {a}",
+  "Rendez-vous la semaine prochaine": "مواعيد الأسبوع القادم",
+  "Entretiens clients à prévoir": "صيانات العملاء المطلوب برمجتها",
+  "Bilan de la semaine du {a} au {b}": "حصيلة الأسبوع من {a} إلى {b}",
+  "Le bilan de la semaine": "حصيلة الأسبوع",
+  "Partager le bilan": "مشاركة الحصيلة",
 };
 export default textes;

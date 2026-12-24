@@ -3190,5 +3190,16 @@ const textes: Record<string, string> = {
   "Parfait achèvement (1 an)": "Jamstvo za potpuni završetak (1 godina)",
   "Bon fonctionnement (2 ans)": "Ispravan rad (2 godine)",
   "Décennale (10 ans)": "Desetogodišnje jamstvo (10 godina)",
+  "Facturé cette semaine (HT)": "Fakturirano ovaj tjedan (bez PDV-a)",
+  "{a} facture(s)": "Računa: {a}",
+  "Devis envoyés": "Poslane ponude",
+  "Devis signés": "Potpisane ponude",
+  "Factures en retard de paiement": "Računi s kašnjenjem plaćanja",
+  "Heures de {a}": "Sati: {a}",
+  "Rendez-vous la semaine prochaine": "Termini sljedeći tjedan",
+  "Entretiens clients à prévoir": "Servisi klijenata za planirati",
+  "Bilan de la semaine du {a} au {b}": "Pregled tjedna od {a} do {b}",
+  "Le bilan de la semaine": "Pregled tjedna",
+  "Partager le bilan": "Podijeli pregled",
 };
 export default textes;

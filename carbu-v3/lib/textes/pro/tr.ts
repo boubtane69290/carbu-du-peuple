@@ -3190,5 +3190,16 @@ const textes: Record<string, string> = {
   "Parfait achèvement (1 an)": "Eksiksiz tamamlama garantisi (1 yıl)",
   "Bon fonctionnement (2 ans)": "İyi çalışma (2 yıl)",
   "Décennale (10 ans)": "On yıllık garanti (10 yıl)",
+  "Facturé cette semaine (HT)": "Bu hafta faturalanan (KDV hariç)",
+  "{a} facture(s)": "{a} fatura",
+  "Devis envoyés": "Gönderilen teklifler",
+  "Devis signés": "İmzalanan teklifler",
+  "Factures en retard de paiement": "Ödemesi geciken faturalar",
+  "Heures de {a}": "{a} saatleri",
+  "Rendez-vous la semaine prochaine": "Gelecek haftanın randevuları",
+  "Entretiens clients à prévoir": "Planlanacak müşteri bakımları",
+  "Bilan de la semaine du {a} au {b}": "{a} - {b} haftalık özet",
+  "Le bilan de la semaine": "Haftalık özet",
+  "Partager le bilan": "Özeti paylaş",
 };
 export default textes;
