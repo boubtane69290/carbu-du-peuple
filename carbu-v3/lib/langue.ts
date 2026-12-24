@@ -20,6 +20,7 @@ export const LANGUES = [
   { id: "is", nom: "Íslenska", locale: "is-IS" },
   { id: "tr", nom: "Türkçe", locale: "tr-TR" },
   { id: "ar", nom: "العربية", locale: "ar-u-nu-latn" },
+  { id: "uk", nom: "Українська", locale: "uk-UA" },
 ] as const;
 export type Langue = (typeof LANGUES)[number]["id"];
 
@@ -39,6 +40,7 @@ const CHARGER: Record<Exclude<Langue, "fr">, () => Promise<{ default: Textes }>>
   is: async () => ({ default: { ...(await import("@/lib/textes/noms-is")).default, ...(await import("@/lib/textes/is")).default } }),
   tr: () => import("@/lib/textes/tr"),
   ar: () => import("@/lib/textes/ar"),
+  uk: () => import("@/lib/textes/uk"),
 };
 
 // Phrases de la base (supabase/base-de-donnees.sql) et de la lecture des relevés qui contiennent des valeurs.
