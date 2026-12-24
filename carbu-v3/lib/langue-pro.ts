@@ -14,4 +14,5 @@ export const TEXTES_PRO = {
   tr: () => import("@/lib/textes/pro/tr"),
   ar: () => import("@/lib/textes/pro/ar"),
   uk: () => import("@/lib/textes/pro/uk"),
+  ru: () => import("@/lib/textes/pro/ru"),
 };
