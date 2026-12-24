@@ -22,16 +22,19 @@ import { Dicter, PhrasesPretes, suite } from "@/components/pro/Dicter";
 import { locale, serveur as S, t as T } from "@/lib/langue";
 import { argent } from "@/lib/monnaie-pro";
 import { affiche, base, type LigneVente, type PropsPro, type Tableau, type Vente } from "@/lib/pro";
-import { aPerte, deductions, lignesAcompte, lignesSituation, marge, modele, NOMS_DETAILS, retenue, TAUX, totalLigne, totaux, UNITES, versHt } from "@/lib/ventes";
+import { aPerte, deductions, lignesAcompte, lignesSituation, marge, MODES_PAIEMENT, modele, MOYENS_PAIEMENT, NOMS_DETAILS, retenue, TAUX, totalLigne, totaux, UNITES, versHt } from "@/lib/ventes";
 
 const NOMS_TYPE = { devis: "Devis", facture: "Facture", avoir: "Avoir" } as const;
 // Au singulier, avec le numéro : « Devis D-2026-0001 », « Facture n° F-2026-0001 ».
 const sorte = (v: Vente) => (v.conditions?.acompte === "oui" ? "acompte" : v.conditions?.situation ? "situation" : v.type);
 const COURT = { devis: "Devis {a}", facture: "Facture {a}", avoir: "Avoir {a}", acompte: "Facture d'acompte {a}", situation: "Facture de situation {a}" } as const;
 const TITRE = { devis: "Devis n° {a}", facture: "Facture n° {a}", avoir: "Avoir n° {a}", acompte: "Facture d'acompte n° {a}", situation: "Facture de situation n° {a}" } as const;
-const BROUILLON = { devis: "Devis en brouillon, sans valeur", facture: "Facture en brouillon, sans valeur", avoir: "Avoir en brouillon, sans valeur", acompte: "Facture d'acompte en brouillon, sans valeur", situation: "Facture de situation en brouillon, sans valeur" } as const;
+const BROUILLON = { devis: "Devis pas encore envoyé", facture: "Facture en brouillon, sans valeur", avoir: "Avoir en brouillon, sans valeur", acompte: "Facture d'acompte en brouillon, sans valeur", situation: "Facture de situation en brouillon, sans valeur" } as const;
 const nomCourt = (v: Vente) => (v.numero ? T(COURT[sorte(v)], { a: v.numero }) : T(BROUILLON[sorte(v)]));
 const titreDoc = (v: Vente) => (v.numero ? T(TITRE[sorte(v)], { a: v.numero }) : T(BROUILLON[sorte(v)]));
+/** Le mode de paiement écrit en toutes lettres, dans la langue de l'écran. */
+export const texteMode = (code: string, delai?: string) => { const m = MODES_PAIEMENT.find(([k]) => k === code); return m ? T(m[1], { a: delai || "30" }) : code; };
+const texteMoyens = (s: string) => s.split(/\s*,\s*/).filter(Boolean).map((x) => T(x)).join(", ");
 const NOMS_CATEGORIE: [Vente["categorie"], string][] = [["PS", "Prestations de services"], ["LB", "Livraison de biens"], ["LBPS", "Biens et services"]];
 const NOMS_UNITE: Record<string, string> = { u: "pièce", h: "heure", jour: "jour", km: "km", forfait: "forfait", m2: "m²", m3: "m³", ml: "mètre linéaire", kg: "kg", lot: "lot" };
 const FORMES = ["EI", "EURL", "SARL", "SAS", "SASU", "SA", "SNC", "Association", "Autre"];
@@ -110,13 +113,29 @@ function InfosFacturation({ t, faire, fermer }: PropsPro & { fermer?: () => void
       {champ("siret", T("SIRET (14 chiffres)"), { inputMode: "numeric", maxLength: 17 })}
       {champ("adresse", T("Adresse"), { maxLength: 160 })}
       {champ("tva_intra", T("Numéro de TVA intracommunautaire"), { maxLength: 20 })}
+      {champ("rm", T("Répertoire des métiers : département (artisans, ex. 69)"), { maxLength: 3, aide: T("Pour un artisan : le numéro du département où il est immatriculé. Il s'imprime « RM 69 » à côté du SIREN.") })}
       {societe && champ("rcs", T("RCS et ville (ex. RCS Lyon)"), { maxLength: 80 })}
       {societe && champ("capital", T("Capital social"), { maxLength: 40 })}
       <Coche coche={x.franchise === "oui"} changer={(b) => setX({ ...x, franchise: b ? "oui" : "" })}>{T("Je ne facture pas la TVA (franchise en base, micro-entreprise)")}</Coche>
       {x.franchise !== "oui" && <Coche coche={x.debits === "oui"} changer={(b) => setX({ ...x, debits: b ? "oui" : "" })}>{T("J'ai choisi de payer la TVA d'après les débits")}</Coche>}
-      {champ("assurance", T("Assurance professionnelle (si obligatoire)"), { placeholder: T("Assureur, contrat, zone couverte"), maxLength: 160 })}
+      {champ("assurance", t.structure.secteur === "Artisan ou BTP" ? T("Assurance décennale (obligatoire pour les travaux du bâtiment)") : T("Assurance professionnelle (si obligatoire)"), { placeholder: T("Assureur, contrat, zone couverte"), maxLength: 160 })}
       {champ("iban", T("IBAN pour le virement (facultatif)"), { maxLength: 40 })}
-      {champ("moyens", T("Moyens de paiement acceptés"), { placeholder: T("Virement, chèque, carte bancaire"), maxLength: 160 })}
+      <fieldset className="space-y-1">
+        <legend className="font-semibold">{T("Moyens de paiement acceptés")}</legend>
+        {(() => {
+          const l = (x.moyens ?? "").split(/\s*,\s*/).filter(Boolean);
+          const autres = l.filter((y) => !MOYENS_PAIEMENT.includes(y));
+          const changer = (nl: string[]) => setX({ ...x, moyens: [...MOYENS_PAIEMENT.filter((y) => nl.includes(y)), ...autres].join(", ") });
+          return (
+            <>
+              <div className="grid grid-cols-2 gap-x-3">{MOYENS_PAIEMENT.map((y) => <Coche key={y} coche={l.includes(y)} changer={(c) => changer(c ? [...l, y] : l.filter((z) => z !== y))}>{T(y)}</Coche>)}</div>
+              {autres.length > 0 && <p className="text-sm text-gris">{T("Aussi : {a}", { a: autres.join(", ") })}</p>}
+            </>
+          );
+        })()}
+      </fieldset>
+      <Choix nom={T("Mode de paiement habituel")} valeur={x.mode ?? ""} vide={T("Ne pas l'écrire")} changer={(v) => setX({ ...x, mode: v })} options={MODES_PAIEMENT.map(([k]) => [k, texteMode(k, x.delai)])}
+        aide={T("Écrit sur chaque nouveau devis et facture. Vous pouvez le changer sur chaque document.")} />
       {champ("avis", T("Lien pour laisser un avis (Google ou autre)"), { placeholder: "https://g.page/r/…", maxLength: 300, inputMode: "url" })}
       {champ("paiement", T("Lien de paiement en ligne (Stripe, SumUp, PayPal…)"), { placeholder: "https://…", maxLength: 300, inputMode: "url", aide: T("Votre propre lien : le client paie chez vous, FULLX ne prend aucun frais. Il apparaît sur les factures dans l'espace client.") })}
       <div className="space-y-2">
@@ -168,7 +187,7 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
   const [pro, setPro] = useState(init?.client?.pro === "oui");
   const [objet, setObjet] = useState(init?.objet ?? "");
   const [categorie, setCategorie] = useState<Vente["categorie"]>(init?.categorie ?? "PS");
-  const [details, setDetails] = useState<Record<string, string>>({ ...(init?.details ?? {}) });
+  const [details, setDetails] = useState<Record<string, string>>({ ...(!v && type !== "avoir" && t.facturation?.mode ? { mode_paiement: t.facturation.mode } : {}), ...(init?.details ?? {}) });
   const [lignes, setLignes] = useState<Saisie[]>(
     (init?.lignes?.length ? init.lignes : [{ designation: T(m.lignes[0][0]), quantite: 1, unite: m.lignes[0][1], prix_ht: 0, tva: m.lignes[0][2] }]).map(versSaisie),
   );
@@ -202,10 +221,10 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
   const btp = m.btp || Object.keys(cond).some((k) => k !== "acompte");
   return (
     <div className={carte}>
-      <h3 className="text-lg font-semibold">{v ? T("Modifier le brouillon") : type === "devis" ? T("Nouveau devis") : type === "avoir" ? T("Nouvel avoir") : cond.acompte === "oui" ? T("Nouvelle facture d'acompte") : cond.situation ? T("Nouvelle facture de situation") : T("Nouvelle facture")}</h3>
+      <h3 className="text-lg font-semibold">{v ? (type === "devis" ? T("Modifier le devis") : T("Modifier le brouillon")) : type === "devis" ? T("Nouveau devis") : type === "avoir" ? T("Nouvel avoir") : cond.acompte === "oui" ? T("Nouvelle facture d'acompte") : cond.situation ? T("Nouvelle facture de situation") : T("Nouvelle facture")}</h3>
       {m.avertissement && <p className="rounded-lg bg-signal p-3 text-sm">{T(m.avertissement)}</p>}
       <Formulaire
-        bouton={T("Enregistrer le brouillon")}
+        bouton={type === "devis" ? T("Enregistrer le devis") : T("Enregistrer le brouillon")}
         annuler={fermer}
         envoyer={async () => {
           if (propre.some((l) => !Number.isFinite(l.prix_ht) || !Number.isFinite(l.quantite))) return T("Écrivez les quantités et les prix avec des chiffres.");
@@ -222,7 +241,7 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
             p_lignes: propre, p_categorie: categorie, p_date_prestation: datePrestation || null, p_echeance: type === "facture" ? echeance || null : null,
             p_valable: type === "devis" ? valable || null : null, p_details: details, p_objet: objet, p_notes: notes,
             p_source: v?.source ?? depart?.source ?? null, p_location: v?.location ?? depart?.location ?? null, p_conditions: c,
-          }, T("Brouillon enregistré."));
+          }, type === "devis" ? T("Devis enregistré. Touchez « Envoyer au client ».") : T("Brouillon enregistré."));
           if (ok) fermer();
         }}
       >
@@ -387,7 +406,11 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
           <Choix nom={T("Ce que vous vendez")} valeur={categorie} changer={(x) => setCategorie(x as Vente["categorie"])} options={NOMS_CATEGORIE.map(([k, n]) => [k, T(n)])} />
           {categorie !== "PS" && <Texte nom={T("Adresse de livraison, si elle est différente")} maxLength={300} valeur={libre.livraison ?? ""} changer={(x) => setLibre({ ...libre, livraison: x })} />}
           {m.details.map((d) => <Texte key={d} nom={T(NOMS_DETAILS[d])} maxLength={120} valeur={details[d] ?? ""} changer={(x) => setDetails({ ...details, [d]: x })} />)}
-          {Object.keys(details).filter((d) => !m.details.includes(d)).map((d) => (
+          {type !== "avoir" && (
+            <Choix nom={T("Mode de paiement")} valeur={details.mode_paiement ?? ""} vide={T("Ne pas l'écrire")} changer={(x) => { const y = { ...details }; if (x) y.mode_paiement = x; else delete y.mode_paiement; setDetails(y); }}
+              options={MODES_PAIEMENT.map(([k]) => [k, texteMode(k, t.facturation?.delai)])} />
+          )}
+          {Object.keys(details).filter((d) => !m.details.includes(d) && d !== "mode_paiement").map((d) => (
             <div key={d} className="flex items-end gap-2">
               <div className="min-w-0 flex-1"><Texte nom={NOMS_DETAILS[d] ? T(NOMS_DETAILS[d]) : d} maxLength={120} valeur={details[d] ?? ""} changer={(x) => setDetails({ ...details, [d]: x })} /></div>
               <button type="button" onClick={() => { const x = { ...details }; delete x[d]; setDetails(x); }} className="min-h-11 font-semibold underline underline-offset-4">{T("Retirer")}</button>
@@ -551,7 +574,7 @@ export function lignesDocument(v: Vente, t: Tableau, signature: string | null): 
     logo: f.logo || undefined,
     vendeur: [
       `${f.raison || f.nom}${f.forme === "EI" ? " EI" : f.forme && f.forme !== "Autre" && f.forme !== "Association" ? ` ${f.forme}` : ""}`,
-      ...oui(f.adresse, f.adresse), ...oui(f.siren, T("SIREN : {a}", { a: f.siren ?? "" })), ...oui(f.siret, T("SIRET : {a}", { a: f.siret ?? "" })),
+      ...oui(f.adresse, f.adresse), ...oui(f.siren, T("SIREN : {a}", { a: f.siren ?? "" })), ...oui(f.rm, T("Répertoire des métiers : RM {a}", { a: f.rm ?? "" })), ...oui(f.siret, T("SIRET : {a}", { a: f.siret ?? "" })),
       ...oui(f.tva_intra, T("TVA : {a}", { a: f.tva_intra ?? "" })), ...oui(f.rcs, f.rcs), ...oui(f.capital, T("Capital : {a}", { a: f.capital ?? "" })),
       ...oui(f.telephone, f.telephone), ...oui(f.email, f.email),
     ],
@@ -568,7 +591,7 @@ export function lignesDocument(v: Vente, t: Tableau, signature: string | null): 
       ...oui(v.type === "facture" && k.situation, { texte: T("Avancement total des travaux : {a} %", { a: (k.situation ?? 0).toLocaleString(locale()) }), gras: true }),
       { texte: T(NOMS_CATEGORIE.find(([c]) => c === v.categorie)![1]) },
       ...oui(v.objet, { texte: v.objet, gras: true }),
-      ...Object.entries(v.details).map(([d, x]) => ({ texte: `${NOMS_DETAILS[d] ? T(NOMS_DETAILS[d]) : d} : ${x}` })),
+      ...Object.entries(v.details).map(([d, x]) => ({ texte: `${NOMS_DETAILS[d] ? T(NOMS_DETAILS[d]) : d} : ${d === "mode_paiement" ? texteMode(x, f.delai) : x}`, gras: d === "mode_paiement" })),
       ...oui(v.type === "devis" && k.debut, { texte: T("Début des travaux : {a}", { a: jour(k.debut ?? null) }) }),
       ...oui(v.type === "devis" && k.duree, { texte: T("Durée des travaux : {a}", { a: k.duree ?? "" }) }),
     ],
@@ -592,7 +615,7 @@ export function lignesDocument(v: Vente, t: Tableau, signature: string | null): 
       ...oui(v.type === "facture", { texte: T("Pas d'escompte pour paiement anticipé.") }),
       ...oui(v.type === "facture" && pro, { texte: T("En cas de retard : {a}. Indemnité forfaitaire pour frais de recouvrement : 40 €.", { a: f.penalites || T("pénalités égales à trois fois le taux d'intérêt légal") }) }),
       ...oui(v.type === "facture" && !pro && f.penalites, { texte: T("En cas de retard : {a}.", { a: f.penalites ?? "" }) }),
-      ...oui(f.moyens && v.type !== "avoir", { texte: T("Moyens de paiement : {a}", { a: f.moyens ?? "" }) }),
+      ...oui(f.moyens && v.type !== "avoir", { texte: T("Moyens de paiement : {a}", { a: texteMoyens(f.moyens ?? "") }) }),
       ...oui(f.iban && v.type === "facture", { texte: T("Virement : {a}", { a: f.iban ?? "" }) }),
       ...oui(f.assurance, { texte: T("Assurance professionnelle : {a}", { a: f.assurance ?? "" }) }),
       ...oui(f.mentions, { texte: f.mentions }),
@@ -667,13 +690,14 @@ export function VueDocument({ d }: { d: DocumentDessin }) {
   );
 }
 
-function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void }) {
+function Feuille({ v, t, fermer, auto = false }: { v: Vente; t: Tableau; fermer: () => void; auto?: boolean }) {
   const [signature, setSignature] = useState<string | null>(null);
   const [etat, setEtat] = useState("");
   useEffect(() => {
     if (v.signe) base<string | null>("vente_signature", { p_id: v.id }).then(setSignature, () => {});
   }, [v.id, v.signe]);
   const d = lignesDocument(v, t, signature);
+  const texteEnvoi = () => v.type === "devis" && v.statut === "emis" ? T("Voici votre devis {a}. Pour l'accepter, signez-le avec la mention « bon pour accord » et renvoyez-le, ou répondez à ce message.", { a: v.numero ?? "" }) : T("Voici votre document {a}.", { a: v.numero ?? "" });
   const fichier = async (quoi: "pdf" | "image" | "partager" | "email") => {
     setEtat(T("Un instant…"));
     try {
@@ -695,7 +719,7 @@ function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void })
         return;
       }
       if (quoi === "partager") {
-        const texte = v.type === "devis" && v.statut === "emis" ? T("Voici votre devis {a}. Pour l'accepter, signez-le avec la mention « bon pour accord » et renvoyez-le, ou répondez à ce message.", { a: v.numero ?? "" }) : T("Voici votre document {a}.", { a: v.numero ?? "" });
+        const texte = texteEnvoi();
         const partage = await partagerFichier(nom, b, texte);
         setEtat(partage ? "" : T("Votre téléphone ne peut pas partager ce fichier : il est enregistré. Envoyez-le depuis vos fichiers."));
       } else {
@@ -706,10 +730,26 @@ function Feuille({ v, t, fermer }: { v: Vente; t: Tableau; fermer: () => void })
       setEtat(T("Le fichier n'a pas pu être créé. Réessayez."));
     }
   };
+  // Envoyé tout de suite après le numéro : le téléphone propose WhatsApp, SMS, e-mail… (paquet 45).
+  useEffect(() => {
+    if (!auto) return;
+    let fini = false;
+    (async () => {
+      try {
+        const b = await versPdf({ ...d, rtl: document.documentElement.dir === "rtl" });
+        const f = new File([b], nomFichier(v, "pdf"), { type: b.type });
+        if (fini || !navigator.canShare?.({ files: [f] })) return;
+        await navigator.share({ files: [f], title: d.titre, text: texteEnvoi() });
+      } catch { /* le téléphone a refusé sans geste : le bouton ci-dessous reste là */ }
+    })();
+    return () => { fini = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return createPortal(
     <div className="feuille-contrat fixed inset-0 z-50 overflow-auto bg-white text-[#141212]" role="dialog" aria-modal="true" aria-label={d.titre}>
       <div className="mx-auto max-w-2xl space-y-4 p-5 text-[0.95rem]">
         <div className="space-y-2 print:hidden">
+          {auto && <p role="status" className="rounded-lg border-s-8 border-gain bg-brume p-3 font-semibold">{T("{a} est prêt. Touchez « Partager au client » et choisissez WhatsApp, SMS ou e-mail.", { a: d.titre })}</p>}
           <div className="grid grid-cols-2 gap-2">
             <Bouton onClick={() => fichier("partager")}>{T("Partager au client")}</Bouton>
             <Bouton style="clair" onClick={() => fichier("email")}>{T("Préparer l'e-mail")}</Bouton>
@@ -747,7 +787,7 @@ function Accepter({ v, faire, fermer }: { v: Vente; fermer: () => void } & Pick<
 }
 
 function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente["type"], depart: Partial<Vente>) => void } & PropsPro) {
-  const [action, setAction] = useState<"" | "modifier" | "voir" | "accepter" | "acompte" | "situation">("");
+  const [action, setAction] = useState<"" | "modifier" | "voir" | "envoyer" | "accepter" | "acompte" | "situation">("");
   const [avance, setAvance] = useState("");
   const [pct, setPct] = useState("30");
   const [info, setInfo] = useState("");
@@ -757,7 +797,7 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
   const reprise = { client_id: v.client_id, client: v.client, categorie: v.categorie, details: v.details, objet: v.objet };
   const plusieurs = new Set(v.lignes.map((l) => l.tva)).size > 1;
   const brouillon = v.statut === "brouillon";
-  const ETATS: Record<string, [string, string]> = { brouillon: ["Brouillon", "bg-signal"], emis: [v.type === "devis" ? "Envoyé" : "Émise", "bg-route text-white"], accepte: ["Accepté", "bg-gain text-white"], refuse: ["Refusé", "bg-perte text-white"] };
+  const ETATS: Record<string, [string, string]> = { brouillon: [v.type === "devis" ? "À envoyer" : "Brouillon", "bg-signal"], emis: [v.type === "devis" ? "Envoyé" : "Émise", "bg-route text-white"], accepte: ["Accepté", "bg-gain text-white"], refuse: ["Refusé", "bg-perte text-white"] };
   const [nomEtat, couleur] = ETATS[v.statut];
   const texte = () => [
     nomCourt(v),
@@ -813,9 +853,9 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
         const ajouter = (c: unknown, cle: string, el: ReactNode) => { if (c) liste.push([cle, el]); };
         ajouter(brouillon, "partager", (
           <Bouton onClick={async () => {
-            if (!confirm(T("Partager ce document ? Il reçoit son numéro et ne pourra plus être modifié."))) return;
-            if (await faire("emettre", { p_id: v.id }, T("Numéro donné. Appuyez sur « Partager au client ».") )) setAction("voir");
-          }}>{T("Partager")}</Bouton>
+            if (!confirm(v.type === "devis" ? T("Envoyer ce devis au client ? Il reçoit son numéro.") : T("Envoyer au client ? Le document reçoit son numéro et ne pourra plus être modifié."))) return;
+            if (await faire("emettre", { p_id: v.id }, T("Numéro donné. Choisissez comment l'envoyer au client."))) setAction("envoyer");
+          }}>{T("Envoyer au client")}</Bouton>
         ));
         ajouter(brouillon, "modifier", <Bouton style="clair" onClick={() => setAction("modifier")}>{T("Modifier")}</Bouton>);
         ajouter(v.type === "devis" && v.statut === "accepte" && situations.length === 0 && "1", "facture", <Bouton onClick={() => ouvrir("facture", { ...reprise, source: v.id, lignes: [...v.lignes, ...deductions(acomptes, (n) => T("Acompte déjà facturé, facture n° {a}", { a: n }))] })}>{acomptes.length ? T("Faire la facture finale") : T("Faire la facture")}</Bouton>);
@@ -862,7 +902,7 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
         ajouter(v.type !== "avoir" && v.conditions?.acompte !== "oui" && "1", "dupliquer", (
           <button type="button" onClick={() => ouvrir(v.type, { ...reprise, lignes: v.lignes.filter((l) => !l.designation.startsWith(T("Acompte déjà facturé, facture n° {a}", { a: "" }))), conditions: { ...(v.conditions ?? {}), acompte: undefined } })} className={lien}>{T("Dupliquer")}</button>
         ));
-        ajouter(brouillon, "supprimer", <button type="button" onClick={() => confirm(T("Supprimer ce brouillon ?")) && faire("supprimer_brouillon", { p_id: v.id }, T("Brouillon supprimé."))} className={lien}>{T("Supprimer le brouillon")}</button>);
+        ajouter(brouillon, "supprimer", <button type="button" onClick={() => confirm(v.type === "devis" ? T("Supprimer ce devis ?") : T("Supprimer ce brouillon ?")) && faire("supprimer_brouillon", { p_id: v.id }, v.type === "devis" ? T("Devis supprimé.") : T("Brouillon supprimé."))} className={lien}>{v.type === "devis" ? T("Supprimer le devis") : T("Supprimer le brouillon")}</button>);
         const vus = liste.slice(0, 3), reste = liste.slice(3);
         return (
           <>
@@ -878,7 +918,7 @@ function Ligne({ v, t, faire, droit, ouvrir }: { v: Vente; ouvrir: (type: Vente[
           </>
         );
       })()}
-      {action === "voir" && <Feuille v={v} t={t} fermer={() => setAction("")} />}
+      {(action === "voir" || action === "envoyer") && <Feuille v={v} t={t} auto={action === "envoyer"} fermer={() => setAction("")} />}
     </li>
   );
 }

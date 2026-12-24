@@ -3054,7 +3054,10 @@ begin
   select coalesce(jsonb_object_agg(key, case when key = 'logo' then value else left(trim(value), case when key in ('mentions', 'conditions', 'penalites') then 800 else 160 end) end), '{}') into v
     from jsonb_each_text(case when jsonb_typeof(p) = 'object' then p else '{}' end) where trim(coalesce(value, '')) <> ''
       and key in ('raison', 'forme', 'siren', 'siret', 'adresse', 'tva_intra', 'rcs', 'capital', 'franchise', 'debits', 'assurance', 'iban', 'bic',
-        'delai', 'penalites', 'conditions', 'mentions', 'email', 'telephone', 'logo', 'moyens', 'avis', 'paiement');
+        'delai', 'penalites', 'conditions', 'mentions', 'email', 'telephone', 'logo', 'moyens', 'avis', 'paiement', 'rm', 'mode');
+  if v ? 'rm' then v := v || jsonb_build_object('rm', upper(regexp_replace(v->>'rm', '\s', '', 'g'))); end if;
+  if v ? 'rm' and v->>'rm' !~ '^(\d{2,3}|2A|2B)$' then raise exception 'Le département du Répertoire des métiers : 2 ou 3 chiffres (ex. 69).'; end if;
+  if v ? 'mode' and v->>'mode' not in ('reception', 'fin', 'jours', 'acompte', 'plusieurs', 'comptant') then raise exception 'Cette action n''est pas possible.'; end if;
   if v ? 'avis' and v->>'avis' !~ '^https://[^\s]+$' then raise exception 'Le lien pour les avis doit commencer par https://'; end if;
   if v ? 'paiement' and v->>'paiement' !~ '^https://[^\s]+$' then raise exception 'Le lien de paiement doit commencer par https://'; end if;
   if v ? 'siren' then v := v || jsonb_build_object('siren', regexp_replace(v->>'siren', '\s', '', 'g')); end if;

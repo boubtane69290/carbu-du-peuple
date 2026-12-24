@@ -63,6 +63,7 @@ export const MODELES: Record<string, Modele> = {
 };
 export const modele = (secteur: string) => MODELES[secteur] ?? GENERAL;
 export const NOMS_DETAILS: Record<string, string> = {
+  mode_paiement: "Mode de paiement",
   vehicule: "Véhicule",
   plaque: "Plaque",
   km: "Kilométrage",
@@ -100,3 +101,14 @@ export function lignesSituation(devis: LigneVente[], pct: number, precedentes: L
     return l;
   });
 }
+
+/** Paquet 45 : les moyens de paiement à cocher, et le mode de paiement (quand le client paie). */
+export const MOYENS_PAIEMENT = ["Virement", "Chèque", "Espèces", "Carte bancaire", "Paiement en ligne", "Prélèvement"];
+export const MODES_PAIEMENT: [string, string][] = [
+  ["reception", "À réception de la facture"],
+  ["comptant", "Comptant, le jour de l'intervention"],
+  ["fin", "À la fin des travaux"],
+  ["jours", "Sous {a} jours"],
+  ["acompte", "Acompte à la commande, solde à la fin des travaux"],
+  ["plusieurs", "En plusieurs fois, selon l'échéancier convenu"],
+];
