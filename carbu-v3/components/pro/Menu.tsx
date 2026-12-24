@@ -50,7 +50,7 @@ const FAMILLES: [string, Entree[]][] = [
   ["Réglages", [
     ["Ce que vous voyez dans l'application", "gestion", ["Ce que vous voyez dans l'application"], undefined, "equipe"],
     ["Réglages de l'entreprise", "gestion", ["Réglages de l'entreprise"], undefined, "equipe"], ["Vos documents et votre matériel", "gestion", ["Vos documents et votre matériel"]],
-    ["Votre compte", "gestion", ["Votre compte"]], ["Alertes sur le téléphone", "gestion", ["Votre compte"]], ["Ma carte de visite (QR code)", "gestion", ["Ma carte de visite"]],
+    ["Votre compte", "gestion", ["Votre compte"]], ["Alertes sur le téléphone", "gestion", ["Votre compte"]], ["Ma carte de visite (QR code)", "gestion", ["Ma carte de visite"]], ["Papiers de l'équipe (fiches de paie, contrats, justificatifs)", "gestion", ["Papiers de l'équipe"], undefined, undefined, (t) => t.moi.role !== "patron" || t.membres.length < 2], ["Mes papiers (fiches de paie, contrat, justificatifs)", "journee", ["Mes papiers"], undefined, undefined, (t) => t.moi.role === "patron"],
   ]],
 ];
 

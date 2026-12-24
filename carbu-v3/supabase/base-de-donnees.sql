@@ -5244,6 +5244,87 @@ begin
   update carbu.membres set reglages = case when v is null then reglages - p_cle else reglages || jsonb_build_object(p_cle, v) end where id = moi.id;
 end $$;
 
+-- Paquet 55 : les papiers de l'équipe. Le responsable envoie à chaque salarié sa fiche de paie, son contrat de travail, un avenant.
+-- Le salarié envoie au responsable ses justificatifs d'absence et le volet « employeur » de son arrêt de travail (sans motif médical).
+-- Chaque papier n'est vu que par le salarié concerné et le responsable de l'entreprise. Les justificatifs s'effacent seuls après 2 ans.
+create table if not exists carbu.papiers_rh (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  membre_id uuid not null references carbu.membres on delete cascade,
+  sorte text not null check (sorte in ('paie', 'contrat', 'avenant', 'justificatif', 'arret', 'autre')),
+  titre text not null default '' check (length(titre) <= 120),
+  periode text not null default '' check (length(periode) <= 20),
+  absence_id uuid references carbu.absences on delete set null,
+  mime text not null check (mime in ('image/jpeg', 'application/pdf')),
+  fichier bytea not null,
+  depose_par uuid references carbu.membres on delete set null,
+  lu_le timestamptz,
+  efface_le date,
+  cree_le timestamptz not null default now()
+);
+create index if not exists papiers_rh_structure on carbu.papiers_rh (structure_id, membre_id, cree_le desc);
+alter table carbu.papiers_rh enable row level security;
+
+create or replace function public.pro_papier_deposer(p_structure uuid, p_membre uuid, p_sorte text, p_titre text, p_periode text, p_fichier text, p_absence uuid default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); f record; v_id uuid; patron boolean;
+begin
+  patron := moi.role = 'patron';
+  if not exists (select 1 from carbu.membres where id = p_membre and structure_id = p_structure) then raise exception 'Choisissez la personne.'; end if;
+  if p_sorte in ('paie', 'contrat', 'avenant', 'autre') then
+    if not patron then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  elsif p_sorte in ('justificatif', 'arret') then
+    if p_membre <> moi.id and not patron then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  else raise exception 'Cette action n''est pas possible.'; end if;
+  if p_absence is not null and not exists (select 1 from carbu.absences where id = p_absence and membre_id = p_membre) then raise exception 'Cette ligne n''existe plus.'; end if;
+  delete from carbu.papiers_rh where structure_id = p_structure and efface_le < current_date;
+  select * into f from carbu.decoder(p_fichier, true);
+  perform carbu.verifier_place(p_structure, length(f.donnees) + (select coalesce(sum(length(fichier)), 0)::int from carbu.papiers_rh where structure_id = p_structure));
+  if (select count(*) from carbu.papiers_rh where structure_id = p_structure) >= 3000 then raise exception 'Vos listes sont pleines. Supprimez des lignes terminées.'; end if;
+  insert into carbu.papiers_rh (structure_id, membre_id, sorte, titre, periode, absence_id, mime, fichier, depose_par, efface_le)
+    values (p_structure, p_membre, p_sorte, left(trim(coalesce(p_titre, '')), 120), left(trim(coalesce(p_periode, '')), 20), p_absence, f.mime, f.donnees, moi.id,
+      case when p_sorte in ('justificatif', 'arret') then current_date + 730 end)
+    returning id into v_id;
+  return v_id;
+end $$;
+
+-- La liste (sans les fichiers) : le responsable voit tout, chaque salarié ne voit que les siens.
+create or replace function public.pro_papiers(p_structure uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure);
+begin
+  delete from carbu.papiers_rh where structure_id = p_structure and efface_le < current_date;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'membre', p.membre_id, 'nom', m.nom, 'sorte', p.sorte, 'titre', p.titre, 'periode', p.periode,
+      'absence', p.absence_id, 'mime', p.mime, 'taille', length(p.fichier), 'par', d.nom, 'lu', p.lu_le, 'efface', p.efface_le, 'cree', p.cree_le) order by p.cree_le desc), '[]')
+    from carbu.papiers_rh p join carbu.membres m on m.id = p.membre_id left join carbu.membres d on d.id = p.depose_par
+    where p.structure_id = p_structure and (moi.role = 'patron' or p.membre_id = moi.id));
+end $$;
+
+-- Le fichier, pour le voir ou l'enregistrer. Quand le salarié ouvre le sien, il est noté « lu ».
+create or replace function public.pro_papier_fichier(p_id uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare p carbu.papiers_rh; moi carbu.membres;
+begin
+  select * into p from carbu.papiers_rh where id = p_id;
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  moi := carbu.moi(p.structure_id);
+  if moi.role <> 'patron' and p.membre_id <> moi.id then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p.lu_le is null and p.depose_par is distinct from moi.id then update carbu.papiers_rh set lu_le = now() where id = p.id; end if;
+  return 'data:' || p.mime || ';base64,' || replace(encode(p.fichier, 'base64'), E'\n', '');
+end $$;
+
+-- Retirer : le responsable, ou le salarié pour un justificatif qu'il a envoyé lui-même.
+create or replace function public.pro_papier_retirer(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare p carbu.papiers_rh; moi carbu.membres;
+begin
+  select * into p from carbu.papiers_rh where id = p_id;
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  moi := carbu.moi(p.structure_id);
+  if not (moi.role = 'patron' or (p.depose_par = moi.id and p.sorte in ('justificatif', 'arret'))) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  delete from carbu.papiers_rh where id = p.id;
+end $$;
+
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'carbu' or (n.nspname = 'public' and (p.proname like 'pro\_%' or p.proname like 'fx\_%')) loop
