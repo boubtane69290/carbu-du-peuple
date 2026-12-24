@@ -147,6 +147,7 @@ function Question({ lien, e, recharger }: { lien: string; e: Espace; recharger: 
   const [texte, setTexte] = useState("");
   const [doc, setDoc] = useState("");
   const [photo, setPhoto] = useState("");
+  const [panne, setPanne] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [msg, setMsg] = useState<{ t: string; ok: boolean } | null>(null);
   return (
@@ -165,6 +166,10 @@ function Question({ lien, e, recharger }: { lien: string; e: Espace; recharger: 
           </select>
         </label>
       )}
+      <label className="flex min-h-11 items-center gap-3 font-semibold">
+        <input type="checkbox" className="size-6" checked={panne} onChange={(x) => setPanne(x.currentTarget.checked)} />
+        {T("C'est une panne : il faut venir réparer")}
+      </label>
       <label className="inline-flex min-h-11 cursor-pointer items-center rounded-3xl border border-asphalte bg-white px-4 font-semibold">
         {photo ? T("Changer la photo") : T("Ajouter une photo (facultatif)")}
         <input type="file" accept="image/*" className="sr-only" onChange={async (x) => { const f = x.currentTarget.files?.[0]; if (f) try { setPhoto(await compresser(f)); } catch { setMsg({ t: T("Cette photo ne peut pas être lue. Choisissez-en une autre."), ok: false }); } }} />
@@ -176,8 +181,9 @@ function Question({ lien, e, recharger }: { lien: string; e: Espace; recharger: 
         if (texte.trim().length < 2) return setMsg({ t: T("Écrivez votre question."), ok: false });
         setEnvoi(true);
         try {
-          await base("espace_demande", { p_lien: lien, p_texte: texte.trim(), p_photo: photo || null, p_vente: doc || null }, true);
-          setTexte(""); setPhoto(""); setDoc("");
+          if (panne) await base("espace_panne", { p_lien: lien, p_texte: texte.trim(), p_photo: photo || null }, true);
+          else await base("espace_demande", { p_lien: lien, p_texte: texte.trim(), p_photo: photo || null, p_vente: doc || null }, true);
+          setTexte(""); setPhoto(""); setDoc(""); setPanne(false);
           setMsg({ t: T("Message envoyé. {a} vous répond ici ou par téléphone.", { a: e.structure }), ok: true });
           await recharger();
         } catch (x) { setMsg({ t: S(x instanceof Error ? x.message : "L'action n'a pas abouti. Vérifiez les champs, puis réessayez."), ok: false }); }

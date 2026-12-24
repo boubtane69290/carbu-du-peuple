@@ -289,7 +289,7 @@ export interface Rapport {
   id: string;
   projet: string | null;
   sorte: "bon" | "pv";
-  contenu: { date?: string; travaux?: string; heures?: string; materiel?: string; reserves?: string; sans_reserve?: boolean; adresse?: string; client?: string; arrivee?: string; depart?: string; panne?: string; satisfaction?: number; genre?: "livraison"; articles?: string; photo?: string; recu_par?: string };
+  contenu: { date?: string; travaux?: string; heures?: string; materiel?: string; reserves?: string; sans_reserve?: boolean; adresse?: string; client?: string; arrivee?: string; depart?: string; panne?: string; satisfaction?: number; genre?: "livraison" | "mes"; articles?: string; photo?: string; recu_par?: string; client_id?: string; tests?: { nom: string; serie: string; ok: boolean }[]; video?: string[] };
   signe: boolean;
   signe_nom: string;
   par: string | null;
@@ -700,8 +700,9 @@ export interface Tableau {
   contrats_entretien?: { id: string; client: string; type: string; libelle: string; prochain: string; mois: number; fait: string | null }[];
   tournees?: { id: string; nom: string; jours: number[]; client: string | null; client_nom: string | null; client_pref: string | null; adresse: string; membre: string | null; taches: string[] }[];
   passages?: { tournee: string; jour: string; coches: number[]; fini: string | null; par: string | null; note: string }[];
+  equipements?: { id: string; client: string; type: string; modele: string; serie: string; emplacement: string; pose: string | null; garantie: string | null }[];
   outil_histo?: { element: string; quand: string; quoi: string; detail: string; par: string }[];
-  demandes_client?: { id: string; client: string; nom: string; vente: string | null; texte: string; photo: boolean; reponse: string | null; repondu_le: string | null; traitee: boolean; cree_le: string }[] | null;
+  demandes_client?: { id: string; client: string; nom: string; vente: string | null; texte: string; photo: boolean; reponse: string | null; repondu_le: string | null; traitee: boolean; cree_le: string; panne?: boolean }[] | null;
   rapports?: Rapport[];
   cles?: Cle[];
   photos_chantier?: PhotoChantier[];
@@ -836,6 +837,7 @@ export const MODULES: [Module, string, string][] = [
   ["atelier", "Atelier et entretien", "Réparations et entretien des véhicules."],
   ["missions", "Missions et planning", "Les missions de chaque jour et la semaine de l'équipe."],
   ["tournees", "Tournées de ménage", "Passages chaque semaine chez les clients, avec la liste à cocher."],
+  ["securite", "Alarme et vidéosurveillance", "Matériel posé chez les clients, mise en service signée, règles de la vidéo."],
 ];
 // Ce que chaque métier voit d'office. Le responsable peut tout changer dans Gestion.
 const PAR_METIER: Record<string, Module[]> = {
@@ -849,7 +851,7 @@ const PAR_METIER: Record<string, Module[]> = {
   "Auto-école": ["heures", "devis", "atelier", "missions"],
   "VTC ou taxi": ["devis", "atelier", "missions"],
   "Ambulance ou VSL": ["heures", "devis", "atelier", "missions"],
-  "Association ou sécurité": ["heures", "atelier", "missions"],
+  "Association ou sécurité": ["heures", "atelier", "missions", "securite"],
 };
 export const parDefaut = (secteur: string, m: Module) => (PAR_METIER[secteur] ?? MODULES.map(([x]) => x)).includes(m);
 /** Une partie est affichée si le responsable l'a choisie, sinon selon le métier. Une partie déjà remplie reste visible. */
@@ -863,6 +865,7 @@ export function affiche(t: Tableau, m: Module): boolean {
   if (m === "devis") return (t.ventes ?? []).length > 0;
   if (m === "missions") return (t.missions ?? []).length > 0;
   if (m === "tournees") return (t.tournees ?? []).length > 0;
+  if (m === "securite") return (t.equipements ?? []).length > 0;
   if (m === "atelier") return (t.atelier ?? []).length > 0;
   return false;
 }

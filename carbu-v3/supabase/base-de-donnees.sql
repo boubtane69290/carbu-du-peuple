@@ -1927,7 +1927,7 @@ begin
       from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta) and carbu.voit_projet(moi, affectes)),
     -- Les clés confiées : toutes pour le chef, celles qu'on a soi-même pour les autres.
     'demandes_client', case when compta or equipe then (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'client', d.client_id, 'nom', cl.nom, 'vente', d.vente_id,
-        'texte', d.texte, 'photo', d.photo is not null, 'reponse', nullif(d.reponse, ''), 'repondu_le', d.repondu_le, 'traitee', d.traitee, 'cree_le', d.cree_le) order by d.cree_le desc), '[]')
+        'texte', d.texte, 'photo', d.photo is not null, 'reponse', nullif(d.reponse, ''), 'repondu_le', d.repondu_le, 'traitee', d.traitee, 'cree_le', d.cree_le, 'panne', d.panne) order by d.cree_le desc), '[]')
       from carbu.demandes_client d join carbu.clients cl on cl.id = d.client_id where d.structure_id = p_structure and (not d.traitee or d.cree_le > now() - interval '90 days')) end,
     'fil', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'projet', f.projet_id, 'de', m.nom, 'de_id', f.de_membre, 'texte', f.texte, 'urgent', f.urgent,
         'mentions', f.mentions, 'quand', f.cree_le, 'piece', (select x.mime from carbu.fil_pieces x where x.fil_id = f.id)) order by f.cree_le), '[]')
@@ -1945,6 +1945,9 @@ begin
     'passages', (select coalesce(jsonb_agg(jsonb_build_object('tournee', s.tournee_id, 'jour', s.jour, 'coches', s.coches, 'fini', s.fini_le, 'par', m.nom, 'note', s.note)), '[]')
       from carbu.passages s left join carbu.membres m on m.id = s.par
       where s.structure_id = p_structure and s.jour > current_date - 35),
+    'equipements', case when trajets or entretien or equipe or compta then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'client', x.client_id, 'type', x.type,
+        'modele', x.modele, 'serie', x.numero_serie, 'emplacement', x.emplacement, 'pose', x.pose_le, 'garantie', x.garantie_fin) order by x.cree_le), '[]')
+      from carbu.equipements x where x.structure_id = p_structure and x.actif) else '[]' end,
     'outil_histo', (select coalesce(jsonb_agg(jsonb_build_object('element', h.element_id, 'quand', h.quand, 'quoi', h.quoi, 'detail', h.detail, 'par', h.par) order by h.quand desc), '[]')
       from (select * from carbu.outil_histo where structure_id = p_structure and (trajets or equipe or entretien or compta) order by quand desc limit 500) h),
     'logistique', jsonb_build_object(
@@ -4929,13 +4932,81 @@ begin
       par = moi.id, note = excluded.note;
 end $$;
 
+-- Paquet 24 : alarme et vidéosurveillance. Le matériel posé chez le client (jamais les codes d'accès),
+-- et la panne signalée par le client depuis son espace, avec une photo.
+create table if not exists carbu.equipements (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  client_id uuid not null references carbu.clients on delete cascade,
+  type text not null check (type in ('centrale', 'detecteur', 'sirene', 'camera', 'enregistreur', 'clavier', 'badge', 'autre')),
+  modele text not null default '' check (length(modele) <= 120),
+  numero_serie text not null default '' check (length(numero_serie) <= 80),
+  emplacement text not null default '' check (length(emplacement) <= 120),
+  pose_le date,
+  garantie_fin date,
+  actif boolean not null default true,
+  cree_le timestamptz not null default now()
+);
+create index if not exists equipements_structure on carbu.equipements (structure_id, client_id);
+alter table carbu.equipements enable row level security;
+alter table carbu.demandes_client add column if not exists panne boolean not null default false;
+alter table carbu.demandes_client add column if not exists equipement_id uuid references carbu.equipements on delete set null;
+
+-- Ajouter ou modifier un appareil posé chez un client. Aucun code ni mot de passe n'est enregistré.
+create or replace function public.pro_equipement(p_structure uuid, p_id uuid, p_client uuid, p_type text, p_modele text, p_serie text,
+  p_emplacement text, p_pose date, p_garantie date) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure); v_id uuid;
+begin
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if not exists (select 1 from carbu.clients where id = p_client and structure_id = p_structure) then raise exception 'Client introuvable.'; end if;
+  if p_type not in ('centrale', 'detecteur', 'sirene', 'camera', 'enregistreur', 'clavier', 'badge', 'autre') then raise exception 'Cette action n''est pas possible.'; end if;
+  if (p_pose is not null and p_pose not between current_date - 7300 and current_date + 365) or (p_garantie is not null and p_garantie not between current_date - 7300 and current_date + 7300) then
+    raise exception 'Cette date n''est pas valable.';
+  end if;
+  if p_id is null then
+    if (select count(*) from carbu.equipements where structure_id = p_structure) >= 5000 then raise exception 'Vos listes sont pleines. Supprimez des lignes terminées.'; end if;
+    insert into carbu.equipements (structure_id, client_id, type, modele, numero_serie, emplacement, pose_le, garantie_fin)
+      values (p_structure, p_client, p_type, left(trim(coalesce(p_modele, '')), 120), left(trim(coalesce(p_serie, '')), 80), left(trim(coalesce(p_emplacement, '')), 120), p_pose, p_garantie)
+      returning id into v_id;
+  else
+    update carbu.equipements set type = p_type, modele = left(trim(coalesce(p_modele, '')), 120), numero_serie = left(trim(coalesce(p_serie, '')), 80),
+      emplacement = left(trim(coalesce(p_emplacement, '')), 120), pose_le = p_pose, garantie_fin = p_garantie
+      where id = p_id and structure_id = p_structure returning id into v_id;
+    if v_id is null then raise exception 'Cette ligne n''existe plus.'; end if;
+  end if;
+  return v_id;
+end $$;
+
+create or replace function public.pro_retirer_equipement(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare x carbu.equipements; moi carbu.membres;
+begin
+  select * into x from carbu.equipements where id = p_id;
+  if not found then return; end if;
+  moi := carbu.moi(x.structure_id);
+  if not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'entretien') or carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  update carbu.equipements set actif = false where id = x.id;
+end $$;
+
+-- Depuis son espace, le client signale une panne (avec une photo s'il veut). L'entreprise la voit en urgent.
+create or replace function public.pro_espace_panne(p_lien text, p_texte text, p_photo text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_client uuid;
+begin
+  perform public.pro_espace_demande(p_lien, p_texte, p_photo, null);
+  select id into v_client from carbu.clients where lien = p_lien;
+  update carbu.demandes_client set panne = true
+    where id = (select id from carbu.demandes_client where client_id = v_client order by cree_le desc limit 1);
+end $$;
+
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'carbu' or (n.nspname = 'public' and (p.proname like 'pro\_%' or p.proname like 'fx\_%')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.nspname = 'public' then
       execute format('grant execute on function %s to authenticated', f.sig);
-      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire', 'pro_devis_public', 'pro_devis_signer', 'pro_chantier_public', 'pro_chantier_tache', 'pro_espace_client', 'pro_espace_document', 'pro_espace_demande') then execute format('grant execute on function %s to anon', f.sig); end if;
+      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire', 'pro_devis_public', 'pro_devis_signer', 'pro_chantier_public', 'pro_chantier_tache', 'pro_espace_client', 'pro_espace_document', 'pro_espace_demande', 'pro_espace_panne') then execute format('grant execute on function %s to anon', f.sig); end if;
     end if;
   end loop;
 end $$;

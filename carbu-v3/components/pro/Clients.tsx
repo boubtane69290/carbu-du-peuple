@@ -1,5 +1,6 @@
 "use client";
 // Clients d'un loueur ou d'un garage : fiche, voitures, rappels acceptés, historique.
+import { MaterielClient } from "@/components/pro/Securite24";
 import { EntretiensAPrevoir, FideliteClient, UnAnApres } from "@/components/pro/Fidelite21";
 import { argent } from "@/lib/monnaie-pro";
 import { useState } from "react";
@@ -11,7 +12,7 @@ import { telecharger, versTableur } from "@/lib/export-pro";
 import { lienSms, lienWhatsApp, telValable } from "@/lib/contact";
 import { locale, t as T } from "@/lib/langue";
 import { partager } from "@/lib/partage";
-import { base, GARAGE, STATUTS_ATELIER, type ClientPro, type PropsPro, type Tableau, type VoitureClient } from "@/lib/pro";
+import { affiche, base, GARAGE, STATUTS_ATELIER, type ClientPro, type PropsPro, type Tableau, type VoitureClient } from "@/lib/pro";
 
 export const texteJour = (le: string) => new Date(`${le}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
 const simplePlaque = (p = "") => p.replace(/[^a-z0-9]/gi, "").toUpperCase();
@@ -135,6 +136,7 @@ function UnClient(p: { c: ClientPro } & PropsPro) {
       <p className="text-gris wrap-anywhere">{[c.telephone, c.email, contrats > 0 && T("{a} contrat(s)", { a: contrats }), c.rappels === false && T("pas de rappel")].filter(Boolean).join(", ")}</p>
       {c.note && <p className="whitespace-pre-line">{c.note}</p>}
       <FideliteClient t={t} faire={faire} c={c} />
+      {affiche(t, "securite") && <MaterielClient t={t} faire={faire} c={c} />}
       {voitures.map((w) =>
         ouvert === w.id ? (
           <FicheVoiture key={w.id} t={t} client={c.id} w={w} faire={faire} fini={fini} />
@@ -232,6 +234,7 @@ function UneDemande({ d, t, faire }: { d: NonNullable<Tableau["demandes_client"]
   return (
     <div className={`space-y-2 rounded-lg p-3 ${d.traitee ? "bg-brume/60" : "bg-brume"}`}>
       <p className="font-semibold wrap-anywhere">{d.nom} · <span className="font-normal text-gris">{texteJour(d.cree_le.slice(0, 10))}{doc ? ` · ${doc.numero ?? ""}` : ""}</span></p>
+      {d.panne && <p className="inline-block rounded-full bg-perte px-3 py-0.5 text-sm font-bold text-white">{T("Panne")}</p>}
       <p className="whitespace-pre-line">{d.texte}</p>
       {d.photo && (photo ? <img src={photo} alt={T("Photo envoyée par le client")} className="max-h-64 rounded-lg" /> : (
         <button type="button" onClick={async () => { try { setPhoto((await base<string>("photo_demande", { p_id: d.id })) ?? ""); } catch {} }} className="min-h-11 font-semibold underline underline-offset-4">{T("Voir la photo")}</button>
