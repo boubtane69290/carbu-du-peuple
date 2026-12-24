@@ -3213,5 +3213,7 @@ const textes: Record<string, string> = {
   "Rendez-vous confirmé": "Cita confirmada",
   "J'arrive dans": "Llego en",
   "1 h 30": "1 h 30",
+  "L'image n'a pas pu être créée. Réessayez.": "No se pudo crear la imagen. Inténtelo de nuevo.",
+  "Partager en une seule image (réseaux, WhatsApp)": "Compartir en una sola imagen (redes, WhatsApp)",
 };
 export default textes;

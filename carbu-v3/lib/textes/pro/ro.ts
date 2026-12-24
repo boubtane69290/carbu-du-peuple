@@ -3213,5 +3213,7 @@ const textes: Record<string, string> = {
   "Rendez-vous confirmé": "Programare confirmată",
   "J'arrive dans": "Ajung în",
   "1 h 30": "1 h 30",
+  "L'image n'a pas pu être créée. Réessayez.": "Imaginea nu a putut fi creată. Încercați din nou.",
+  "Partager en une seule image (réseaux, WhatsApp)": "Distribuiți într-o singură imagine (rețele, WhatsApp)",
 };
 export default textes;

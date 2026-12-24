@@ -1,5 +1,6 @@
 "use client";
 // Sur la fiche du chantier : le bon d'intervention et le PV de réception signés par le client, et le rapport photo.
+import { imageAvantApres } from "@/lib/avant-apres";
 import { PhotoJointe } from "@/components/pro/Fichiers";
 import { lireFichier, pourEnvoi } from "@/lib/stockage-fichiers";
 import { Dicter, PhrasesPretes, suite } from "@/components/pro/Dicter";
@@ -272,7 +273,8 @@ export function DocumentsChantier({ t, faire, droit, p, aller }: PropsPro & { p:
 }
 
 /** Les photos « avant » et « après » côte à côte, une paire par ligne. */
-function AvantApres({ photos, images }: { photos: PhotoChantier[]; images: Record<string, string> }) {
+function AvantApres({ photos, images, nom }: { photos: PhotoChantier[]; images: Record<string, string>; nom: string }) {
+  const [msg, setMsg] = useState("");
   const avant = photos.filter((x) => x.moment === "avant"), apres = photos.filter((x) => x.moment === "apres");
   const n = Math.min(avant.length, apres.length);
   if (!n) return null;
@@ -290,8 +292,18 @@ function AvantApres({ photos, images }: { photos: PhotoChantier[]; images: Recor
               <figcaption className="text-sm font-semibold">{T(j ? "Après" : "Avant")}</figcaption>
             </figure>
           ))}
+          {images[avant[i].id] && images[apres[i].id] && (
+            <button type="button" className="col-span-2 min-h-11 font-semibold underline underline-offset-4" onClick={async () => {
+              setMsg("");
+              try {
+                const b = await imageAvantApres(images[avant[i].id], images[apres[i].id], { avant: T("Avant"), apres: T("Après"), bas: nom }, document.documentElement.dir === "rtl");
+                await partagerFichier(`avant-apres-${i + 1}.jpg`, b, nom);
+              } catch { setMsg(T("L'image n'a pas pu être créée. Réessayez.")); }
+            }}>{T("Partager en une seule image (réseaux, WhatsApp)")}</button>
+          )}
         </div>
       ))}
+      {msg && <p role="alert" className="font-semibold text-perte">{msg}</p>}
     </div>
   );
 }
@@ -383,7 +395,7 @@ export function PhotosChantier({ t, faire, droit, p }: PropsPro & { p: Projet })
               </div>
             );
           })}
-          <AvantApres photos={photos} images={images} />
+          <AvantApres photos={photos} images={images} nom={t.facturation?.raison || t.structure.nom} />
           <Bouton style="clair" onClick={rapport}>{T("Envoyer le rapport photo au client (PDF)")}</Bouton>
         </>
       )}

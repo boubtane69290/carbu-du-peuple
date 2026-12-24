@@ -3213,5 +3213,7 @@ const textes: Record<string, string> = {
   "Rendez-vous confirmé": "Tími staðfestur",
   "J'arrive dans": "Ég kem eftir",
   "1 h 30": "1 klst. 30",
+  "L'image n'a pas pu être créée. Réessayez.": "Ekki tókst að búa til myndina. Reyndu aftur.",
+  "Partager en une seule image (réseaux, WhatsApp)": "Deila sem einni mynd (samfélagsmiðlar, WhatsApp)",
 };
 export default textes;

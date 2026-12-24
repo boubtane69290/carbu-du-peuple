@@ -3213,5 +3213,7 @@ const textes: Record<string, string> = {
   "Rendez-vous confirmé": "Randevu onaylandı",
   "J'arrive dans": "Şu sürede oradayım",
   "1 h 30": "1 sa 30 dk",
+  "L'image n'a pas pu être créée. Réessayez.": "Görsel oluşturulamadı. Tekrar deneyin.",
+  "Partager en une seule image (réseaux, WhatsApp)": "Tek görsel olarak paylaş (sosyal medya, WhatsApp)",
 };
 export default textes;
