@@ -3131,5 +3131,14 @@ const textes: Record<string, string> = {
   "Élagage": "Trjáklipping",
   "Évacuation des déchets verts": "Förgun garðaúrgangs",
   "Évacuation des gravats": "Förgun byggingarúrgangs",
+  "Client sans nom": "Nafnlaus viðskiptavinur",
+  "Les chiffres": "Tölurnar",
+  "Facturé sur 6 mois (HT)": "Reikningsfært á 6 mánuðum (án VSK)",
+  "Devis signés (90 jours)": "Undirrituð tilboð (90 dagar)",
+  "{a} signé(s), {b} refusé(s) sur {c}": "{a} undirrituð, {b} hafnað af {c}",
+  "Devis en attente de réponse": "Tilboð sem bíða svars",
+  "{a} devis HT": "{a} tilboð án VSK",
+  "Meilleurs clients de l'année": "Bestu viðskiptavinir ársins",
+  "Les chiffres (facturé, devis signés, meilleurs clients)": "Tölurnar (reikningsfært, undirrituð tilboð, bestu viðskiptavinir)",
 };
 export default textes;

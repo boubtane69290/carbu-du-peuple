@@ -106,7 +106,7 @@ function FicheTournee({ t, faire, x, fermer }: Pick<PropsPro, "t" | "faire"> & {
   const [membre, setMembre] = useState(x?.membre ?? "");
   const [taches, setTaches] = useState((x?.taches ?? []).join("\n"));
   return (
-    <div className="rounded-lg border-2 border-encre bg-white p-3">
+    <div className="rounded-lg border-2 border-asphalte bg-white p-3">
       <Formulaire bouton={x ? T("Enregistrer") : T("Créer la tournée")} annuler={fermer} envoyer={async () => {
         if (nom.trim().length < 2) return T("Donnez un nom à cette tournée.");
         if (!jours.length) return T("Choisissez au moins un jour.");
@@ -121,7 +121,7 @@ function FicheTournee({ t, faire, x, fermer }: Pick<PropsPro, "t" | "faire"> & {
             {[1, 2, 3, 4, 5, 6, 7].map((n) => {
               const on = jours.includes(n);
               return <button key={n} type="button" aria-pressed={on} onClick={() => setJours(on ? jours.filter((y) => y !== n) : [...jours, n])}
-                className={`min-h-11 rounded-full border-2 px-3 font-semibold first-letter:uppercase ${on ? "border-encre bg-encre text-white" : "border-trait bg-white"}`}>{nomJour(n)}</button>;
+                className={`min-h-11 rounded-full border-2 px-3 font-semibold first-letter:uppercase ${on ? "border-asphalte bg-asphalte text-white" : "border-trait bg-white"}`}>{nomJour(n)}</button>;
             })}
           </div>
         </fieldset>

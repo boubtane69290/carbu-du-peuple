@@ -24,8 +24,8 @@ export function PourBienDemarrer({ t, aller }: { t: Tableau; aller: (o: Onglet) 
         {etapes.map((e) => (
           <li key={e.texte}>
             <button type="button" disabled={e.fait} onClick={() => { aller(e.onglet); if (e.chemin.length) void suivre(e.chemin); }}
-              className={`flex min-h-12 w-full items-center gap-3 rounded-lg border-2 px-3 text-start font-semibold ${e.fait ? "border-transparent bg-brume text-gris line-through" : "border-encre bg-white"}`}>
-              <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full ${e.fait ? "bg-gain text-white" : "border-2 border-encre"}`}>{e.fait ? "✓" : ""}</span>
+              className={`flex min-h-12 w-full items-center gap-3 rounded-lg border-2 px-3 text-start font-semibold ${e.fait ? "border-transparent bg-brume text-gris line-through" : "border-asphalte bg-white"}`}>
+              <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full ${e.fait ? "bg-gain text-white" : "border-2 border-asphalte"}`}>{e.fait ? "✓" : ""}</span>
               <span>{T(e.texte)}{e.facultatif && <span className="font-normal text-gris"> ({T("facultatif")})</span>}</span>
               <span className="sr-only">{e.fait ? T("fait") : ""}</span>
             </button>

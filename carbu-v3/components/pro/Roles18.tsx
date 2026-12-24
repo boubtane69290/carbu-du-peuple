@@ -44,7 +44,7 @@ export function EquipeChantier({ t, faire, p }: Pick<PropsPro, "t" | "faire"> & 
             {t.membres.filter((m) => m.role !== "patron").map((m) => {
               const on = choix.includes(m.id);
               return <button key={m.id} type="button" aria-pressed={on} onClick={() => setChoix(on ? choix.filter((x) => x !== m.id) : [...choix, m.id])}
-                className={`min-h-11 rounded-full border-2 px-3 font-semibold ${on ? "border-encre bg-encre text-white" : "border-trait bg-white"}`}>{m.nom}</button>;
+                className={`min-h-11 rounded-full border-2 px-3 font-semibold ${on ? "border-asphalte bg-asphalte text-white" : "border-trait bg-white"}`}>{m.nom}</button>;
             })}
           </div>
           <p className="text-sm text-gris">{T("Les salariés ne verront ce chantier que s'ils sont dans son équipe. Sans personne choisie, tout le monde le voit.")}</p>

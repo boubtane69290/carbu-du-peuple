@@ -3131,5 +3131,14 @@ const textes: Record<string, string> = {
   "Élagage": "Obrezovanje dreves",
   "Évacuation des déchets verts": "Odvoz zelenega odpada",
   "Évacuation des gravats": "Odvoz gradbenih odpadkov",
+  "Client sans nom": "Stranka brez imena",
+  "Les chiffres": "Številke",
+  "Facturé sur 6 mois (HT)": "Zaračunano v 6 mesecih (brez DDV)",
+  "Devis signés (90 jours)": "Podpisane ponudbe (90 dni)",
+  "{a} signé(s), {b} refusé(s) sur {c}": "{a} podpisanih, {b} zavrnjenih od {c}",
+  "Devis en attente de réponse": "Ponudbe, ki čakajo na odgovor",
+  "{a} devis HT": "{a} ponudb brez DDV",
+  "Meilleurs clients de l'année": "Najboljše stranke leta",
+  "Les chiffres (facturé, devis signés, meilleurs clients)": "Številke (zaračunano, podpisane ponudbe, najboljše stranke)",
 };
 export default textes;

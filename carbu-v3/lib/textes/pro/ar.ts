@@ -3131,5 +3131,14 @@ const textes: Record<string, string> = {
   "Élagage": "تقليم الأشجار",
   "Évacuation des déchets verts": "إزالة النفايات الخضراء",
   "Évacuation des gravats": "إزالة الأنقاض",
+  "Client sans nom": "عميل بلا اسم",
+  "Les chiffres": "الأرقام",
+  "Facturé sur 6 mois (HT)": "المفوتر خلال 6 أشهر (دون ضريبة)",
+  "Devis signés (90 jours)": "عروض الأسعار الموقعة (90 يوماً)",
+  "{a} signé(s), {b} refusé(s) sur {c}": "{a} موقع، {b} مرفوض من أصل {c}",
+  "Devis en attente de réponse": "عروض أسعار في انتظار الرد",
+  "{a} devis HT": "{a} عرض سعر دون ضريبة",
+  "Meilleurs clients de l'année": "أفضل عملاء السنة",
+  "Les chiffres (facturé, devis signés, meilleurs clients)": "الأرقام (المفوتر، العروض الموقعة، أفضل العملاء)",
 };
 export default textes;

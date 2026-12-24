@@ -3131,5 +3131,14 @@ const textes: Record<string, string> = {
   "Élagage": "Ağaç budama",
   "Évacuation des déchets verts": "Bahçe atıklarının kaldırılması",
   "Évacuation des gravats": "Moloz kaldırma",
+  "Client sans nom": "Adsız müşteri",
+  "Les chiffres": "Rakamlar",
+  "Facturé sur 6 mois (HT)": "6 ayda faturalanan (KDV hariç)",
+  "Devis signés (90 jours)": "İmzalanan teklifler (90 gün)",
+  "{a} signé(s), {b} refusé(s) sur {c}": "{c} teklifin {a} imzalandı, {b} reddedildi",
+  "Devis en attente de réponse": "Yanıt bekleyen teklifler",
+  "{a} devis HT": "{a} teklif, KDV hariç",
+  "Meilleurs clients de l'année": "Yılın en iyi müşterileri",
+  "Les chiffres (facturé, devis signés, meilleurs clients)": "Rakamlar (faturalanan, imzalı teklifler, en iyi müşteriler)",
 };
 export default textes;

@@ -30,9 +30,9 @@ export function Annuaire({ t, faire }: PropsPro) {
             <p><span className="font-semibold">{m.nom}</span> <span className="text-sm text-gris">· {T(ROLES[m.role] ?? m.role)}</span></p>
             {m.tel && telValable(m.tel) ? (
               <div className="flex flex-wrap gap-2">
-                <a href={`tel:${m.tel}`} className="inline-flex min-h-11 items-center rounded-lg bg-encre px-4 font-semibold text-white">{T("Appeler")}</a>
-                <a href={lienSms(m.tel, "")} className="inline-flex min-h-11 items-center rounded-lg border-2 border-encre px-4 font-semibold">{T("SMS")}</a>
-                <a href={lienWhatsApp(m.tel, "")} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-lg border-2 border-encre px-4 font-semibold">WhatsApp</a>
+                <a href={`tel:${m.tel}`} className="inline-flex min-h-11 items-center rounded-lg bg-asphalte px-4 font-semibold text-white">{T("Appeler")}</a>
+                <a href={lienSms(m.tel, "")} className="inline-flex min-h-11 items-center rounded-lg border-2 border-asphalte px-4 font-semibold">{T("SMS")}</a>
+                <a href={lienWhatsApp(m.tel, "")} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-lg border-2 border-asphalte px-4 font-semibold">WhatsApp</a>
               </div>
             ) : <p className="text-sm text-gris">{T("Pas de numéro.")}</p>}
           </li>
@@ -139,7 +139,7 @@ export function CalendrierAbsences({ t }: { t: Tableau }) {
           const j = iso(i + 1), n = absents(j).length;
           return (
             <button key={j} type="button" onClick={() => setJourVu(jourVu === j ? "" : j)} aria-label={n ? T("{a} : {b} absent(s)", { a: jourCourt(j), b: n }) : jourCourt(j)} aria-pressed={jourVu === j}
-              className={`min-h-11 rounded-lg ${n ? "bg-signal font-extrabold" : "bg-white"} ${j === auj ? "ring-2 ring-encre" : ""} ${jourVu === j ? "outline outline-2 outline-encre" : ""}`}>
+              className={`min-h-11 rounded-lg ${n ? "bg-signal font-extrabold" : "bg-white"} ${j === auj ? "ring-2 ring-asphalte" : ""} ${jourVu === j ? "outline outline-2 outline-asphalte" : ""}`}>
               {i + 1}{n > 0 && <span className="block text-xs">{n}</span>}
             </button>
           );

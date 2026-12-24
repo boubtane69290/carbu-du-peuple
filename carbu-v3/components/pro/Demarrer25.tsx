@@ -46,7 +46,7 @@ export function LignesTypes({ t, faire }: Pick<PropsPro, "t" | "faire">) {
     setEnvoi(false);
   };
   return (
-    <div className="space-y-2 rounded-lg border-2 border-encre bg-white p-3">
+    <div className="space-y-2 rounded-lg border-2 border-asphalte bg-white p-3">
       <Choix nom={T("Votre métier")} valeur={metier} changer={(m) => { setMetier(m); setChoix([]); }} options={Object.keys(LIGNES_METIER).map((m) => [m, T(m)])} />
       {lignes.length === 0 ? <p className="text-gris">{T("Ces lignes sont déjà dans vos prix.")}</p> : (
         <ul className="space-y-1">
@@ -152,7 +152,7 @@ export function ImportClients({ t, faire }: Pick<PropsPro, "t" | "faire">) {
           }} />
         </label>
       ) : (
-        <div className="space-y-2 rounded-lg border-2 border-encre bg-white p-3">
+        <div className="space-y-2 rounded-lg border-2 border-asphalte bg-white p-3">
           <p className="font-semibold">{T("{a} client(s) à importer", { a: nouveaux.length })}{liste.length > nouveaux.length ? ` · ${T("{a} déjà présent(s), passé(s)", { a: liste.length - nouveaux.length })}` : ""}</p>
           <ul className="max-h-56 overflow-auto text-sm">{nouveaux.slice(0, 50).map((f, i) => <li key={i} className="wrap-anywhere">{f.nom}{f.telephone ? ` · ${f.telephone}` : ""}{f.email ? ` · ${f.email}` : ""}</li>)}</ul>
           {nouveaux.length > 50 && <p className="text-sm text-gris">{T("Et {a} autre(s).", { a: nouveaux.length - 50 })}</p>}

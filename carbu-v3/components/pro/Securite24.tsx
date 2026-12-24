@@ -96,7 +96,7 @@ function MiseEnService({ t, faire, c, appareils, fermer }: Pick<PropsPro, "t" | 
   const [signature, setSignature] = useState("");
   const video = appareils.some((x) => x.type === "camera" || x.type === "enregistreur");
   return (
-    <div className="rounded-lg border-2 border-encre bg-white p-3">
+    <div className="rounded-lg border-2 border-asphalte bg-white p-3">
       <h4 className="text-lg font-extrabold">{T("Rapport de mise en service")}</h4>
       <Formulaire bouton={T("Enregistrer avec la signature")} annuler={fermer} envoyer={async () => {
         if (video && regles.length < REGLES_VIDEO.length) return T("Vérifiez les règles de la vidéo avant la mise en service.");

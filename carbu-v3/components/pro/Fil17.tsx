@@ -89,7 +89,7 @@ function Ecrire({ faire, p, equipe }: Pick<PropsPro, "faire"> & { p: Projet; equ
             {equipe.map((m) => {
               const on = mentions.includes(m.id);
               return <button key={m.id} type="button" aria-pressed={on} onClick={() => setMentions(on ? mentions.filter((x) => x !== m.id) : [...mentions, m.id])}
-                className={`min-h-11 rounded-full border-2 px-3 font-semibold ${on ? "border-encre bg-encre text-white" : "border-trait bg-white"}`}>@{m.nom}</button>;
+                className={`min-h-11 rounded-full border-2 px-3 font-semibold ${on ? "border-asphalte bg-asphalte text-white" : "border-trait bg-white"}`}>@{m.nom}</button>;
             })}
           </div>
         </fieldset>

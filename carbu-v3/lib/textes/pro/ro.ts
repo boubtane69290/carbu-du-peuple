@@ -3131,5 +3131,14 @@ const textes: Record<string, string> = {
   "Élagage": "Toaletarea copacilor",
   "Évacuation des déchets verts": "Evacuarea deșeurilor verzi",
   "Évacuation des gravats": "Evacuarea molozului",
+  "Client sans nom": "Client fără nume",
+  "Les chiffres": "Cifrele",
+  "Facturé sur 6 mois (HT)": "Facturat în 6 luni (fără TVA)",
+  "Devis signés (90 jours)": "Devize semnate (90 de zile)",
+  "{a} signé(s), {b} refusé(s) sur {c}": "{a} semnat(e), {b} refuzat(e) din {c}",
+  "Devis en attente de réponse": "Devize în așteptarea răspunsului",
+  "{a} devis HT": "{a} deviz(e) fără TVA",
+  "Meilleurs clients de l'année": "Cei mai buni clienți ai anului",
+  "Les chiffres (facturé, devis signés, meilleurs clients)": "Cifrele (facturat, devize semnate, cei mai buni clienți)",
 };
 export default textes;

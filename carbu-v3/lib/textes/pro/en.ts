@@ -3131,5 +3131,14 @@ const textes: Record<string, string> = {
   "Élagage": "Tree pruning",
   "Évacuation des déchets verts": "Green waste removal",
   "Évacuation des gravats": "Rubble removal",
+  "Client sans nom": "Customer without a name",
+  "Les chiffres": "The figures",
+  "Facturé sur 6 mois (HT)": "Invoiced over 6 months (excl. VAT)",
+  "Devis signés (90 jours)": "Signed quotes (90 days)",
+  "{a} signé(s), {b} refusé(s) sur {c}": "{a} signed, {b} declined out of {c}",
+  "Devis en attente de réponse": "Quotes awaiting an answer",
+  "{a} devis HT": "{a} quote(s) excl. VAT",
+  "Meilleurs clients de l'année": "Best customers of the year",
+  "Les chiffres (facturé, devis signés, meilleurs clients)": "The figures (invoiced, signed quotes, best customers)",
 };
 export default textes;

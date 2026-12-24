@@ -21,9 +21,9 @@ const emailValable = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 function Envoyer({ c, texte, sujet, fait }: { c: ClientPro; texte: string; sujet: string; fait?: () => void }) {
   return (
     <div className="flex flex-wrap gap-2">
-      {telValable(c.telephone) && <a onClick={fait} href={lienSms(c.telephone, texte)} className="inline-flex min-h-11 items-center rounded-lg bg-encre px-4 font-semibold text-white">{T("SMS")}</a>}
-      {telValable(c.telephone) && <a onClick={fait} href={lienWhatsApp(c.telephone, texte)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-lg border-2 border-encre px-4 font-semibold">WhatsApp</a>}
-      {emailValable(c.email) && <a onClick={fait} href={`mailto:${c.email}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(texte)}`} className="inline-flex min-h-11 items-center rounded-lg border-2 border-encre px-4 font-semibold">{T("E-mail")}</a>}
+      {telValable(c.telephone) && <a onClick={fait} href={lienSms(c.telephone, texte)} className="inline-flex min-h-11 items-center rounded-lg bg-asphalte px-4 font-semibold text-white">{T("SMS")}</a>}
+      {telValable(c.telephone) && <a onClick={fait} href={lienWhatsApp(c.telephone, texte)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-lg border-2 border-asphalte px-4 font-semibold">WhatsApp</a>}
+      {emailValable(c.email) && <a onClick={fait} href={`mailto:${c.email}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(texte)}`} className="inline-flex min-h-11 items-center rounded-lg border-2 border-asphalte px-4 font-semibold">{T("E-mail")}</a>}
       {!telValable(c.telephone) && !emailValable(c.email) && <p className="text-sm text-gris">{T("Ajoutez un téléphone ou un e-mail dans la fiche du client.")}</p>}
     </div>
   );
