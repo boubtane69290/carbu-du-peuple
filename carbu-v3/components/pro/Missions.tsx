@@ -1,5 +1,6 @@
 "use client";
 // Missions du jour : clients à voir, livraisons, chantiers. Le chef les prépare, le conducteur coche ce qui est fait.
+import { RendezVousEnLigne } from "@/components/pro/Rdv27";
 import { APrevoirChezClient } from "@/components/pro/Fidelite21";
 import { useState } from "react";
 import Partager from "@/components/Partager";
@@ -168,6 +169,7 @@ export function PlanMissions({ t, faire }: PropsPro) {
   const semaine = Array.from({ length: 7 }, (_, i) => jourIso(i));
   return (
     <>
+      <RendezVousEnLigne t={t} faire={faire} droit={() => true} />
       <Bloc titre={T("La semaine de l'équipe")} range ouvert>
         <SemaineEquipe t={t} faire={faire} semaine={semaine} />
       </Bloc>

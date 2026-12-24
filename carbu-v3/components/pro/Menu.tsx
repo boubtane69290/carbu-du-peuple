@@ -18,7 +18,7 @@ const FAMILLES: [string, Entree[]][] = [
   ]],
   ["Chantiers et clients", [
     ["Chantiers", "chantiers", ["?Chantiers", "Chantiers et courses"], "chantiers"], ["Planning de l'équipe", "chantiers", ["Planning de l'équipe"], "chantiers", "trajets"],
-    ["Missions jour par jour", "flotte", ["Planning de l'équipe"], "missions", "trajets"],
+    ["Missions jour par jour", "flotte", ["Planning de l'équipe"], "missions", "trajets"], ["Rendez-vous en ligne (le client choisit son heure)", "flotte", ["Planning de l'équipe", "Rendez-vous en ligne"], "missions", "trajets"],
     ["Clients", "gestion", ["Clients"]], ["Stock et entrepôts", "gestion", ["Stock et entrepôts"], "stock", undefined, (_t, d) => !(d("equipe") || d("trajets") || d("entretien") || d("comptabilite"))],
     ["Stock et pièces", "journee", ["Stock et entrepôts"], "stock", undefined, (_t, d) => d("equipe") || d("trajets") || d("entretien") || d("comptabilite")],
     ["Commandes aux fournisseurs", "gestion", ["Stock et entrepôts", "Commandes"], "stock", undefined, (_t, d) => !(d("equipe") || d("trajets") || d("entretien") || d("comptabilite"))],

@@ -1940,6 +1940,9 @@ begin
     'contrats_entretien', case when trajets or entretien or compta then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'client', x.client_id, 'type', x.type,
         'libelle', x.libelle, 'prochain', x.prochain, 'mois', x.tous_mois, 'fait', x.fait_le) order by x.prochain), '[]')
       from carbu.contrats_entretien x where x.structure_id = p_structure) else '[]' end,
+    'creneaux', case when trajets then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'jour', x.jour, 'heure', x.heure, 'duree', x.duree,
+        'client', x.client_id, 'nom', c.nom, 'motif', x.motif, 'pris', x.pris_le, 'confirme', x.confirme_le, 'mission', x.mission_id) order by x.jour, x.heure), '[]')
+      from carbu.creneaux x left join carbu.clients c on c.id = x.client_id where x.structure_id = p_structure and x.jour >= current_date - 1) else '[]' end,
     'tournees', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'nom', x.nom, 'jours', x.jours, 'client', x.client_id, 'client_nom', c.nom,
         'client_pref', c.preferences, 'adresse', x.adresse, 'membre', x.membre_id, 'taches', x.taches) order by x.nom), '[]')
       from carbu.tournees x left join carbu.clients c on c.id = x.client_id
@@ -5017,13 +5020,116 @@ begin
   update carbu.projets set heures_prevues = p_heures where id = p_projet;
 end $$;
 
+-- Paquet 27 : l'entreprise propose des créneaux libres ; le client en choisit un depuis son espace (sans compte) ;
+-- la demande arrive dans la cloche, et l'entreprise confirme (le rendez-vous est mis au planning) ou refuse (le créneau redevient libre).
+create table if not exists carbu.creneaux (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  jour date not null,
+  heure text not null check (heure ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  duree int not null default 60 check (duree between 15 and 600),
+  client_id uuid references carbu.clients on delete set null,
+  motif text not null default '' check (length(motif) <= 300),
+  pris_le timestamptz,
+  confirme_le timestamptz,
+  mission_id uuid references carbu.missions on delete set null,
+  cree_le timestamptz not null default now()
+);
+create index if not exists creneaux_structure on carbu.creneaux (structure_id, jour);
+alter table carbu.creneaux enable row level security;
+
+-- Proposer un créneau libre.
+create or replace function public.pro_creneau(p_structure uuid, p_jour date, p_heure text, p_duree int) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  perform carbu.exiger(p_structure, 'trajets');
+  if p_jour is null or p_jour < current_date or p_jour > current_date + 180 then raise exception 'Cette date n''est pas valable.'; end if;
+  if coalesce(p_heure, '') !~ '^[0-2][0-9]:[0-5][0-9]$' or left(p_heure, 2)::int > 23 then raise exception 'Indiquez l''heure.'; end if;
+  if coalesce(p_duree, 60) not between 15 and 600 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  if exists (select 1 from carbu.creneaux where structure_id = p_structure and jour = p_jour and heure = p_heure) then raise exception 'Ce créneau existe déjà.'; end if;
+  if (select count(*) from carbu.creneaux where structure_id = p_structure and jour >= current_date) >= 300 then raise exception 'Vos listes sont pleines. Supprimez des lignes terminées.'; end if;
+  insert into carbu.creneaux (structure_id, jour, heure, duree) values (p_structure, p_jour, p_heure, coalesce(p_duree, 60)) returning id into v_id;
+  return v_id;
+end $$;
+
+-- Retirer un créneau qui n'est pas encore confirmé.
+create or replace function public.pro_retirer_creneau(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.creneaux;
+begin
+  select * into c from carbu.creneaux where id = p_id;
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  perform carbu.exiger(c.structure_id, 'trajets');
+  if c.confirme_le is not null then raise exception 'Ce rendez-vous est confirmé : retirez-le du planning.'; end if;
+  delete from carbu.creneaux where id = c.id;
+end $$;
+
+-- Confirmer (le rendez-vous va au planning) ou refuser (le créneau redevient libre).
+create or replace function public.pro_creneau_repondre(p_id uuid, p_accepte boolean) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.creneaux; cl carbu.clients; v_id uuid;
+begin
+  select * into c from carbu.creneaux where id = p_id for update;
+  if not found then raise exception 'Cette ligne n''existe plus.'; end if;
+  perform carbu.exiger(c.structure_id, 'trajets');
+  if c.client_id is null then raise exception 'Personne n''a encore choisi ce créneau.'; end if;
+  if c.confirme_le is not null then return c.mission_id; end if;
+  if not coalesce(p_accepte, false) then
+    update carbu.creneaux set client_id = null, motif = '', pris_le = null where id = c.id;
+    return null;
+  end if;
+  select * into cl from carbu.clients where id = c.client_id;
+  v_id := public.pro_rdv(c.structure_id, c.jour, null, null, left(cl.nom, 120), cl.adresse, c.motif, c.heure, 0, cl.id);
+  update carbu.creneaux set confirme_le = now(), mission_id = v_id where id = c.id;
+  return v_id;
+end $$;
+
+-- Le client, avec le lien de son espace : les créneaux libres et les siens.
+create or replace function public.pro_espace_creneaux(p_lien text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare c carbu.clients;
+begin
+  if coalesce(length(p_lien), 0) <> 64 then raise exception 'Ce lien n''est pas valable.'; end if;
+  select * into c from carbu.clients where lien = p_lien;
+  if not found then raise exception 'Ce lien n''est pas valable, ou il a été remplacé.'; end if;
+  return jsonb_build_object(
+    'libres', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'jour', x.jour, 'heure', x.heure, 'duree', x.duree) order by x.jour, x.heure), '[]')
+      from carbu.creneaux x where x.structure_id = c.structure_id and x.client_id is null and x.jour > current_date and x.jour <= current_date + 180),
+    'miens', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'jour', x.jour, 'heure', x.heure, 'duree', x.duree, 'motif', x.motif,
+        'confirme', x.confirme_le is not null) order by x.jour, x.heure), '[]')
+      from carbu.creneaux x where x.client_id = c.id and x.jour >= current_date));
+end $$;
+
+-- Le client choisit un créneau (ou annule sa demande pas encore confirmée). 3 demandes en attente au plus.
+create or replace function public.pro_espace_creneau(p_lien text, p_creneau uuid, p_motif text default '', p_annuler boolean default false) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.clients; x carbu.creneaux;
+begin
+  if coalesce(length(p_lien), 0) <> 64 then raise exception 'Ce lien n''est pas valable.'; end if;
+  select * into c from carbu.clients where lien = p_lien;
+  if not found then raise exception 'Ce lien n''est pas valable, ou il a été remplacé.'; end if;
+  select * into x from carbu.creneaux where id = p_creneau and structure_id = c.structure_id for update;
+  if not found then raise exception 'Ce créneau n''est plus disponible.'; end if;
+  if coalesce(p_annuler, false) then
+    if x.client_id is distinct from c.id or x.confirme_le is not null then raise exception 'Appelez l''entreprise pour changer ce rendez-vous.'; end if;
+    update carbu.creneaux set client_id = null, motif = '', pris_le = null where id = x.id;
+    return;
+  end if;
+  if x.client_id is not null or x.jour <= current_date then raise exception 'Ce créneau n''est plus disponible.'; end if;
+  if (select count(*) from carbu.creneaux where client_id = c.id and confirme_le is null and jour >= current_date) >= 3 then
+    raise exception 'Vous avez déjà 3 demandes en attente. Attendez la réponse de l''entreprise.';
+  end if;
+  update carbu.creneaux set client_id = c.id, motif = left(trim(coalesce(p_motif, '')), 300), pris_le = now() where id = x.id;
+end $$;
+
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'carbu' or (n.nspname = 'public' and (p.proname like 'pro\_%' or p.proname like 'fx\_%')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.nspname = 'public' then
       execute format('grant execute on function %s to authenticated', f.sig);
-      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire', 'pro_devis_public', 'pro_devis_signer', 'pro_chantier_public', 'pro_chantier_tache', 'pro_espace_client', 'pro_espace_document', 'pro_espace_demande', 'pro_espace_panne') then execute format('grant execute on function %s to anon', f.sig); end if;
+      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire', 'pro_devis_public', 'pro_devis_signer', 'pro_chantier_public', 'pro_chantier_tache', 'pro_espace_client', 'pro_espace_document', 'pro_espace_demande', 'pro_espace_panne', 'pro_espace_creneaux', 'pro_espace_creneau') then execute format('grant execute on function %s to anon', f.sig); end if;
     end if;
   end loop;
 end $$;

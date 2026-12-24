@@ -1,5 +1,6 @@
 "use client";
 // La cloche en haut de chaque écran : tout ce qui demande une action, avec le nombre de nouveautés non lues.
+import { rdvADemander } from "@/components/pro/Rdv27";
 import { entretiensProches, TYPES_ENTRETIEN } from "@/components/pro/Fidelite21";
 import { nonLus } from "@/components/pro/Fil17";
 import { journeesOubliees } from "@/components/pro/Equipe16";
@@ -50,6 +51,7 @@ export function notifications(t: Tableau, droit: (d: Droit) => boolean): Notif[]
     for (const e of controlesProches(t)) l.push({ id: `oc:${e.id}:${e.controle_le}`, texte: joursAvant(e.controle_le!) < 0 ? T("Contrôle d'outil en retard") : T("Contrôle d'outil à faire"), detail: e.libelle, famille: "materiel", urgent: joursAvant(e.controle_le!) < 0, onglet: "gestion", etapes: ["Outils prêtés"] });
     for (const e of outilsDe(t).filter((x) => x.etat_outil && x.etat_outil !== "ok")) l.push({ id: `oe:${e.id}:${e.etat_outil}`, texte: e.etat_outil === "casse" ? T("Outil cassé") : T("Outil manquant"), detail: e.libelle, famille: "materiel", urgent: false, onglet: "gestion", etapes: ["Outils prêtés"] });
   }
+  for (const c of rdvADemander(t)) l.push({ id: `rv:${c.id}:${c.pris}`, texte: T("Rendez-vous demandé par un client"), detail: `${c.nom ?? ""} · ${c.jour} · ${c.heure}`, famille: "equipe", urgent: false, onglet: "flotte", etapes: ["Planning de l'équipe", "Rendez-vous en ligne"] });
   for (const d of (t.demandes_client ?? []).filter((x) => !x.traitee)) l.push({ id: `q:${d.id}`, texte: d.panne ? T("Panne signalée par un client") : T("Question d'un client"), detail: `${d.nom} : ${d.texte.slice(0, 70)}`, famille: d.panne ? "materiel" : "argent", urgent: !!d.panne, onglet: "gestion", etapes: ["Clients", "Questions des clients"] });
   for (const a of t.logistique?.articles ?? []) {
     const n = niveauStock(a);

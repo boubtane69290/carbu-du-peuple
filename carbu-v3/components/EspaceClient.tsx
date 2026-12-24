@@ -1,6 +1,7 @@
 "use client";
 // Espace client (paquet 20) : avec un seul lien, le client voit ses devis et factures, signe un devis,
 // enregistre un PDF, paie par le lien de l'entreprise (sans frais FULLX) et pose une question avec une photo. Sans compte.
+import { PrendreRendezVous } from "@/components/pro/Rdv27";
 import { useEffect, useState } from "react";
 import ChoixLangue from "@/components/ChoixLangue";
 import { lignesDocument, nomFichier, VueDocument } from "@/components/pro/Ventes";
@@ -115,6 +116,7 @@ export default function EspaceClient() {
                 </ul>
               )}
             </section>
+            <PrendreRendezVous lien={lien} entreprise={e.structure} />
             <Question lien={lien} e={e} recharger={() => charger(lien)} />
           </>
         )}
