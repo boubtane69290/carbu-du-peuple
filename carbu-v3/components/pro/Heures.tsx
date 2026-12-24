@@ -1,5 +1,6 @@
 "use client";
 // Heures de travail : un bouton pour commencer et finir la journée, sans GPS. La feuille d'heures du mois pour le responsable.
+import { HeuresSup } from "@/components/pro/Equipe16";
 import { useState } from "react";
 import { Bloc, Bouton, carte, Choix, Formulaire, SousOnglets, Texte } from "@/components/pro/ui";
 import { ChoixLibre } from "@/components/pro/Ventes";
@@ -67,7 +68,8 @@ export function MaJourneeTravail({ t, faire }: PropsPro) {
 }
 
 /** Dans Gestion : la feuille d'heures de l'équipe, mois par mois, avec correction et export. */
-export function FeuilleHeures({ t, faire }: PropsPro) {
+export function FeuilleHeures(p: PropsPro) {
+  const { t, faire } = p;
   const [m, setM] = useState(ceMois());
   const [qui, setQui] = useState("");
   const [corrige, setCorrige] = useState<Pointage | "nouveau" | null>(null);
@@ -103,6 +105,7 @@ export function FeuilleHeures({ t, faire }: PropsPro) {
           <li><Bouton style="clair" onClick={() => setCorrige("nouveau")}>{T("Ajouter une journée oubliée")}</Bouton></li>
         </ul>
       )}
+      <HeuresSup {...p} />
       {avecChantiers && <TempsParChantier t={t} pointages={tous} />}
       {corrige && <Correction p={corrige === "nouveau" ? null : corrige} membre={qui} t={t} faire={faire} fermer={() => setCorrige(null)} />}
       {tous.length > 0 && <Bouton style="clair" onClick={exporter}>{T("Télécharger les heures pour Excel (CSV)")}</Bouton>}

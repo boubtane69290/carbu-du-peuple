@@ -312,7 +312,8 @@ export interface Absence {
   statut?: "demandee" | "acceptee" | "refusee";
 }
 /** Les absences qui comptent : celles notées par le responsable et les congés acceptés. */
-export const absencesValides = (l: Absence[]) => l.filter((a) => (a.statut ?? "acceptee") === "acceptee");
+/** Les absences acceptées qui ne sont pas encore finies (le tableau garde aussi celles du mois, pour le calendrier). */
+export const absencesValides = (l: Absence[]) => { const auj = new Date().toLocaleDateString("sv-SE"); return l.filter((a) => (a.statut ?? "acceptee") === "acceptee" && a.au >= auj); };
 export interface DocumentPro {
   id: string;
   type: string;
@@ -684,6 +685,9 @@ export interface Tableau {
   pointages?: Pointage[];
   phrases?: { id: string; texte: string; par: string | null }[];
   logistique?: Logistique;
+  annuaire?: { id: string; nom: string; role: string; tel: string }[];
+  conges?: { membre: string; an: number | null; debut: string; pris: number }[];
+  heures_semaine?: number;
   outil_histo?: { element: string; quand: string; quoi: string; detail: string; par: string }[];
   demandes_client?: { id: string; client: string; nom: string; vente: string | null; texte: string; photo: boolean; reponse: string | null; repondu_le: string | null; traitee: boolean; cree_le: string }[] | null;
   rapports?: Rapport[];

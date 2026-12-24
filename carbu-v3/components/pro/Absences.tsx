@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendrierAbsences, MonSolde, SoldesConges } from "@/components/pro/Equipe16";
 import { useState } from "react";
 import { Bloc, Bouton, carte, Choix, Formulaire, Texte } from "@/components/pro/ui";
 import { texteDate } from "@/lib/echeances";
@@ -33,6 +34,8 @@ export default function Absences({ t, faire }: PropsPro) {
       </Bloc>
       <Bloc titre={T("Absences")} range nombre={absencesValides(t.absences).length}>
         <DemandesConges t={t} faire={faire} />
+        <CalendrierAbsences t={t} />
+        <SoldesConges t={t} />
         {absencesValides(t.absences).length > 0 && (
           <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
             {absencesValides(t.absences).map((x) => (
@@ -74,7 +77,7 @@ const periode = (du: string, au: string) => (du === au ? T("le {a}", { a: texteD
 
 /** Pour le responsable : les congés demandés, à accepter ou refuser. */
 export function DemandesConges({ t, faire }: Pick<PropsPro, "t" | "faire">) {
-  const demandes = t.absences.filter((a) => a.statut === "demandee");
+  const demandes = t.absences.filter((a) => a.statut === "demandee" && a.au >= new Date().toLocaleDateString("sv-SE"));
   if (!demandes.length) return null;
   const noms = new Map(t.membres.map((m) => [m.id, m.nom]));
   return (
@@ -101,10 +104,11 @@ export function MesConges({ t, faire }: Pick<PropsPro, "t" | "faire">) {
   const [ouvert, setOuvert] = useState(false);
   const [du, setDu] = useState(aujourdhui);
   const [au, setAu] = useState(aujourdhui);
-  const miens = t.absences.filter((a) => a.membre === t.moi.id);
+  const miens = t.absences.filter((a) => a.membre === t.moi.id && a.au >= aujourdhui);
   const ETATS = { demandee: ["En attente", "bg-signal"], acceptee: ["Accepté", "bg-gain text-white"], refusee: ["Refusé", "bg-perte text-white"] } as const;
   return (
     <Bloc titre={T("Mes congés")} range nombre={miens.filter((a) => a.statut === "demandee").length || undefined}>
+      <MonSolde t={t} />
       {miens.length > 0 && (
         <ul className="divide-y divide-trait rounded-lg border border-trait bg-white">
           {miens.map((a) => {

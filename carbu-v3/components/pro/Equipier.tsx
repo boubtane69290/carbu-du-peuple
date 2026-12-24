@@ -1,5 +1,6 @@
 "use client";
 
+import { FicheEquipe } from "@/components/pro/Equipe16";
 import { useState } from "react";
 import { Bouton, Choix, Formulaire, Texte } from "@/components/pro/ui";
 import { delai, niveauDate, texteDate } from "@/lib/echeances";
@@ -53,7 +54,8 @@ export function ListeMateriel({ liste, faire }: { liste: Materiel[]; faire?: Pro
 }
 
 /** Dates de validité et matériel d'une personne, sur sa fiche. */
-export default function Equipier({ m, t, faire }: { m: Membre } & PropsPro) {
+export default function Equipier(p: { m: Membre } & PropsPro) {
+  const { m, t, faire } = p;
   const [ajout, setAjout] = useState<"" | "validite" | "materiel">("");
   const [type, setType] = useState("");
   const [le, setLe] = useState("");
@@ -70,6 +72,7 @@ export default function Equipier({ m, t, faire }: { m: Membre } & PropsPro) {
   };
   return (
     <div className="space-y-5">
+      <FicheEquipe {...p} membre={m.id} />
       <section className="space-y-2">
         <h4 className="font-extrabold">{T("Permis et habilitations")}</h4>
         {validites.length === 0 && <p>{T("Aucune date enregistrée.")}</p>}

@@ -1,5 +1,6 @@
 "use client";
 // La cloche en haut de chaque écran : tout ce qui demande une action, avec le nombre de nouveautés non lues.
+import { journeesOubliees } from "@/components/pro/Equipe16";
 import { controlesProches, outilsDe } from "@/components/pro/Outils15";
 import { joursAvant } from "@/lib/echeances";
 import { depenseMois } from "@/components/pro/Carburant14";
@@ -25,10 +26,14 @@ export function notifications(t: Tableau, droit: (d: Droit) => boolean): Notif[]
   }
   for (const m of t.messages.filter((x) => x.pour_moi && !x.lu)) l.push({ id: `m:${m.id}`, texte: T("Nouveau message"), detail: m.texte?.slice(0, 80), famille: "equipe", urgent: false, onglet: "journee", etapes: ["Messages pour vous"] });
   for (const m of t.messages.filter((x) => x.type === "probleme" && !x.regle)) l.push({ id: `p:${m.id}`, texte: T("Problème signalé"), detail: m.texte?.slice(0, 80), famille: "vehicules", urgent: true, onglet: "suivi", etapes: ["Problèmes signalés"] });
-  if (droit("trajets")) for (const a of (t.absences ?? []).filter((x) => x.statut === "demandee")) l.push({ id: `c:${a.id}`, texte: T("Demande de congés"), detail: t.membres.find((m) => m.id === a.membre)?.nom, famille: "equipe", urgent: false, onglet: "journee", etapes: ["Congés demandés"] });
+  if (droit("trajets")) for (const a of (t.absences ?? []).filter((x) => x.statut === "demandee" && x.au >= auj)) l.push({ id: `c:${a.id}`, texte: T("Demande de congés"), detail: t.membres.find((m) => m.id === a.membre)?.nom, famille: "equipe", urgent: false, onglet: "journee", etapes: ["Congés demandés"] });
   if (droit("comptabilite")) {
     for (const v of (t.ventes ?? []).filter((x) => x.type === "devis" && x.statut === "accepte" && x.accepte && Date.now() - Date.parse(x.accepte) < 14 * 86_400_000)) l.push({ id: `d:${v.id}`, texte: T("Devis accepté"), detail: `${v.numero ?? ""} · ${v.client.nom ?? ""} · ${argent(v.ttc)}`, famille: "argent", urgent: false, onglet: "devis", etapes: [] });
     for (const v of (t.ventes ?? []).filter((x) => x.type === "facture" && x.statut === "emis" && x.echeance && x.echeance < auj)) l.push({ id: `f:${v.id}`, texte: T("Facture en retard de paiement"), detail: `${v.numero ?? ""} · ${v.client.nom ?? ""} · ${argent(v.ttc)}`, famille: "argent", urgent: true, onglet: "devis", etapes: [] });
+  }
+  for (const p of journeesOubliees(t)) {
+    if (p.membre === t.moi.id) l.push({ id: `jo:${p.id}`, texte: T("Journée pas finie"), detail: T("Touchez « Finir ma journée »."), famille: "equipe", urgent: false, onglet: "journee", etapes: [] });
+    else if (droit("equipe")) l.push({ id: `jo:${p.id}`, texte: T("Pointage pas fini"), detail: p.nom, famille: "equipe", urgent: false, onglet: "gestion", etapes: ["Heures de l'équipe"] });
   }
   if (droit("comptabilite") || droit("equipe")) for (const m of t.membres.filter((x) => x.plafond)) {
     const dep = depenseMois(t, m);

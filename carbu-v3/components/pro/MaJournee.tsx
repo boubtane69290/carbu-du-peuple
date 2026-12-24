@@ -1,5 +1,6 @@
 "use client";
 
+import { Annuaire, RappelSoir } from "@/components/pro/Equipe16";
 import { MesOutils } from "@/components/pro/Outils15";
 import Logistique from "@/components/pro/Logistique";
 import { ReleveKm } from "@/components/pro/Vehicules13";
@@ -373,6 +374,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
 
   return (
     <div className="space-y-2.5">
+      <RappelSoir t={t} />
       <Raccourcis {...p} miens={miens.length} libres={libres.length} />
       {affiche(t, "heures") && <MaJourneeTravail {...p} />}
       <ReleveKm {...p} />
@@ -418,6 +420,7 @@ export default function MaJournee(p: PropsPro & { aller: (o: Alerte["onglet"] | 
       <h2 className="px-1 pt-3 text-base font-extrabold text-gris">{T("Bilans et autres outils")}</h2>
       {p.droit("trajets") && t.vehicules.length > 0 && <Bloc titre={T("Le point du jour")} range><Resume t={t} /></Bloc>}
       {t.moi.role !== "patron" && <MesConges t={t} faire={faire} />}
+      <Annuaire {...p} />
       {t.vehicules.length > 0 && <Questions {...p} />}
     </div>
   );

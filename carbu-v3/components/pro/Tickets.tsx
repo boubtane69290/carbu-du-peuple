@@ -1,5 +1,6 @@
 "use client";
 
+import { FraisParCategorie } from "@/components/pro/Equipe16";
 import CarburantMoinsCher, { noterPrixMin, PleinMoinsCher } from "@/components/pro/Carburant14";
 import { BilanDepenses } from "@/components/pro/BilanDepenses";
 import { lireFichier, pourEnvoi } from "@/lib/stockage-fichiers";
@@ -300,6 +301,7 @@ function TicketsEtFrais(p: PropsPro) {
             {totalFrais > 0 && (
               <p>{T("Et {a} d'autres frais (péage, parking…), soit {b} en tout.", { a: argent(totalFrais), b: argent(total + totalFrais) })}</p>
             )}
+            <FraisParCategorie frais={frais} carburant={total} />
             <p className="text-sm text-gris">{t.structure.tva === 0 ? T("TVA non calculée : indiquez votre taux dans Gestion, « Réglages de l'entreprise ».") : T("Calcul indicatif, avec une TVA à {n} % sur le carburant. La TVA des autres frais est dans le fichier Excel. À faire valider par votre comptable.", { n: (t.structure.tva ?? 20).toLocaleString(locale()) })}</p>
             {liste.some((x) => tva(x).totale > 0) && <TvaParCarburant tickets={liste} tva={tva} />}
             <Choix nom={T("À exporter")} valeur={quoi} changer={setQuoi} options={[["tout", T("Tout")], ["carburant", T("Carburant seulement")], ["peage", T("Péages seulement")], ["divers", T("Parking, lavage, AdBlue et divers")], ["entretien", T("Entretiens payés")]]} />

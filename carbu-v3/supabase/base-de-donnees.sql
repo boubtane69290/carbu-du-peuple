@@ -1992,7 +1992,16 @@ begin
       from carbu.pointages o join carbu.membres m on m.id = o.membre_id
       where o.structure_id = p_structure and o.debut > now() - interval '62 days' and (equipe or compta or o.membre_id = moi.id)),
     'absences', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'membre', o.membre_id, 'du', o.du, 'au', o.au, 'statut', o.statut) order by o.du), '[]')
-      from carbu.absences o where o.structure_id = p_structure and o.au >= current_date and (trajets or o.membre_id = moi.id)),
+      from carbu.absences o where o.structure_id = p_structure and o.au >= date_trunc('month', current_date)::date and (trajets or o.membre_id = moi.id)),
+    'annuaire', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'role', role, 'tel', telephone) order by nom), '[]')
+      from carbu.membres where structure_id = p_structure and actif),
+    'heures_semaine', (select heures_semaine from carbu.structures where id = p_structure),
+    'conges', (select coalesce(jsonb_agg(jsonb_build_object('membre', m.id, 'an', m.conges_an, 'debut', d.debut,
+        'pris', (select count(*) from carbu.absences a cross join lateral generate_series(greatest(a.du, d.debut), least(a.au, (d.debut + interval '1 year' - interval '1 day')::date), interval '1 day') j
+          where a.membre_id = m.id and a.statut = 'acceptee' and a.au >= d.debut and extract(isodow from j) < 6))), '[]')
+      from carbu.membres m cross join (select (case when extract(month from current_date) >= 6 then make_date(extract(year from current_date)::int, 6, 1)
+        else make_date(extract(year from current_date)::int - 1, 6, 1) end) as debut) d
+      where m.structure_id = p_structure and m.actif and (equipe or trajets or m.id = moi.id)),
     'atelier', case when equipe or entretien then (select coalesce(jsonb_agg(x.j order by x.maj desc), '[]') from (
       select a.maj, jsonb_build_object('id', a.id, 'statut', a.statut, 'fiche', a.fiche, 'cree', a.cree_le, 'maj', a.maj, 'par', m.nom) as j
       from carbu.atelier a left join carbu.membres m on m.id = a.par where a.structure_id = p_structure order by a.statut = 'livree', a.maj desc limit 500) x) else '[]' end,
@@ -4498,6 +4507,47 @@ begin
       left(case when p_etat = 'casse' then '🔧✖ ' else '🔧? ' end || e.libelle || coalesce(nullif(' — ' || trim(coalesce(p_texte, '')), ' — '), ''), 1000),
       'outil', false, p_photo, 'photo.jpg');
   end if;
+end $$;
+
+-- Paquet 16 : équipe. Annuaire avec le téléphone, solde de congés, heures par semaine prévues au contrat.
+alter table carbu.membres add column if not exists telephone text not null default '' check (length(telephone) <= 30);
+alter table carbu.membres add column if not exists conges_an numeric(4, 1) check (conges_an is null or conges_an between 0 and 60);
+alter table carbu.structures add column if not exists heures_semaine numeric(4, 1) not null default 35 check (heures_semaine between 1 and 60);
+
+-- Chacun peut donner son numéro ; le responsable de l'équipe aussi, pour tout le monde.
+create or replace function public.pro_telephone_membre(p_membre uuid, p_tel text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare m carbu.membres; moi carbu.membres; v text := regexp_replace(coalesce(p_tel, ''), '[^0-9+]', '', 'g');
+begin
+  select * into m from carbu.membres where id = p_membre and actif;
+  if not found then raise exception 'Personne introuvable dans l''équipe.'; end if;
+  moi := carbu.moi(m.structure_id);
+  if m.id <> moi.id and not carbu.peut(moi, 'equipe') then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if v <> '' and v !~ '^\+?[0-9]{6,15}$' then raise exception 'Numéro de téléphone pas valable.'; end if;
+  update carbu.membres set telephone = v where id = m.id;
+end $$;
+
+-- Le nombre de jours de congés par an (période du 1er juin au 31 mai). Vide : pas de suivi.
+create or replace function public.pro_conges_an(p_membre uuid, p_jours numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+declare m carbu.membres; moi carbu.membres;
+begin
+  select * into m from carbu.membres where id = p_membre and actif;
+  if not found then raise exception 'Personne introuvable dans l''équipe.'; end if;
+  moi := carbu.moi(m.structure_id);
+  if not (carbu.peut(moi, 'equipe') or carbu.peut(moi, 'trajets')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p_jours is not null and p_jours not between 0 and 60 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  update carbu.membres set conges_an = p_jours where id = m.id;
+end $$;
+
+-- Heures par semaine prévues au contrat : au-delà, ce sont des heures supplémentaires.
+create or replace function public.pro_heures_semaine(p_structure uuid, p_heures numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure);
+begin
+  if not (carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p_heures is null or p_heures not between 1 and 60 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
+  update carbu.structures set heures_semaine = p_heures where id = p_structure;
 end $$;
 
 do $$ declare f record; begin

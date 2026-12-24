@@ -12,7 +12,7 @@ type Entree = [nom: string, onglet: Onglet, etapes: string[], module?: Module, d
 const FAMILLES: [string, Entree[]][] = [
   ["Ma journée", [
     ["Ma journée", "journee", []], ["Mes missions", "journee", ["Mes missions"], "missions"], ["Mes réservations", "journee", ["Mes réservations"]],
-    ["Mes congés", "journee", ["Mes congés"], undefined, undefined, (t) => t.moi.role === "patron"], ["Messages", "journee", ["Messages pour vous"]], ["Écrire au responsable", "journee", ["Écrire au responsable"], undefined, undefined, (_t, d) => d("trajets") || d("entretien")],
+    ["Mes congés", "journee", ["Mes congés"], undefined, undefined, (t) => t.moi.role === "patron"], ["Messages", "journee", ["Messages pour vous"]], ["Annuaire de l'équipe", "journee", ["Annuaire de l'équipe"]], ["Écrire au responsable", "journee", ["Écrire au responsable"], undefined, undefined, (_t, d) => d("trajets") || d("entretien")],
     ["Envoyer une consigne", "suivi", ["?À faire", "Envoyer une consigne"], undefined, "entretien", (t) => !t.membres.some((m) => m.id !== t.moi.id)],
     ["Poser une question sur les chiffres", "journee", ["Poser une question"]],
   ]],
@@ -28,11 +28,11 @@ const FAMILLES: [string, Entree[]][] = [
     ["Atelier", "journee", ["Atelier"], "atelier"], ["Locations et prêts", "flotte", ["Locations"], undefined, "trajets"],
   ]],
   ["Équipe", [
-    ["Équipe", "gestion", ["Équipe"], undefined, "equipe"], ["Heures de l'équipe", "gestion", ["Heures de l'équipe"], "heures", "equipe"],
+    ["Équipe", "gestion", ["Équipe"], undefined, "equipe"], ["Heures de l'équipe", "gestion", ["Heures de l'équipe"], "heures", "equipe"], ["Heures supplémentaires", "gestion", ["Heures de l'équipe", "Heures supplémentaires"], "heures", "equipe"],
     ["Congés demandés", "journee", ["Congés demandés|Congés"], undefined, "trajets"],
   ]],
   ["Véhicules", [
-    ["Où sont les véhicules", "flotte", ["Véhicules"], undefined, "trajets"], ["Planning des véhicules", "flotte", ["Planning des véhicules"], undefined, "trajets"],
+    ["Où sont les véhicules", "flotte", ["Véhicules"], undefined, "trajets"], ["Planning des véhicules", "flotte", ["Planning des véhicules"], undefined, "trajets"], ["Absences et soldes de congés", "flotte", ["Planning des véhicules", "Absences"], undefined, "trajets"],
     ["État des lieux", "flotte", ["État des lieux"], undefined, "trajets"], ["Historique et amendes", "flotte", ["Historique"], undefined, "trajets"],
     ["Coûts et usage", "flotte", ["Coûts et usage"], undefined, "trajets"], ["Entretiens à faire", "suivi", ["À faire"]],
     ["Garages et sinistres", "suivi", ["Garages et sinistres"]], ["Problèmes signalés", "suivi", ["?À faire", "Problèmes signalés"]],
