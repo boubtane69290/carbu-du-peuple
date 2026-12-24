@@ -1,6 +1,7 @@
 "use client";
 // Chantiers : la fiche (adresse, client, note), les tâches à cocher, les matériaux, et la liste de courses de l'équipe.
 // Le contenu des camionnettes se règle dans la fiche du véhicule et se vérifie à la prise et au retour.
+import { FilChantier, nonLus } from "@/components/pro/Fil17";
 import { Dicter, suite } from "@/components/pro/Dicter";
 import { DocumentsChantier, PhotosChantier } from "@/components/pro/DocsChantier";
 import { useEffect, useState } from "react";
@@ -205,7 +206,7 @@ function AvecModele({ t, faire, p }: PropsPro & { p: Projet }) {
 }
 
 function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fermer: () => void; aller?: () => void }) {
-  const [vue, setVue] = useState<"tache" | "materiau" | "course" | "photos" | "documents">("tache");
+  const [vue, setVue] = useState<"tache" | "materiau" | "course" | "photos" | "documents" | "discussion">(() => (nonLus(t, p.id).length ? "discussion" : "tache"));
   const [modifier, setModifier] = useState(false);
   const [adresse, setAdresse] = useState(p.adresse ?? "");
   const [client, setClient] = useState(p.client ?? "");
@@ -267,6 +268,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
         ["course", `${T("Courses")} (${liste(t, "course", (e) => e.projet === p.id && e.etat === "a_faire").length})`],
         ["photos", `${T("Photos")} (${(t.photos_chantier ?? []).filter((x) => x.projet === p.id).length})`],
         ["documents", T("Bons et PV")],
+        ["discussion", nonLus(t, p.id).length ? `${T("Discussion")} (${nonLus(t, p.id).length})` : T("Discussion")],
       ]} />
       {vue === "tache" && <Liste t={t} faire={faire} droit={droit} elements={liste(t, "tache", (e) => e.projet === p.id)} vide="Aucune tâche. Ajoutez ce qu'il faut faire sur ce chantier." />}
       {vue === "materiau" && (
@@ -279,6 +281,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
       {vue === "course" && <Liste t={t} faire={faire} droit={droit} elements={liste(t, "course", (e) => e.projet === p.id)} vide="Rien à acheter pour ce chantier." />}
       {vue === "materiau" && droit("comptabilite") && <Marge t={t} p={p} materiaux={total} />}
       {vue === "photos" && <PhotosChantier t={t} faire={faire} droit={droit} p={p} />}
+      {vue === "discussion" && <FilChantier t={t} faire={faire} droit={droit} p={p} />}
       {vue === "documents" && <DocumentsChantier t={t} faire={faire} droit={droit} p={p} aller={versVentes} />}
       {(vue === "tache" || vue === "materiau" || vue === "course") && <Ajouter t={t} faire={faire} droit={droit} sorte={vue} projet={p.id} key={vue} />}
     </div>
@@ -320,7 +323,7 @@ function MateriauxPartout(props: PropsPro & { actifs: Projet[] }) {
 export default function Chantiers(props: PropsPro & { aller?: () => void }) {
   const { t, droit } = props;
   const actifs = t.projets.filter((p) => p.actif);
-  const [ouvert, setOuvert] = useState<string | null>(null);
+  const [ouvert, setOuvert] = useState<string | null>(() => { try { const x = sessionStorage.getItem("fx-chantier-ouvrir"); sessionStorage.removeItem("fx-chantier-ouvrir"); return x; } catch { return null; } });
   const [courses, setCourses] = useState(false);
   const aAcheter = liste(t, "course", (e) => e.etat === "a_faire");
   if (actifs.length === 0 && aAcheter.length === 0 && !chef(droit)) return null;

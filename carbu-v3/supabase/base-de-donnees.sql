@@ -1927,6 +1927,11 @@ begin
     'demandes_client', case when compta or equipe then (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'client', d.client_id, 'nom', cl.nom, 'vente', d.vente_id,
         'texte', d.texte, 'photo', d.photo is not null, 'reponse', nullif(d.reponse, ''), 'repondu_le', d.repondu_le, 'traitee', d.traitee, 'cree_le', d.cree_le) order by d.cree_le desc), '[]')
       from carbu.demandes_client d join carbu.clients cl on cl.id = d.client_id where d.structure_id = p_structure and (not d.traitee or d.cree_le > now() - interval '90 days')) end,
+    'fil', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'projet', f.projet_id, 'de', m.nom, 'de_id', f.de_membre, 'texte', f.texte, 'urgent', f.urgent,
+        'mentions', f.mentions, 'quand', f.cree_le, 'piece', (select x.mime from carbu.fil_pieces x where x.fil_id = f.id)) order by f.cree_le), '[]')
+      from (select * from carbu.fil where structure_id = p_structure and cree_le > now() - interval '90 days' order by cree_le desc limit 600) f join carbu.membres m on m.id = f.de_membre),
+    'fil_lus', (select coalesce(jsonb_agg(jsonb_build_object('membre', l.membre_id, 'projet', l.projet_id, 'lu', l.lu_le)), '[]')
+      from carbu.fil_lus l join carbu.membres m on m.id = l.membre_id where m.structure_id = p_structure),
     'outil_histo', (select coalesce(jsonb_agg(jsonb_build_object('element', h.element_id, 'quand', h.quand, 'quoi', h.quoi, 'detail', h.detail, 'par', h.par) order by h.quand desc), '[]')
       from (select * from carbu.outil_histo where structure_id = p_structure and (trajets or equipe or entretien or compta) order by quand desc limit 500) h),
     'logistique', jsonb_build_object(
@@ -4548,6 +4553,109 @@ begin
   if not (carbu.peut(moi, 'equipe') or carbu.peut(moi, 'comptabilite')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
   if p_heures is null or p_heures not between 1 and 60 then raise exception 'Une quantité ou un prix n''est pas valable.'; end if;
   update carbu.structures set heures_semaine = p_heures where id = p_structure;
+end $$;
+
+-- Paquet 17 : la discussion de chaque chantier. Texte, photo ou message vocal, mention d'un collègue, message urgent, et qui l'a lu.
+create table if not exists carbu.fil (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  projet_id uuid not null references carbu.projets on delete cascade,
+  de_membre uuid not null references carbu.membres on delete cascade,
+  texte text not null default '' check (length(texte) <= 2000),
+  urgent boolean not null default false,
+  mentions uuid[] not null default '{}',
+  cree_le timestamptz not null default now()
+);
+create index if not exists fil_projet on carbu.fil (structure_id, projet_id, cree_le desc);
+alter table carbu.fil enable row level security;
+
+create table if not exists carbu.fil_pieces (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  fil_id uuid not null references carbu.fil on delete cascade,
+  mime text not null check (mime in ('image/jpeg', 'audio/webm', 'audio/mp4', 'audio/ogg')),
+  donnees bytea not null,
+  taille int not null
+);
+create unique index if not exists fil_pieces_fil on carbu.fil_pieces (fil_id);
+alter table carbu.fil_pieces enable row level security;
+
+create table if not exists carbu.fil_lus (
+  membre_id uuid not null references carbu.membres on delete cascade,
+  projet_id uuid not null references carbu.projets on delete cascade,
+  lu_le timestamptz not null default now(),
+  primary key (membre_id, projet_id)
+);
+alter table carbu.fil_lus enable row level security;
+
+-- Écrire dans la discussion d'un chantier. Une photo ou un message vocal d'une minute au plus peut accompagner le texte.
+create or replace function public.pro_fil_ecrire(p_projet uuid, p_texte text, p_urgent boolean default false, p_mentions uuid[] default '{}', p_piece text default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_structure uuid; moi carbu.membres; v_id uuid; v_mime text; v_donnees bytea; d record;
+begin
+  select structure_id into v_structure from carbu.projets where id = p_projet;
+  if v_structure is null then raise exception 'Chantier introuvable.'; end if;
+  moi := carbu.moi(v_structure);
+  if length(trim(coalesce(p_texte, ''))) = 0 and p_piece is null then raise exception 'Écrivez un message.'; end if;
+  if p_piece is not null then
+    v_mime := substring(p_piece from '^data:(audio/(?:webm|mp4|ogg));base64,');
+    if v_mime is not null then
+      if length(p_piece) > 1500000 then raise exception 'Le message vocal est trop long (une minute au plus).'; end if;
+      begin
+        v_donnees := decode(substr(p_piece, length('data:;base64,') + length(v_mime) + 1), 'base64');
+      exception when others then raise exception 'Ce fichier est abîmé. Choisissez-en un autre.'; end;
+    else
+      select * into d from carbu.decoder(p_piece, false);
+      v_mime := d.mime; v_donnees := d.donnees;
+    end if;
+    perform carbu.verifier_place(v_structure, length(v_donnees) + (select coalesce(sum(taille), 0)::int from carbu.fil_pieces where structure_id = v_structure));
+  end if;
+  if (select count(*) from carbu.fil where projet_id = p_projet) >= 5000 then raise exception 'Vos listes sont pleines. Supprimez des lignes terminées.'; end if;
+  insert into carbu.fil (structure_id, projet_id, de_membre, texte, urgent, mentions)
+    values (v_structure, p_projet, moi.id, left(trim(coalesce(p_texte, '')), 2000), coalesce(p_urgent, false),
+      coalesce((select array_agg(id) from carbu.membres where structure_id = v_structure and actif and id = any(coalesce(p_mentions, '{}')) and id <> moi.id), '{}'))
+    returning id into v_id;
+  if v_donnees is not null then
+    insert into carbu.fil_pieces (structure_id, fil_id, mime, donnees, taille) values (v_structure, v_id, v_mime, v_donnees, length(v_donnees));
+  end if;
+  insert into carbu.fil_lus (membre_id, projet_id, lu_le) values (moi.id, p_projet, now())
+    on conflict (membre_id, projet_id) do update set lu_le = now();
+  return v_id;
+end $$;
+
+-- J'ai lu la discussion de ce chantier.
+create or replace function public.pro_fil_lu(p_projet uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_structure uuid; moi carbu.membres;
+begin
+  select structure_id into v_structure from carbu.projets where id = p_projet;
+  if v_structure is null then raise exception 'Chantier introuvable.'; end if;
+  moi := carbu.moi(v_structure);
+  insert into carbu.fil_lus (membre_id, projet_id, lu_le) values (moi.id, p_projet, now())
+    on conflict (membre_id, projet_id) do update set lu_le = now();
+end $$;
+
+-- La photo ou le message vocal d'un message, pour l'afficher.
+create or replace function public.pro_fil_piece(p_fil uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare x carbu.fil_pieces;
+begin
+  select * into x from carbu.fil_pieces where fil_id = p_fil;
+  if not found then return null; end if;
+  perform carbu.moi(x.structure_id);
+  return 'data:' || x.mime || ';base64,' || replace(encode(x.donnees, 'base64'), chr(10), '');
+end $$;
+
+-- Retirer un message : son auteur, ou un responsable.
+create or replace function public.pro_fil_retirer(p_fil uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare f carbu.fil; moi carbu.membres;
+begin
+  select * into f from carbu.fil where id = p_fil;
+  if not found then return; end if;
+  moi := carbu.moi(f.structure_id);
+  if f.de_membre <> moi.id and not (carbu.peut(moi, 'trajets') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  delete from carbu.fil where id = f.id;
 end $$;
 
 do $$ declare f record; begin

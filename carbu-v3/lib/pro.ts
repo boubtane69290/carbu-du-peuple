@@ -688,6 +688,8 @@ export interface Tableau {
   annuaire?: { id: string; nom: string; role: string; tel: string }[];
   conges?: { membre: string; an: number | null; debut: string; pris: number }[];
   heures_semaine?: number;
+  fil?: { id: string; projet: string; de: string; de_id: string; texte: string; urgent: boolean; mentions: string[]; quand: string; piece: string | null }[];
+  fil_lus?: { membre: string; projet: string; lu: string }[];
   outil_histo?: { element: string; quand: string; quoi: string; detail: string; par: string }[];
   demandes_client?: { id: string; client: string; nom: string; vente: string | null; texte: string; photo: boolean; reponse: string | null; repondu_le: string | null; traitee: boolean; cree_le: string }[] | null;
   rapports?: Rapport[];
