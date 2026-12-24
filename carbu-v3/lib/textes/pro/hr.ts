@@ -3240,5 +3240,6 @@ const textes: Record<string, string> = {
   "Votre taux de charges (%)": "Vaša stopa doprinosa (%)",
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Stopa s računa doprinosa ili od knjigovođe. Ostaje na ovom mobitelu.",
   "Changer le taux de charges": "Promijeni stopu doprinosa",
+  "Intervention du {a}": "Intervencija od {a}",
 };
 export default textes;

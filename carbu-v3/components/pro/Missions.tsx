@@ -9,7 +9,8 @@ import { telValable } from "@/lib/contact";
 import Partager from "@/components/Partager";
 import { Bloc, Bouton, carte, Choix, Formulaire, nomVehicule, Texte } from "@/components/pro/ui";
 import { locale, t as T } from "@/lib/langue";
-import { absencesValides } from "@/lib/pro";
+import { absencesValides, affiche } from "@/lib/pro";
+import { cache } from "@/components/pro/Roles18";
 import type { Mission, PropsPro } from "@/lib/pro";
 
 const jourIso = (decalage = 0) => new Date(Date.now() + decalage * 86_400_000).toLocaleDateString("sv-SE");
@@ -28,7 +29,7 @@ function LienTournee({ l }: { l: Mission[] }) {
   return url ? <a href={url} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-3xl bg-route px-4 font-semibold text-white">{T("Carte et itinéraire de la journée ({a} arrêts)", { a: n })}</a> : null;
 }
 
-function Ligne({ m, t, faire, chef }: { m: Mission; chef: boolean } & Pick<PropsPro, "t" | "faire">) {
+function Ligne({ m, t, faire, chef, facturer = false }: { m: Mission; chef: boolean; facturer?: boolean } & Pick<PropsPro, "t" | "faire">) {
   const [note, setNote] = useState(m.note);
   const [ouvert, setOuvert] = useState(false);
   const [prevenir, setPrevenir] = useState(false);
@@ -50,6 +51,7 @@ function Ligne({ m, t, faire, chef }: { m: Mission; chef: boolean } & Pick<Props
       <div className="flex flex-wrap gap-2">
         {m.adresse && <a href={itineraire(m.adresse)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-3xl border border-asphalte px-4 font-semibold">{T("Itinéraire")}</a>}
         {peut && !m.fait && <button type="button" onClick={() => setOuvert(!ouvert)} className="min-h-11 rounded-3xl bg-asphalte px-4 font-semibold text-white">{T("C'est fait")}</button>}
+        {facturer && m.client && <button type="button" onClick={() => versVentes(t, m, m.fait ? "facture" : "devis")} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">{m.fait ? T("Faire la facture") : T("Faire un devis")}</button>}
         {telValable(telClient ?? "") && <button type="button" aria-expanded={prevenir} onClick={() => setPrevenir(!prevenir)} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">{T("Prévenir le client")}</button>}
         {peut && m.fait && <button type="button" onClick={() => faire("mission_faite", { p_id: m.id, p_fait: false, p_note: m.note }, T("C'est noté."))} className="min-h-11 rounded-3xl border border-gris/60 px-4 font-semibold">{T("Pas encore fait")}</button>}
         {chef && <button type="button" onClick={() => confirm(T("Supprimer cette mission ?")) && faire("supprimer_mission", { p_id: m.id }, T("Mission supprimée."))} className="min-h-11 px-2 font-semibold underline underline-offset-4">{T("Supprimer")}</button>}
@@ -65,7 +67,8 @@ function Ligne({ m, t, faire, chef }: { m: Mission; chef: boolean } & Pick<Props
 }
 
 /** Ma journée : les missions d'aujourd'hui et de demain pour moi (ou pour toute l'équipe). */
-export function MesMissions({ t, faire }: PropsPro) {
+export function MesMissions({ t, faire, droit }: PropsPro) {
+  const facturer = droit("comptabilite") && affiche(t, "devis") && !cache(t, "devis");
   const miennes = (t.missions ?? []).filter((m) => (!m.membre || m.membre === t.moi.id) && m.jour >= jourIso() && m.jour <= jourIso(1));
   if (miennes.length === 0) return null;
   const reste = miennes.filter((m) => !m.fait && m.jour === jourIso()).length;
@@ -76,7 +79,7 @@ export function MesMissions({ t, faire }: PropsPro) {
         return l.length > 0 && (
           <div key={j} className="space-y-2">
             <h3 className="font-semibold first-letter:uppercase">{nomJour(j)}</h3>
-            <ul className="space-y-3">{[...l].sort(parHeure).map((m) => <Ligne key={m.id} m={m} t={t} faire={faire} chef={false} />)}</ul>
+            <ul className="space-y-3">{[...l].sort(parHeure).map((m) => <Ligne key={m.id} m={m} t={t} faire={faire} chef={false} facturer={facturer} />)}</ul>
             {j === jourIso() && <LienTournee l={l} />}
           </div>
         );
@@ -84,6 +87,13 @@ export function MesMissions({ t, faire }: PropsPro) {
       <AgendaMissions t={t} />
     </Bloc>
   );
+}
+
+/** Paquet 37 : de la mission à la facture (ou au devis), avec le client, le jour et le travail déjà écrits. */
+function versVentes(t: PropsPro["t"], m: Mission, type: "devis" | "facture") {
+  const lignes = [{ designation: m.detail.trim() || T("Intervention du {a}", { a: new Date(`${m.jour}T12:00`).toLocaleDateString(locale()) }), quantite: 1, unite: "forfait", prix_ht: 0, tva: t.structure.tva ?? 20 }];
+  try { sessionStorage.setItem("fx-devis-depart", JSON.stringify({ __type: type, lignes, objet: m.titre, client_id: m.client ?? null, date_prestation: type === "facture" ? m.jour : null, details: m.adresse ? { chantier: m.adresse } : {} })); } catch {}
+  window.dispatchEvent(new CustomEvent("fx-aller", { detail: "devis" }));
 }
 
 /** Paquet 34 : mes missions des 14 prochains jours dans l'agenda du téléphone, avec un rappel 30 minutes avant. */
@@ -170,7 +180,8 @@ function SemaineEquipe({ t, faire, semaine }: Pick<PropsPro, "t" | "faire"> & { 
 }
 
 /** Flotte : le chef prépare les missions des jours à venir. */
-export function PlanMissions({ t, faire }: PropsPro) {
+export function PlanMissions({ t, faire, droit }: PropsPro) {
+  const facturer = droit("comptabilite") && affiche(t, "devis") && !cache(t, "devis");
   const [jour, setJour] = useState(jourIso());
   const [membre, setMembre] = useState("");
   const [vehicule, setVehicule] = useState("");
@@ -234,7 +245,7 @@ export function PlanMissions({ t, faire }: PropsPro) {
         const faites = l.filter((m) => m.fait).length;
         return (
           <Bloc key={j} titre={`${nomJour(j)}${l.length ? ` (${faites}/${l.length})` : ""}`} range ouvert={j === jourIso()}>
-            {l.length === 0 ? <p className="text-gris">{T("Aucune mission ce jour-là.")}</p> : <ul className="space-y-3">{[...l].sort(parHeure).map((m) => <Ligne key={m.id} m={m} t={t} faire={faire} chef />)}</ul>}
+            {l.length === 0 ? <p className="text-gris">{T("Aucune mission ce jour-là.")}</p> : <ul className="space-y-3">{[...l].sort(parHeure).map((m) => <Ligne key={m.id} m={m} t={t} faire={faire} chef facturer={facturer} />)}</ul>}
             <LienTournee l={l} />
             {l.length > 0 && <Partager texte={() => texteJour(j)} nom={T("Envoyer la liste")} />}
           </Bloc>

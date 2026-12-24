@@ -3240,5 +3240,6 @@ const textes: Record<string, string> = {
   "Votre taux de charges (%)": "A sua taxa de encargos (%)",
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "A taxa da sua conta de contribuições ou a do seu contabilista. Fica neste telemóvel.",
   "Changer le taux de charges": "Alterar a taxa de encargos",
+  "Intervention du {a}": "Intervenção de {a}",
 };
 export default textes;

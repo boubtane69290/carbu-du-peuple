@@ -3240,5 +3240,6 @@ const textes: Record<string, string> = {
   "Votre taux de charges (%)": "Gider oranınız (%)",
   "Le taux de votre compte URSSAF ou celui donné par votre comptable. Il reste sur ce téléphone.": "Prim hesabınızdaki veya muhasebecinizin verdiği oran. Bu telefonda kalır.",
   "Changer le taux de charges": "Gider oranını değiştir",
+  "Intervention du {a}": "{a} tarihli müdahale",
 };
 export default textes;
