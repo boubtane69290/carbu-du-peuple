@@ -3222,5 +3222,7 @@ const textes: Record<string, string> = {
   "Je passe demain, je vous confirme l'heure.": "Dolazim sutra, potvrdit ću vam vrijeme.",
   "Je vous prépare un devis cette semaine.": "Pripremit ću vam ponudu ovaj tjedan.",
   "Votre document est dans votre espace client.": "Vaš dokument je u vašem prostoru za klijente.",
+  "Mettre mes missions dans l'agenda du téléphone": "Stavi moje zadatke u kalendar mobitela",
+  "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "Zadataka u 14 dana: {a}, s podsjetnikom 30 minuta prije. Otvorite datoteku da je dodate u kalendar.",
 };
 export default textes;

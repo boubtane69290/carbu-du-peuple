@@ -3222,5 +3222,7 @@ const textes: Record<string, string> = {
   "Je passe demain, je vous confirme l'heure.": "Yarın uğrayacağım, saati size teyit edeceğim.",
   "Je vous prépare un devis cette semaine.": "Bu hafta size bir teklif hazırlayacağım.",
   "Votre document est dans votre espace client.": "Belgeniz müşteri alanınızda.",
+  "Mettre mes missions dans l'agenda du téléphone": "Görevlerimi telefon takvimine ekle",
+  "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "14 günde {a} görev, 30 dakika önce hatırlatmalı. Takviminize eklemek için dosyayı açın.",
 };
 export default textes;

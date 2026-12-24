@@ -3222,5 +3222,7 @@ const textes: Record<string, string> = {
   "Je passe demain, je vous confirme l'heure.": "Trec mâine, vă confirm ora.",
   "Je vous prépare un devis cette semaine.": "Vă pregătesc un deviz săptămâna aceasta.",
   "Votre document est dans votre espace client.": "Documentul dvs. este în spațiul de client.",
+  "Mettre mes missions dans l'agenda du téléphone": "Puneți misiunile mele în calendarul telefonului",
+  "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "{a} misiune/misiuni în 14 zile, cu o amintire cu 30 de minute înainte. Deschideți fișierul pentru a-l adăuga în calendar.",
 };
 export default textes;

@@ -3222,5 +3222,7 @@ const textes: Record<string, string> = {
   "Je passe demain, je vous confirme l'heure.": "Przyjadę jutro, potwierdzę godzinę.",
   "Je vous prépare un devis cette semaine.": "Przygotuję wycenę w tym tygodniu.",
   "Votre document est dans votre espace client.": "Dokument jest w Twoim panelu klienta.",
+  "Mettre mes missions dans l'agenda du téléphone": "Dodaj moje zlecenia do kalendarza w telefonie",
+  "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "Zleceń w ciągu 14 dni: {a}, z przypomnieniem 30 minut wcześniej. Otwórz plik, aby dodać go do kalendarza.",
 };
 export default textes;

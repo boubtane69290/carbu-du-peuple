@@ -3222,5 +3222,7 @@ const textes: Record<string, string> = {
   "Je passe demain, je vous confirme l'heure.": "سأمر غداً، وسأؤكد لك الساعة.",
   "Je vous prépare un devis cette semaine.": "سأعد لك عرض سعر هذا الأسبوع.",
   "Votre document est dans votre espace client.": "مستندك موجود في مساحة العميل الخاصة بك.",
+  "Mettre mes missions dans l'agenda du téléphone": "إضافة مهامي إلى تقويم الهاتف",
+  "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "{a} مهمة خلال 14 يوماً، مع تذكير قبل 30 دقيقة. افتح الملف لإضافته إلى تقويمك.",
 };
 export default textes;

@@ -3,6 +3,7 @@
 import { RendezVousEnLigne } from "@/components/pro/Rdv27";
 import { APrevoirChezClient } from "@/components/pro/Fidelite21";
 import { useState } from "react";
+import { telechargerAgenda, versAgenda } from "@/lib/agenda";
 import { PrevenirClient } from "@/components/pro/Prevenir31";
 import { telValable } from "@/lib/contact";
 import Partager from "@/components/Partager";
@@ -80,7 +81,20 @@ export function MesMissions({ t, faire }: PropsPro) {
           </div>
         );
       })}
+      <AgendaMissions t={t} />
     </Bloc>
+  );
+}
+
+/** Paquet 34 : mes missions des 14 prochains jours dans l'agenda du téléphone, avec un rappel 30 minutes avant. */
+function AgendaMissions({ t }: Pick<PropsPro, "t">) {
+  const l = (t.missions ?? []).filter((m) => (!m.membre || m.membre === t.moi.id) && !m.fait && m.jour >= jourIso() && m.jour <= jourIso(14));
+  if (!l.length) return null;
+  return (
+    <div className="space-y-1">
+      <button type="button" onClick={() => telechargerAgenda("missions.ics", versAgenda(l, t.facturation?.raison || t.structure.nom))} className="min-h-11 font-semibold underline underline-offset-4">{T("Mettre mes missions dans l'agenda du téléphone")}</button>
+      <p className="text-sm text-gris">{T("{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.", { a: l.length })}</p>
+    </div>
   );
 }
 

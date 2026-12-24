@@ -3222,5 +3222,7 @@ const textes: Record<string, string> = {
   "Je passe demain, je vous confirme l'heure.": "Ég kem á morgun og staðfesti tímann.",
   "Je vous prépare un devis cette semaine.": "Ég útbý tilboð fyrir þig í þessari viku.",
   "Votre document est dans votre espace client.": "Skjalið þitt er á þínu svæði.",
+  "Mettre mes missions dans l'agenda du téléphone": "Setja verkefnin mín í dagatal símans",
+  "{a} mission(s) sur 14 jours, avec un rappel 30 minutes avant. Ouvrez le fichier pour l'ajouter à votre agenda.": "{a} verkefni á 14 dögum, með áminningu 30 mínútum áður. Opnaðu skrána til að bæta henni við dagatalið.",
 };
 export default textes;
