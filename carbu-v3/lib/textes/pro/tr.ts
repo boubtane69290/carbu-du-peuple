@@ -3259,5 +3259,16 @@ const textes: Record<string, string> = {
   "Garantie d'un appareil bientôt finie": "Bir cihazın garantisi yakında bitiyor",
   "Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}": "Merhaba, {a} cihazınızın garantisi {b} tarihinde bitiyor. İyi durumda kalması için bakıma gelebiliriz. Size uygun zamanı bize bildirin. {c}",
   "Proposer un entretien :": "Bakım öner:",
+  "Déplacement : {a}": "Yol masrafı: {a}",
+  "Majoration urgence (soir, week-end ou jour férié) : {a} %": "Acil durum zammı (akşam, hafta sonu veya resmî tatil): %{a}",
+  "Urgence +{a} %": "Acil +%{a}",
+  "Régler déplacement et urgence": "Yol ve acil durumu ayarla",
+  "Ajouter vos frais de déplacement et d'urgence": "Yol ve acil durum ücretlerinizi ekleyin",
+  "Prix HT de chaque zone. Laissez 0 pour ne pas l'afficher.": "Her bölgenin KDV hariç fiyatı. Gizlemek için 0 bırakın.",
+  "Prix HT : {a}": "KDV hariç fiyat: {a}",
+  "Majoration urgence (%)": "Acil durum zammı (%)",
+  "Zone 1 (moins de 10 km)": "Bölge 1 (10 km'den az)",
+  "Zone 2 (10 à 25 km)": "Bölge 2 (10-25 km)",
+  "Zone 3 (plus de 25 km)": "Bölge 3 (25 km'den fazla)",
 };
 export default textes;

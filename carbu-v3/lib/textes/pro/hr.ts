@@ -3259,5 +3259,16 @@ const textes: Record<string, string> = {
   "Garantie d'un appareil bientôt finie": "Jamstvo uređaja uskoro istječe",
   "Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}": "Dobar dan, jamstvo za vaš uređaj {a} istječe {b}. Da ostane u dobrom stanju, možemo doći na servis. Javite nam kada vam odgovara. {c}",
   "Proposer un entretien :": "Predloži servis:",
+  "Déplacement : {a}": "Dolazak: {a}",
+  "Majoration urgence (soir, week-end ou jour férié) : {a} %": "Dodatak za hitno (večer, vikend ili praznik): {a} %",
+  "Urgence +{a} %": "Hitno +{a} %",
+  "Régler déplacement et urgence": "Postavi dolazak i hitno",
+  "Ajouter vos frais de déplacement et d'urgence": "Dodajte troškove dolaska i hitnih",
+  "Prix HT de chaque zone. Laissez 0 pour ne pas l'afficher.": "Cijena bez PDV-a za svaku zonu. Ostavite 0 da se ne prikazuje.",
+  "Prix HT : {a}": "Cijena bez PDV-a: {a}",
+  "Majoration urgence (%)": "Dodatak za hitno (%)",
+  "Zone 1 (moins de 10 km)": "Zona 1 (manje od 10 km)",
+  "Zone 2 (10 à 25 km)": "Zona 2 (10 do 25 km)",
+  "Zone 3 (plus de 25 km)": "Zona 3 (više od 25 km)",
 };
 export default textes;

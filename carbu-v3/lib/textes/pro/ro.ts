@@ -3259,5 +3259,16 @@ const textes: Record<string, string> = {
   "Garantie d'un appareil bientôt finie": "Garanția unui aparat expiră curând",
   "Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}": "Bună ziua, garanția pentru {a} expiră pe {b}. Ca să rămână în stare bună, putem veni să facem întreținerea. Spuneți-ne când vă convine. {c}",
   "Proposer un entretien :": "Propuneți o întreținere:",
+  "Déplacement : {a}": "Deplasare: {a}",
+  "Majoration urgence (soir, week-end ou jour férié) : {a} %": "Majorare urgență (seară, weekend sau sărbătoare): {a} %",
+  "Urgence +{a} %": "Urgență +{a} %",
+  "Régler déplacement et urgence": "Setați deplasarea și urgența",
+  "Ajouter vos frais de déplacement et d'urgence": "Adăugați taxele de deplasare și de urgență",
+  "Prix HT de chaque zone. Laissez 0 pour ne pas l'afficher.": "Prețul fără TVA al fiecărei zone. Lăsați 0 ca să nu apară.",
+  "Prix HT : {a}": "Preț fără TVA: {a}",
+  "Majoration urgence (%)": "Majorare urgență (%)",
+  "Zone 1 (moins de 10 km)": "Zona 1 (sub 10 km)",
+  "Zone 2 (10 à 25 km)": "Zona 2 (10–25 km)",
+  "Zone 3 (plus de 25 km)": "Zona 3 (peste 25 km)",
 };
 export default textes;

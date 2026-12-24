@@ -1,6 +1,7 @@
 "use client";
 // Devis, factures et avoirs pour tous les métiers. Une facture émise ne change plus : on la corrige par un avoir.
 // Aucun paiement n'est enregistré ici : l'application n'est pas un logiciel de caisse.
+import { Deplacement } from "@/components/pro/Deplacement42";
 import { ArgentDeCote } from "@/components/pro/Cote36";
 import { ChiffresDuMois } from "@/components/pro/Chiffres26";
 import { LignesTypes } from "@/components/pro/Demarrer25";
@@ -329,6 +330,7 @@ export function Editeur({ t, faire, droit, v, type, fermer, depart }: PropsPro &
             <button type="button" onClick={() => ajouter({})} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T("Autre ligne")}</button>
             <button type="button" onClick={() => ajouter({ titre: true, quantite: 0, unite: "" })} className="min-h-11 rounded-3xl border border-asphalte px-4 font-semibold">+ {T("Titre de partie")}</button>
           </div>
+          {type !== "avoir" && <Deplacement totalHt={tot.ht} ajouter={(designation, ht) => ajouter({ designation, unite: "forfait", saisie: String(ttc && !fr ? Math.round(ht * (1 + m.lignes[0][2] / 100) * 100) / 100 : ht) })} />}
           {type !== "avoir" && lignes.filter((l) => !l.titre).length > 1 && (
             <div className="flex flex-wrap items-end gap-2">
               <div className="w-32"><Texte nom={T("Remise sur tout (%)")} inputMode="decimal" placeholder="10" valeur={remiseTout} changer={setRemiseTout} /></div>

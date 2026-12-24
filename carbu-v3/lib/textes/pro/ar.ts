@@ -3259,5 +3259,16 @@ const textes: Record<string, string> = {
   "Garantie d'un appareil bientôt finie": "ضمان جهاز ينتهي قريباً",
   "Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}": "مرحباً، ينتهي ضمان {a} الخاص بك في {b}. للحفاظ عليه في حالة جيدة، يمكننا المرور لصيانته. أخبرنا بالوقت المناسب لك. {c}",
   "Proposer un entretien :": "اقتراح صيانة:",
+  "Déplacement : {a}": "التنقل: {a}",
+  "Majoration urgence (soir, week-end ou jour férié) : {a} %": "زيادة الاستعجال (مساءً أو عطلة نهاية الأسبوع أو يوم عطلة): {a} %",
+  "Urgence +{a} %": "استعجال +{a} %",
+  "Régler déplacement et urgence": "ضبط التنقل والاستعجال",
+  "Ajouter vos frais de déplacement et d'urgence": "أضف رسوم التنقل والاستعجال",
+  "Prix HT de chaque zone. Laissez 0 pour ne pas l'afficher.": "السعر دون ضريبة لكل منطقة. اترك 0 لإخفائها.",
+  "Prix HT : {a}": "السعر دون ضريبة: {a}",
+  "Majoration urgence (%)": "زيادة الاستعجال (%)",
+  "Zone 1 (moins de 10 km)": "المنطقة 1 (أقل من 10 كم)",
+  "Zone 2 (10 à 25 km)": "المنطقة 2 (من 10 إلى 25 كم)",
+  "Zone 3 (plus de 25 km)": "المنطقة 3 (أكثر من 25 كم)",
 };
 export default textes;

@@ -3259,5 +3259,16 @@ const textes: Record<string, string> = {
   "Garantie d'un appareil bientôt finie": "Garantia de um aparelho a terminar",
   "Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}": "Olá, a garantia do seu {a} termina a {b}. Para o manter em bom estado, podemos passar para fazer a manutenção. Diga-nos quando lhe dá jeito. {c}",
   "Proposer un entretien :": "Propor uma manutenção:",
+  "Déplacement : {a}": "Deslocação: {a}",
+  "Majoration urgence (soir, week-end ou jour férié) : {a} %": "Acréscimo de urgência (noite, fim de semana ou feriado): {a} %",
+  "Urgence +{a} %": "Urgência +{a} %",
+  "Régler déplacement et urgence": "Definir deslocação e urgência",
+  "Ajouter vos frais de déplacement et d'urgence": "Adicionar as suas taxas de deslocação e de urgência",
+  "Prix HT de chaque zone. Laissez 0 pour ne pas l'afficher.": "Preço sem IVA de cada zona. Deixe 0 para não a mostrar.",
+  "Prix HT : {a}": "Preço sem IVA: {a}",
+  "Majoration urgence (%)": "Acréscimo de urgência (%)",
+  "Zone 1 (moins de 10 km)": "Zona 1 (menos de 10 km)",
+  "Zone 2 (10 à 25 km)": "Zona 2 (10 a 25 km)",
+  "Zone 3 (plus de 25 km)": "Zona 3 (mais de 25 km)",
 };
 export default textes;

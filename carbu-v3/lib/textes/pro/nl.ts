@@ -3259,5 +3259,16 @@ const textes: Record<string, string> = {
   "Garantie d'un appareil bientôt finie": "Garantie van een toestel loopt bijna af",
   "Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}": "Hallo, de garantie van uw {a} loopt af op {b}. Om het in goede staat te houden, kunnen we langskomen voor onderhoud. Laat ons weten wanneer het u past. {c}",
   "Proposer un entretien :": "Onderhoud voorstellen:",
+  "Déplacement : {a}": "Verplaatsing: {a}",
+  "Majoration urgence (soir, week-end ou jour férié) : {a} %": "Toeslag spoed (avond, weekend of feestdag): {a} %",
+  "Urgence +{a} %": "Spoed +{a} %",
+  "Régler déplacement et urgence": "Verplaatsing en spoed instellen",
+  "Ajouter vos frais de déplacement et d'urgence": "Uw verplaatsings- en spoedkosten toevoegen",
+  "Prix HT de chaque zone. Laissez 0 pour ne pas l'afficher.": "Prijs excl. btw per zone. Laat 0 staan om ze te verbergen.",
+  "Prix HT : {a}": "Prijs excl. btw: {a}",
+  "Majoration urgence (%)": "Spoedtoeslag (%)",
+  "Zone 1 (moins de 10 km)": "Zone 1 (minder dan 10 km)",
+  "Zone 2 (10 à 25 km)": "Zone 2 (10 tot 25 km)",
+  "Zone 3 (plus de 25 km)": "Zone 3 (meer dan 25 km)",
 };
 export default textes;

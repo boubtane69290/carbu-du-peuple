@@ -3259,5 +3259,16 @@ const textes: Record<string, string> = {
   "Garantie d'un appareil bientôt finie": "Ábyrgð tækis rennur brátt út",
   "Bonjour, la garantie de votre {a} se termine le {b}. Pour le garder en bon état, nous pouvons passer faire l'entretien. Dites-nous quand cela vous arrange. {c}": "Halló, ábyrgðin á {a} rennur út {b}. Til að halda því í góðu lagi getum við komið og þjónustað það. Láttu okkur vita hvenær hentar. {c}",
   "Proposer un entretien :": "Bjóða þjónustu:",
+  "Déplacement : {a}": "Akstur: {a}",
+  "Majoration urgence (soir, week-end ou jour férié) : {a} %": "Neyðarálag (kvöld, helgi eða frídagur): {a} %",
+  "Urgence +{a} %": "Neyð +{a} %",
+  "Régler déplacement et urgence": "Stilla akstur og neyð",
+  "Ajouter vos frais de déplacement et d'urgence": "Bættu við akstri og neyðargjaldi",
+  "Prix HT de chaque zone. Laissez 0 pour ne pas l'afficher.": "Verð án VSK fyrir hvert svæði. Skildu eftir 0 til að fela það.",
+  "Prix HT : {a}": "Verð án VSK: {a}",
+  "Majoration urgence (%)": "Neyðarálag (%)",
+  "Zone 1 (moins de 10 km)": "Svæði 1 (undir 10 km)",
+  "Zone 2 (10 à 25 km)": "Svæði 2 (10 til 25 km)",
+  "Zone 3 (plus de 25 km)": "Svæði 3 (yfir 25 km)",
 };
 export default textes;
