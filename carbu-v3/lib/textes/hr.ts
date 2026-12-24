@@ -1076,5 +1076,7 @@ const textes: Record<string, string> = {
   "Tickets en photo, notes de restaurant, bilan PDF": "Računi na fotografiji, restoranski računi, PDF sažetak",
   "Clients et équipe": "Klijenti i tim",
   "Clients, relances, droits de chacun": "Klijenti, podsjetnici, prava svakoga",
+  "Voir toute la page": "Prikaži cijelu stranicu",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Ovdje još nema ničega. Odjeljak se pojavi čim bude nešto za staviti.",
 };
 export default textes;

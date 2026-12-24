@@ -1,4 +1,5 @@
 "use client";
+import { suivreEtapes } from "@/lib/suivre";
 // Tout l'Espace Pro rangé par famille, comme un menu de réglages : on touche une ligne, l'application y va et ouvre la rubrique.
 import { createPortal } from "react-dom";
 import { useState } from "react";
@@ -7,29 +8,30 @@ import { affiche, type Droit, type Module, type Tableau } from "@/lib/pro";
 
 export type Onglet = "journee" | "chantiers" | "flotte" | "suivi" | "tickets" | "devis" | "gestion";
 /** nom, onglet, étapes (sous-onglets puis rubrique), partie de l'application, droit nécessaire */
-type Entree = [nom: string, onglet: Onglet, etapes: string[], module?: Module, droit?: Droit];
+type Entree = [nom: string, onglet: Onglet, etapes: string[], module?: Module, droit?: Droit, cacher?: (t: Tableau, droit: (d: Droit) => boolean) => boolean];
 const FAMILLES: [string, Entree[]][] = [
   ["Ma journée", [
     ["Ma journée", "journee", []], ["Mes missions", "journee", ["Mes missions"], "missions"], ["Mes réservations", "journee", ["Mes réservations"]],
-    ["Mes congés", "journee", ["Mes congés"]], ["Messages", "journee", ["Messages pour vous"]], ["Écrire au responsable", "journee", ["Écrire au responsable"]],
+    ["Mes congés", "journee", ["Mes congés"], undefined, undefined, (t) => t.moi.role === "patron"], ["Messages", "journee", ["Messages pour vous"]], ["Écrire au responsable", "journee", ["Écrire au responsable"], undefined, undefined, (_t, d) => d("trajets") || d("entretien")],
+    ["Envoyer une consigne", "suivi", ["?À faire", "Envoyer une consigne"], undefined, "entretien", (t) => !t.membres.some((m) => m.id !== t.moi.id)],
     ["Poser une question sur les chiffres", "journee", ["Poser une question"]],
   ]],
   ["Chantiers et clients", [
-    ["Chantiers", "chantiers", ["Chantiers"], "chantiers"], ["Planning de l'équipe", "chantiers", ["Planning de l'équipe"], "chantiers", "trajets"],
+    ["Chantiers", "chantiers", ["?Chantiers", "Chantiers et courses"], "chantiers"], ["Planning de l'équipe", "chantiers", ["Planning de l'équipe"], "chantiers", "trajets"],
     ["Missions jour par jour", "flotte", ["Planning de l'équipe"], "missions", "trajets"],
     ["Clients", "gestion", ["Clients"]], ["Stock et outils", "gestion", ["Stock et outils"], "stock"],
     ["Atelier", "journee", ["Atelier"], "atelier"], ["Locations et prêts", "flotte", ["Locations"], undefined, "trajets"],
   ]],
   ["Équipe", [
     ["Équipe", "gestion", ["Équipe"], undefined, "equipe"], ["Heures de l'équipe", "gestion", ["Heures de l'équipe"], "heures", "equipe"],
-    ["Congés demandés", "journee", ["Congés demandés"], undefined, "trajets"],
+    ["Congés demandés", "journee", ["Congés demandés|Congés"], undefined, "trajets"],
   ]],
   ["Véhicules", [
     ["Où sont les véhicules", "flotte", ["Véhicules"], undefined, "trajets"], ["Planning des véhicules", "flotte", ["Planning des véhicules"], undefined, "trajets"],
     ["État des lieux", "flotte", ["État des lieux"], undefined, "trajets"], ["Historique et amendes", "flotte", ["Historique"], undefined, "trajets"],
     ["Coûts et usage", "flotte", ["Coûts et usage"], undefined, "trajets"], ["Entretiens à faire", "suivi", ["À faire"]],
-    ["Garages et sinistres", "suivi", ["Garages et sinistres"]], ["Problèmes signalés", "suivi", ["Problèmes signalés"]],
-    ["Consommation et anti-vol", "suivi", ["Consommation réelle"]], ["Ajouter ou modifier un véhicule", "gestion", ["Véhicules"], undefined, "equipe"],
+    ["Garages et sinistres", "suivi", ["Garages et sinistres"]], ["Problèmes signalés", "suivi", ["?À faire", "Problèmes signalés"]],
+    ["Consommation et anti-vol", "suivi", ["?À faire", "Consommation réelle"]], ["Ajouter ou modifier un véhicule", "gestion", ["Véhicules|Ajouter un véhicule"], undefined, "equipe"],
     ["Dépôts", "gestion", ["Dépôts"], undefined, "equipe"],
   ]],
   ["Argent", [
@@ -49,28 +51,13 @@ const FAMILLES: [string, Entree[]][] = [
 
 /** Après le changement d'onglet : touche le sous-onglet, ouvre la rubrique et la fait défiler à l'écran. */
 export async function suivre(etapes: string[]) {
-  const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
-  let dernier: HTMLElement | null = null;
-  for (const e of etapes) {
-    const nom = (x: Element) => (x.textContent ?? "").replace(/\s+/g, " ").trim();
-    let b: HTMLButtonElement | undefined;
-    for (let i = 0; i < 15 && !b; i++) {
-      await attendre(80);
-      const tous = [...document.querySelectorAll<HTMLButtonElement>("main button")];
-      b = tous.find((x) => x.dataset.tiroir === undefined && nom(x) === T(e)) ?? tous.find((x) => x.dataset.tiroir !== undefined && nom(x).startsWith(T(e)));
-    }
-    if (!b) break;
-    if (b.dataset.tiroir === undefined || b.getAttribute("aria-expanded") === "false") b.click();
-    dernier = b;
-  }
-  await attendre(80);
-  (dernier ?? document.querySelector("main"))?.scrollIntoView({ block: "start", behavior: "smooth" });
+  return suivreEtapes(etapes, (x) => T(x));
 }
 
 export function MenuPanneau({ visibles, aller, t, droit, fermer, pages = [] }: { visibles: Onglet[]; aller: (o: Onglet) => void; t: Tableau; droit: (d: Droit) => boolean; fermer: () => void; pages?: [Onglet, string, string][] }) {
   const [cherche, setCherche] = useState("");
   const q = cherche.trim().toLowerCase();
-  const familles = FAMILLES.map(([f, l]) => [f, l.filter(([n, o, , m, d]) => visibles.includes(o) && (!m || affiche(t, m)) && (!d || droit(d)) && (!q || T(n).toLowerCase().includes(q) || T(f).toLowerCase().includes(q)))] as const).filter(([, l]) => l.length);
+  const familles = FAMILLES.map(([f, l]) => [f, l.filter(([n, o, , m, d, cacher]) => visibles.includes(o) && (!m || affiche(t, m)) && (!d || droit(d)) && !cacher?.(t, droit) && (!q || T(n).toLowerCase().includes(q) || T(f).toLowerCase().includes(q)))] as const).filter(([, l]) => l.length);
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={T("Tout l'Espace Pro")} className="fixed inset-0 z-50 overflow-auto bg-brume">
       <div className="mx-auto max-w-xl space-y-4 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-10">

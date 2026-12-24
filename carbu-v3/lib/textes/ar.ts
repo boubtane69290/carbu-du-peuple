@@ -1076,5 +1076,7 @@ const textes: Record<string, string> = {
   "Tickets en photo, notes de restaurant, bilan PDF": "صور الإيصالات، فواتير المطاعم، ملخص PDF",
   "Clients et équipe": "العملاء والفريق",
   "Clients, relances, droits de chacun": "العملاء، التذكيرات، صلاحيات كل شخص",
+  "Voir toute la page": "عرض الصفحة كاملة",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "لا شيء هنا حاليًا. يظهر هذا القسم عندما يكون هناك ما يوضع فيه.",
 };
 export default textes;

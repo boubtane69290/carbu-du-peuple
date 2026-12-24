@@ -2453,5 +2453,7 @@ const textes: Record<string, string> = {
   "Garder ce texte pour toute l'équipe": "Păstrează acest text pentru toată echipa",
   "Écrivez la phrase.": "Scrieți fraza.",
   "Trop de phrases. Retirez celles qui ne servent plus.": "Prea multe fraze. Eliminați-le pe cele nefolosite.",
+  "Voir toute la page": "Vezi toată pagina",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Încă nimic aici. Secțiunea apare imediat ce există ceva de pus în ea.",
 };
 export default textes;

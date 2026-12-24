@@ -2453,5 +2453,7 @@ const textes: Record<string, string> = {
   "Garder ce texte pour toute l'équipe": "Bu metni tüm ekip için kaydet",
   "Écrivez la phrase.": "Cümleyi yazın.",
   "Trop de phrases. Retirez celles qui ne servent plus.": "Çok fazla cümle. Artık kullanılmayanları kaldırın.",
+  "Voir toute la page": "Tüm sayfayı gör",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Burada henüz bir şey yok. Bu bölüm içine konacak bir şey olunca görünür.",
 };
 export default textes;

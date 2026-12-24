@@ -112,3 +112,8 @@ html.grand main button, html.grand main label { hyphens: auto; overflow-wrap: br
   body:has(> .feuille-contrat) > :not(.feuille-contrat) { display: none !important; }
   .feuille-contrat { position: static !important; overflow: visible !important; display: block !important; }
 }
+
+/* Une seule rubrique affichée (menu « Plus ») : tout le reste de la page est caché. */
+html[data-seul] [data-chemin] > :not([data-chemin]):not([data-cible]):not([data-garder]) {
+  display: none !important;
+}

@@ -2453,5 +2453,7 @@ const textes: Record<string, string> = {
   "Garder ce texte pour toute l'équipe": "Zapisz ten tekst dla całego zespołu",
   "Écrivez la phrase.": "Napisz zwrot.",
   "Trop de phrases. Retirez celles qui ne servent plus.": "Za dużo zwrotów. Usuń te nieużywane.",
+  "Voir toute la page": "Pokaż całą stronę",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Na razie nic tu nie ma. Ten dział pojawi się, gdy będzie co w nim umieścić.",
 };
 export default textes;

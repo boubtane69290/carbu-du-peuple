@@ -2453,5 +2453,7 @@ const textes: Record<string, string> = {
   "Garder ce texte pour toute l'équipe": "Spremi ovaj tekst za cijeli tim",
   "Écrivez la phrase.": "Napišite rečenicu.",
   "Trop de phrases. Retirez celles qui ne servent plus.": "Previše rečenica. Uklonite one koje više ne koristite.",
+  "Voir toute la page": "Prikaži cijelu stranicu",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Ovdje još nema ničega. Odjeljak se pojavi čim bude nešto za staviti.",
 };
 export default textes;

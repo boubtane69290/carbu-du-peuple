@@ -2453,5 +2453,7 @@ const textes: Record<string, string> = {
   "Garder ce texte pour toute l'équipe": "Shrani to besedilo za vso ekipo",
   "Écrivez la phrase.": "Napišite stavek.",
   "Trop de phrases. Retirez celles qui ne servent plus.": "Preveč stavkov. Odstranite tiste, ki jih ne uporabljate več.",
+  "Voir toute la page": "Prikaži celo stran",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Tukaj še ni ničesar. Razdelek se prikaže, ko bo kaj za vanj dati.",
 };
 export default textes;

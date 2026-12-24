@@ -1076,5 +1076,7 @@ const textes: Record<string, string> = {
   "Tickets en photo, notes de restaurant, bilan PDF": "Bonnetjes op foto, restaurantrekeningen, PDF-overzicht",
   "Clients et équipe": "Klanten en team",
   "Clients, relances, droits de chacun": "Klanten, herinneringen, rechten van iedereen",
+  "Voir toute la page": "Hele pagina bekijken",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Hier staat nog niets. Deze rubriek verschijnt zodra er iets in te zetten is.",
 };
 export default textes;

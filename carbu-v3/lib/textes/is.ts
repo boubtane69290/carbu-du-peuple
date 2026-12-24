@@ -1076,5 +1076,7 @@ const textes: Record<string, string> = {
   "Tickets en photo, notes de restaurant, bilan PDF": "Kvittanir á mynd, veitingareikningar, PDF-yfirlit",
   "Clients et équipe": "Viðskiptavinir og teymi",
   "Clients, relances, droits de chacun": "Viðskiptavinir, áminningar, réttindi hvers og eins",
+  "Voir toute la page": "Sjá alla síðuna",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Ekkert hér ennþá. Þessi hluti birtist um leið og eitthvað er til að setja í hann.",
 };
 export default textes;

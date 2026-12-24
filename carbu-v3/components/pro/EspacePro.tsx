@@ -6,6 +6,8 @@ import { enAttente, envoyerAttente, mettreEnAttente, PEUT_ATTENDRE, sansReseau }
 import { dernierEspace, effacerTableau, garderTableau, lireTableau } from "@/lib/copie-locale";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import RetourPage from "@/components/RetourPage";
+import { toutAfficher } from "@/lib/suivre";
 import Atelier from "@/components/pro/Atelier";
 import Connexion, { CreerStructure, NouveauMotDePasse } from "@/components/pro/Connexion";
 import Flotte from "@/components/pro/Flotte";
@@ -265,6 +267,8 @@ export default function EspacePro() {
   const disponibles = onglets.filter(([, , v]) => v);
   const barre = disponibles.slice(0, 4);
   const [menu, setMenu] = useState(false);
+  // Changer d'onglet remet toujours la page entière.
+  useEffect(() => toutAfficher(), [onglet]);
   // Raccourcis de l'accueil : /pro#devis, /pro#chantiers… ouvrent directement le bon onglet.
   const lienLu = useRef(false);
   useEffect(() => {
@@ -300,6 +304,7 @@ export default function EspacePro() {
       </div>
 
       <main className="px-3 py-4">
+        <RetourPage tr={(x) => T(x)} />
         {ecran === "tableau" && (!enLigne || copieDu) && (
           <p role="status" className="mb-3 rounded-lg border-s-8 border-s-perte bg-white px-4 py-3">
             <span className="block font-extrabold">{T("Hors ligne")}{attente > 0 ? ` : ${T("{a} action(s) en attente", { a: attente })}` : ""}</span>
@@ -413,6 +418,7 @@ export default function EspacePro() {
                   type="button"
                   aria-current={onglet === id ? "page" : undefined}
                   onClick={() => {
+                    toutAfficher();
                     setOnglet(id);
                     setInfo(null);
                     window.scrollTo(0, 0);

@@ -1076,5 +1076,7 @@ const textes: Record<string, string> = {
   "Tickets en photo, notes de restaurant, bilan PDF": "Paragony na zdjęciu, rachunki z restauracji, podsumowanie PDF",
   "Clients et équipe": "Klienci i zespół",
   "Clients, relances, droits de chacun": "Klienci, przypomnienia, uprawnienia każdego",
+  "Voir toute la page": "Pokaż całą stronę",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Na razie nic tu nie ma. Ten dział pojawi się, gdy będzie co w nim umieścić.",
 };
 export default textes;

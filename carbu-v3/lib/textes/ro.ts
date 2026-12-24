@@ -1076,5 +1076,7 @@ const textes: Record<string, string> = {
   "Tickets en photo, notes de restaurant, bilan PDF": "Bonuri în poză, note de restaurant, rezumat PDF",
   "Clients et équipe": "Clienți și echipă",
   "Clients, relances, droits de chacun": "Clienți, reamintiri, drepturile fiecăruia",
+  "Voir toute la page": "Vezi toată pagina",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Încă nimic aici. Secțiunea apare imediat ce există ceva de pus în ea.",
 };
 export default textes;

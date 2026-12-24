@@ -9,7 +9,8 @@ import Favoris from "@/components/Favoris";
 import Stations from "@/components/Stations";
 import Urgence from "@/components/Urgence";
 import Plus from "@/components/Plus";
-import { suivreEtapes } from "@/lib/suivre";
+import { suivreEtapes, toutAfficher } from "@/lib/suivre";
+import RetourPage from "@/components/RetourPage";
 import config from "@/data/config.json";
 import { suivre, useCompte } from "@/lib/compte";
 import { enPrix, useAlerte } from "@/lib/alerte";
@@ -61,6 +62,7 @@ export default function App() {
   useEffect(() => suivre(), []);
 
   function aller(o: Onglet) {
+    toutAfficher();
     setOnglet(o);
     window.scrollTo(0, 0);
   }
@@ -90,6 +92,7 @@ export default function App() {
       </header>
 
       <main>
+        <div data-garder="" className="px-3 pt-3 empty:hidden"><RetourPage tr={t} /></div>
         {compte.phase === "conflit" && onglet !== "plus" && (
           <button type="button" onClick={() => aller("plus")} className="w-full bg-signal px-4 py-3 text-start font-semibold">{t("Ce téléphone et votre compte ont des données différentes. Touchez ici pour choisir.")}</button>
         )}

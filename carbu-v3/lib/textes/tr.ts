@@ -1076,5 +1076,7 @@ const textes: Record<string, string> = {
   "Tickets en photo, notes de restaurant, bilan PDF": "Fiş fotoğrafları, restoran hesapları, PDF özet",
   "Clients et équipe": "Müşteriler ve ekip",
   "Clients, relances, droits de chacun": "Müşteriler, hatırlatmalar, herkesin yetkileri",
+  "Voir toute la page": "Tüm sayfayı gör",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Burada henüz bir şey yok. Bu bölüm içine konacak bir şey olunca görünür.",
 };
 export default textes;

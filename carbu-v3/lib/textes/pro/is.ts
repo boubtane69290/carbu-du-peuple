@@ -2453,5 +2453,7 @@ const textes: Record<string, string> = {
   "Garder ce texte pour toute l'équipe": "Vista þennan texta fyrir allt teymið",
   "Écrivez la phrase.": "Skrifaðu setninguna.",
   "Trop de phrases. Retirez celles qui ne servent plus.": "Of margar setningar. Fjarlægðu þær sem ekki eru notaðar.",
+  "Voir toute la page": "Sjá alla síðuna",
+  "Rien ici pour le moment. Cette rubrique apparaît dès qu'il y a quelque chose à y mettre.": "Ekkert hér ennþá. Þessi hluti birtist um leið og eitthvað er til að setja í hann.",
 };
 export default textes;
