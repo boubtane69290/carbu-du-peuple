@@ -5200,6 +5200,35 @@ begin
   update carbu.equipements set genre = coalesce(p_genre, '') where id = e.id;
 end $$;
 
+-- Paquet 48 : la comptabilité sur demande, d'une date à une autre (5 ans au plus). Recettes : factures et avoirs émis.
+-- Dépenses : carburant, frais (péage, repas, matériel…), avances versées. Réservé à qui a le droit « comptabilité ».
+create or replace function public.pro_compta(p_structure uuid, p_du date, p_au date) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare moi carbu.membres := carbu.moi(p_structure);
+begin
+  if not carbu.peut(moi, 'comptabilite') or 'prix' = any(moi.masquer) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  if p_du is null or p_au is null or p_au < p_du or p_au - p_du > 1830 then raise exception 'Cette date n''est pas valable.'; end if;
+  return jsonb_build_object(
+    'ventes', (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'type', v.type, 'numero', v.numero, 'le', v.emis_le, 'client', v.client->>'nom', 'client_id', v.client_id,
+        'objet', v.objet, 'ht', v.total_ht, 'tva', v.total_tva, 'ttc', v.total_ttc, 'statut', v.statut, 'categorie', v.categorie, 'echeance', v.echeance,
+        'mode', v.details->>'mode_paiement', 'acompte', v.conditions->>'acompte', 'projet', (select d.projet_id from carbu.ventes d where d.id = v.source_id)) order by v.emis_le), '[]')
+      from carbu.ventes v where v.structure_id = p_structure and v.type in ('facture', 'avoir') and v.statut <> 'brouillon'
+        and v.emis_le >= p_du and v.emis_le < p_au + 1),
+    'devis', (select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'numero', v.numero, 'le', v.emis_le, 'client', v.client->>'nom', 'ht', v.total_ht, 'ttc', v.total_ttc,
+        'statut', v.statut, 'accepte', v.accepte_le) order by v.emis_le), '[]')
+      from carbu.ventes v where v.structure_id = p_structure and v.type = 'devis' and v.statut <> 'brouillon' and v.emis_le >= p_du and v.emis_le < p_au + 1),
+    'carburant', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'le', t.quand, 'montant', t.montant, 'litres', t.litres, 'taux', t.taux_tva, 'recup', t.tva_pct,
+        'carburant', t.carburant, 'station', t.station, 'numero', t.numero, 'plaque', ve.plaque, 'membre', m.nom, 'projet', t.projet_id) order by t.quand), '[]')
+      from carbu.tickets t left join carbu.vehicules ve on ve.id = t.vehicule_id left join carbu.membres m on m.id = t.membre_id
+      where t.structure_id = p_structure and t.annule_le is null and t.quand >= p_du and t.quand < p_au + 1),
+    'frais', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'le', f.quand, 'type', f.type, 'montant', f.montant, 'tva', f.tva, 'detail', f.detail, 'numero', f.numero,
+        'plaque', coalesce(ve.plaque, nullif(f.plaque_libre, '')), 'membre', m.nom, 'projet', f.projet_id) order by f.quand), '[]')
+      from carbu.frais f left join carbu.vehicules ve on ve.id = f.vehicule_id left join carbu.membres m on m.id = f.membre_id
+      where f.structure_id = p_structure and f.annule_le is null and f.quand >= p_du and f.quand < p_au + 1),
+    'avances', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'le', a.le, 'montant', a.montant, 'detail', a.detail, 'membre', m.nom) order by a.le), '[]')
+      from carbu.avances a left join carbu.membres m on m.id = a.membre_id where a.structure_id = p_structure and a.le between p_du and p_au));
+end $$;
+
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'carbu' or (n.nspname = 'public' and (p.proname like 'pro\_%' or p.proname like 'fx\_%')) loop

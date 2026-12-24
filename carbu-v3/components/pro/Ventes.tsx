@@ -1,6 +1,7 @@
 "use client";
 // Devis, factures et avoirs pour tous les métiers. Une facture émise ne change plus : on la corrige par un avoir.
 // Aucun paiement n'est enregistré ici : l'application n'est pas un logiciel de caisse.
+import { Comptabilite } from "@/components/pro/Compta48";
 import { Deplacement } from "@/components/pro/Deplacement42";
 import { ArgentDeCote } from "@/components/pro/Cote36";
 import { ChiffresDuMois } from "@/components/pro/Chiffres26";
@@ -1156,6 +1157,7 @@ export default function Ventes(p: PropsPro) {
           </ul>
         </Bloc>
       )}
+      {!cache(t, "prix") && <Comptabilite t={t} />}
       <Bloc titre={T("Pour le comptable et la loi")} range>
         {toutes.some((v) => v.statut !== "brouillon" && v.type !== "devis") && <Bouton style="clair" onClick={exporter}>{T("Télécharger les factures pour Excel (CSV)")}</Bouton>}
         {toutes.some((v) => v.statut !== "brouillon" && v.type !== "devis") && (
