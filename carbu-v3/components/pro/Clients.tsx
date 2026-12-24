@@ -9,7 +9,8 @@ import { titre } from "@/components/pro/Atelier";
 import { telecharger, versTableur } from "@/lib/export-pro";
 import { lienSms, lienWhatsApp, telValable } from "@/lib/contact";
 import { locale, t as T } from "@/lib/langue";
-import { GARAGE, STATUTS_ATELIER, type ClientPro, type PropsPro, type Tableau, type VoitureClient } from "@/lib/pro";
+import { partager } from "@/lib/partage";
+import { base, GARAGE, STATUTS_ATELIER, type ClientPro, type PropsPro, type Tableau, type VoitureClient } from "@/lib/pro";
 
 export const texteJour = (le: string) => new Date(`${le}T12:00`).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
 const simplePlaque = (p = "") => p.replace(/[^a-z0-9]/gi, "").toUpperCase();
@@ -108,8 +109,22 @@ function Historique({ t, c }: { t: Tableau; c: ClientPro }) {
   );
 }
 
-function UnClient({ c, t, faire }: { c: ClientPro } & PropsPro) {
+function UnClient(p: { c: ClientPro } & PropsPro) {
+  const { c, t, faire } = p;
   const [ouvert, setOuvert] = useState("");
+  const [info, setInfo] = useState("");
+  // Espace client : un seul lien pour tous ses devis et factures, à envoyer par SMS, WhatsApp ou e-mail.
+  const envoyerEspace = async (x: ClientPro) => {
+    setInfo("");
+    try {
+      const lien = await base<string>("lien_client", { p_id: x.id });
+      const url = `${location.origin}/client#${lien}`;
+      await partager([T("Bonjour {a},", { a: x.nom }), T("Voici votre espace client chez {a} : vos devis à signer, vos factures en PDF, et un endroit pour nous poser vos questions.", { a: t.facturation?.raison || t.structure.nom }), url].join("\n"));
+      setInfo(T("Lien de l'espace client prêt. Gardez-le pour ce client : il marche tant que vous ne le remplacez pas."));
+    } catch (e) {
+      setInfo(e instanceof Error ? T(e.message) : T("L'action n'a pas abouti. Vérifiez les champs, puis réessayez."));
+    }
+  };
   const voitures = (t.voitures_clients ?? []).filter((w) => w.client === c.id);
   const contrats = (t.locations ?? []).filter((l) => l.client_id === c.id).length;
   const fini = () => setOuvert("");
@@ -146,17 +161,20 @@ function UnClient({ c, t, faire }: { c: ClientPro } & PropsPro) {
           {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) && <a href={`mailto:${c.email}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("E-mail")}</a>}
           {telValable(c.telephone) && <a href={lienWhatsApp(c.telephone, "")} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">WhatsApp</a>}
           {telValable(c.telephone) && <a href={lienSms(c.telephone, "")} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("SMS")}</a>}
+          {p.droit("comptabilite") && <button type="button" onClick={() => envoyerEspace(c)} className="min-h-11 font-semibold underline underline-offset-4">{T("Espace client")}</button>}
           <button type="button" onClick={() => confirm(T("Supprimer la fiche de {a} ?", { a: c.nom })) && faire("supprimer_client", { p_id: c.id }, T("Fiche supprimée."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Supprimer")}</button>
         </div>
       )}
       {ouvert === "historique" && <Bouton style="clair" onClick={fini}>{T("Fermer")}</Bouton>}
+      {info && <p role="status" className="font-semibold">{info}</p>}
     </li>
   );
 }
 
 const SIX_MOIS = 182 * 86_400_000;
 
-export function Clients({ t, faire, droit }: PropsPro) {
+export function Clients(p: PropsPro) {
+  const { t, faire } = p;
   const [cherche, setCherche] = useState("");
   const [nouveau, setNouveau] = useState(false);
   const [oublies, setOublies] = useState(false);
@@ -179,8 +197,51 @@ export function Clients({ t, faire, droit }: PropsPro) {
       {nouveau ? <div className={carte}><FicheClient t={t} faire={faire} fini={() => setNouveau(false)} annuler={() => setNouveau(false)} /></div> : <Bouton style="clair" onClick={() => setNouveau(true)}>{T("Nouveau client")}</Bouton>}
       {tous.length > 5 && <Texte nom={T("Chercher un client")} aide={T("Nom, téléphone ou plaque.")} type="search" valeur={cherche} changer={setCherche} />}
       {(nbOublies > 0 || oublies) && <Coche coche={oublies} changer={setOublies}>{T("Sans nouvelles depuis 6 mois ({a})", { a: nbOublies })}</Coche>}
-      <ul className="space-y-2">{liste.map((c) => <UnClient key={c.id} c={c} t={t} faire={faire} droit={droit} />)}</ul>
+      <DemandesClients t={t} faire={faire} />
+      <ul className="space-y-2">{liste.map((c) => <UnClient key={c.id} {...p} c={c} />)}</ul>
       {tous.length > 0 && <button type="button" onClick={exporter} className="min-h-11 font-semibold underline underline-offset-4">{T("Exporter la liste (tableur)")}</button>}
     </Bloc>
+  );
+}
+
+/** Les questions et réclamations envoyées par les clients depuis leur espace (paquet 20). */
+function DemandesClients({ t, faire }: Pick<PropsPro, "t" | "faire">) {
+  const toutes = t.demandes_client ?? [];
+  const [voirTout, setVoirTout] = useState(false);
+  const liste = toutes.filter((d) => voirTout || !d.traitee);
+  if (!toutes.length) return null;
+  return (
+    <section className="space-y-2 rounded-lg border-s-8 border-s-route bg-white p-3" aria-label={T("Questions des clients")}>
+      <h3 className="text-lg font-extrabold">{T("Questions des clients")}{toutes.some((d) => !d.traitee) ? ` (${toutes.filter((d) => !d.traitee).length})` : ""}</h3>
+      {liste.length === 0 && <p className="text-gris">{T("Tout est traité.")}</p>}
+      {liste.map((d) => <UneDemande key={d.id} d={d} t={t} faire={faire} />)}
+      <Coche coche={voirTout} changer={setVoirTout}>{T("Voir aussi les demandes traitées")}</Coche>
+    </section>
+  );
+}
+
+function UneDemande({ d, t, faire }: { d: NonNullable<Tableau["demandes_client"]>[number] } & Pick<PropsPro, "t" | "faire">) {
+  const [reponse, setReponse] = useState(d.reponse ?? "");
+  const [photo, setPhoto] = useState("");
+  const client = (t.clients ?? []).find((c) => c.id === d.client);
+  const doc = (t.ventes ?? []).find((v) => v.id === d.vente);
+  return (
+    <div className={`space-y-2 rounded-lg p-3 ${d.traitee ? "bg-brume/60" : "bg-brume"}`}>
+      <p className="font-semibold wrap-anywhere">{d.nom} · <span className="font-normal text-gris">{texteJour(d.cree_le.slice(0, 10))}{doc ? ` · ${doc.numero ?? ""}` : ""}</span></p>
+      <p className="whitespace-pre-line">{d.texte}</p>
+      {d.photo && (photo ? <img src={photo} alt={T("Photo envoyée par le client")} className="max-h-64 rounded-lg" /> : (
+        <button type="button" onClick={async () => { try { setPhoto((await base<string>("photo_demande", { p_id: d.id })) ?? ""); } catch {} }} className="min-h-11 font-semibold underline underline-offset-4">{T("Voir la photo")}</button>
+      ))}
+      <label className="block font-semibold">
+        {T("Votre réponse (le client la voit dans son espace)")}
+        <textarea value={reponse} onChange={(e) => setReponse(e.currentTarget.value)} maxLength={1000} rows={3} className="mt-1 w-full rounded-lg border border-gris/60 bg-white p-3 font-normal" />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Bouton onClick={() => reponse.trim() && faire("repondre_demande", { p_id: d.id, p_reponse: reponse, p_traitee: true }, T("Réponse envoyée dans l'espace du client."))}>{T("Répondre")}</Bouton>
+        {client && telValable(client.telephone) && reponse.trim() && <a href={lienSms(client.telephone, reponse)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{T("Aussi par SMS")}</a>}
+        {!d.traitee ? <button type="button" onClick={() => faire("repondre_demande", { p_id: d.id, p_reponse: null, p_traitee: true }, T("Demande traitée."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Marquer comme traitée")}</button>
+          : <button type="button" onClick={() => faire("repondre_demande", { p_id: d.id, p_reponse: null, p_traitee: false }, T("Demande rouverte."))} className="min-h-11 font-semibold underline underline-offset-4">{T("Rouvrir")}</button>}
+      </div>
+    </div>
   );
 }

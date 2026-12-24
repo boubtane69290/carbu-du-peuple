@@ -8,6 +8,7 @@ import { Coche } from "@/components/pro/Accueil";
 import { Bloc, Bouton, carte, Choix, Formulaire, SousOnglets, Texte } from "@/components/pro/ui";
 import { locale, t as T } from "@/lib/langue";
 import { partager } from "@/lib/partage";
+import { lienSms, lienWhatsApp, telValable } from "@/lib/contact";
 import { argent } from "@/lib/monnaie-pro";
 import { enHeures } from "@/components/pro/Heures";
 import { MODELES_CHANTIER } from "@/lib/modeles-chantier";
@@ -233,6 +234,7 @@ function Fiche({ p, t, faire, droit, fermer, aller }: PropsPro & { p: Projet; fe
           {c.telephone && <> · <a className="font-semibold underline underline-offset-4" href={`tel:${c.telephone.replace(/\s/g, "")}`}>{c.telephone}</a></>}
         </p>
       )}
+      {c?.telephone && <EnRoute t={t} tel={c.telephone} />}
       {p.note && <p className="whitespace-pre-line rounded-lg bg-brume p-3">{p.note}</p>}
       {(droit("equipe") || droit("comptabilite")) && (() => {
         const m = (t.pointages ?? []).filter((x) => x.projet === p.id).reduce((s, x) => s + Math.max(0, Math.round(((x.fin ? Date.parse(x.fin) : Date.now()) - Date.parse(x.debut)) / 60000) - x.pause), 0);
@@ -507,5 +509,22 @@ function DocsDuChantier({ t, p, ouvrir }: { t: Tableau; p: { nom: string }; ouvr
       {(signe > 0 || facture !== 0) && <p className="text-sm">{T("Signé : {a} · Facturé : {b}", { a: argent(signe), b: argent(facture) })}</p>}
       <button type="button" onClick={ouvrir} className="min-h-11 font-semibold underline underline-offset-4">{T("Ouvrir dans Devis")}</button>
     </section>
+  );
+}
+
+/** « Technicien en route » : le salarié prévient le client de son heure d'arrivée, en 1 clic. Aucune position n'est lue ni envoyée. */
+function EnRoute({ t, tel }: { t: Tableau; tel: string }) {
+  const [dans, setDans] = useState("30");
+  const heure = () => new Date(Date.now() + Number(dans) * 60_000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+  const texte = () => T("Bonjour, ici {a} de {b}. Je suis en route, j'arrive vers {c}.", { a: t.moi.nom.split(" ")[0], b: t.facturation?.raison || t.structure.nom, c: heure() });
+  if (!telValable(tel)) return null;
+  return (
+    <div className="flex flex-wrap items-end gap-2 rounded-lg bg-brume p-3">
+      <div className="min-w-40 flex-1">
+        <Choix nom={T("Prévenir le client : j'arrive dans")} valeur={dans} changer={setDans} options={[["15", T("15 minutes")], ["30", T("30 minutes")], ["45", T("45 minutes")], ["60", T("1 heure")], ["90", T("1 h 30")]]} />
+      </div>
+      <a href={lienSms(tel, texte())} className="inline-flex min-h-11 items-center rounded-3xl bg-route px-4 font-semibold text-white">{T("SMS")}</a>
+      <a href={lienWhatsApp(tel, texte())} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-3xl border border-asphalte px-4 font-semibold">WhatsApp</a>
+    </div>
   );
 }

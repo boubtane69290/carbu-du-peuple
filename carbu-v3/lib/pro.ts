@@ -675,6 +675,7 @@ export interface Tableau {
   pointages?: Pointage[];
   phrases?: { id: string; texte: string; par: string | null }[];
   logistique?: Logistique;
+  demandes_client?: { id: string; client: string; nom: string; vente: string | null; texte: string; photo: boolean; reponse: string | null; repondu_le: string | null; traitee: boolean; cree_le: string }[] | null;
   rapports?: Rapport[];
   cles?: Cle[];
   photos_chantier?: PhotoChantier[];

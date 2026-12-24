@@ -1905,6 +1905,9 @@ begin
         'lien', case when trajets or equipe then lien end, 'lien_nom', case when trajets or equipe then lien_nom end, 'acces', acces) order by nom), '[]')
       from carbu.projets where structure_id = p_structure and (actif or trajets or equipe or compta)),
     -- Les clés confiées : toutes pour le chef, celles qu'on a soi-même pour les autres.
+    'demandes_client', case when compta or equipe then (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'client', d.client_id, 'nom', cl.nom, 'vente', d.vente_id,
+        'texte', d.texte, 'photo', d.photo is not null, 'reponse', nullif(d.reponse, ''), 'repondu_le', d.repondu_le, 'traitee', d.traitee, 'cree_le', d.cree_le) order by d.cree_le desc), '[]')
+      from carbu.demandes_client d join carbu.clients cl on cl.id = d.client_id where d.structure_id = p_structure and (not d.traitee or d.cree_le > now() - interval '90 days')) end,
     'logistique', jsonb_build_object(
       'lieux', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'nom', l.nom, 'type', l.type, 'vehicule', l.vehicule_id, 'actif', l.actif) order by l.type, l.nom), '[]')
         from carbu.lieux_stock l where l.structure_id = p_structure and l.actif),
@@ -2994,8 +2997,9 @@ begin
   select coalesce(jsonb_object_agg(key, case when key = 'logo' then value else left(trim(value), case when key in ('mentions', 'conditions', 'penalites') then 800 else 160 end) end), '{}') into v
     from jsonb_each_text(case when jsonb_typeof(p) = 'object' then p else '{}' end) where trim(coalesce(value, '')) <> ''
       and key in ('raison', 'forme', 'siren', 'siret', 'adresse', 'tva_intra', 'rcs', 'capital', 'franchise', 'debits', 'assurance', 'iban', 'bic',
-        'delai', 'penalites', 'conditions', 'mentions', 'email', 'telephone', 'logo', 'moyens', 'avis');
+        'delai', 'penalites', 'conditions', 'mentions', 'email', 'telephone', 'logo', 'moyens', 'avis', 'paiement');
   if v ? 'avis' and v->>'avis' !~ '^https://[^\s]+$' then raise exception 'Le lien pour les avis doit commencer par https://'; end if;
+  if v ? 'paiement' and v->>'paiement' !~ '^https://[^\s]+$' then raise exception 'Le lien de paiement doit commencer par https://'; end if;
   if v ? 'siren' then v := v || jsonb_build_object('siren', regexp_replace(v->>'siren', '\s', '', 'g')); end if;
   if v ? 'siret' then v := v || jsonb_build_object('siret', regexp_replace(v->>'siret', '\s', '', 'g')); end if;
   if v ? 'siren' and v->>'siren' !~ '^\d{9}$' then raise exception 'Le SIREN a 9 chiffres.'; end if;
@@ -4112,13 +4116,142 @@ do $$ declare s record; v_lieu uuid; e record; v_art uuid; begin
   end loop;
 end $$;
 
+-- Paquet 20 : espace client. Un lien secret par client : tous ses devis et factures, la signature, les PDF,
+-- le paiement par le lien de l'entreprise (sans frais FULLX), et ses questions avec photo.
+alter table carbu.clients add column if not exists lien text unique check (lien is null or length(lien) = 64);
+
+create table if not exists carbu.demandes_client (
+  id uuid primary key default gen_random_uuid(),
+  structure_id uuid not null references carbu.structures on delete cascade,
+  client_id uuid not null references carbu.clients on delete cascade,
+  vente_id uuid references carbu.ventes on delete set null,
+  texte text not null check (length(trim(texte)) between 2 and 1000),
+  photo bytea check (photo is null or length(photo) <= 400000),
+  reponse text not null default '' check (length(reponse) <= 1000),
+  repondu_par uuid references carbu.membres on delete set null,
+  repondu_le timestamptz,
+  traitee boolean not null default false,
+  cree_le timestamptz not null default now()
+);
+create index if not exists demandes_client_structure on carbu.demandes_client (structure_id, cree_le desc);
+alter table carbu.demandes_client enable row level security;
+
+-- Le lien de l'espace client, créé une seule fois (ou remplacé : l'ancien ne marche plus).
+create or replace function public.pro_lien_client(p_id uuid, p_nouveau boolean default false) returns text
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.clients;
+begin
+  select * into c from carbu.clients where id = p_id for update;
+  if not found then raise exception 'Client introuvable.'; end if;
+  perform carbu.exiger(c.structure_id, 'comptabilite');
+  if c.lien is null or p_nouveau then
+    update carbu.clients set lien = replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '') where id = c.id returning lien into c.lien;
+  end if;
+  return c.lien;
+end $$;
+
+-- Ce que le client voit, sans compte : ses documents envoyés (jamais les brouillons), et ses questions.
+create or replace function public.pro_espace_client(p_lien text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.clients; s carbu.structures; v record;
+begin
+  if coalesce(length(p_lien), 0) <> 64 then raise exception 'Ce lien n''est pas valable.'; end if;
+  select * into c from carbu.clients where lien = p_lien;
+  if not found then raise exception 'Ce lien n''est pas valable, ou il a été remplacé.'; end if;
+  select * into s from carbu.structures where id = c.structure_id;
+  -- Chaque devis envoyé a son lien de signature.
+  for v in select id from carbu.ventes where client_id = c.id and type = 'devis' and statut = 'emis' and lien is null loop
+    update carbu.ventes set lien = replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '') where id = v.id;
+  end loop;
+  return jsonb_build_object(
+    'structure', coalesce(nullif(s.facturation->>'raison', ''), s.nom),
+    'telephone', coalesce(nullif(s.facturation->>'telephone', ''), s.telephone),
+    'email', coalesce(nullif(s.facturation->>'email', ''), s.email),
+    'paiement', s.facturation->>'paiement',
+    'client', c.nom,
+    'documents', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'type', x.type, 'numero', x.numero, 'statut', x.statut, 'emis', x.emis_le,
+        'echeance', x.echeance, 'valable', x.valable_jusqu, 'ttc', x.total_ttc, 'objet', x.objet, 'lien', case when x.type = 'devis' and x.statut = 'emis' then x.lien end)
+        order by x.emis_le desc nulls last), '[]')
+      from carbu.ventes x where x.client_id = c.id and x.statut <> 'brouillon'),
+    'demandes', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'texte', d.texte, 'photo', d.photo is not null, 'reponse', nullif(d.reponse, ''),
+        'repondu_le', d.repondu_le, 'cree_le', d.cree_le, 'vente', d.vente_id) order by d.cree_le desc), '[]')
+      from carbu.demandes_client d where d.client_id = c.id and d.cree_le > now() - interval '1 year'));
+end $$;
+
+-- Un document du client, pour le lire et l'enregistrer en PDF. Le prix d'achat reste à l'entreprise.
+create or replace function public.pro_espace_document(p_lien text, p_vente uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare c carbu.clients; v carbu.ventes; n text;
+begin
+  if coalesce(length(p_lien), 0) <> 64 then raise exception 'Ce lien n''est pas valable.'; end if;
+  select * into c from carbu.clients where lien = p_lien;
+  if not found then raise exception 'Ce lien n''est pas valable, ou il a été remplacé.'; end if;
+  select * into v from carbu.ventes where id = p_vente and client_id = c.id and statut <> 'brouillon';
+  if v.id is null then raise exception 'Ce document n''est plus disponible.'; end if;
+  select nom into n from carbu.structures where id = v.structure_id;
+  return jsonb_build_object('id', v.id, 'type', v.type, 'numero', v.numero, 'statut', v.statut, 'emis', v.emis_le, 'date_prestation', v.date_prestation,
+    'echeance', v.echeance, 'valable', v.valable_jusqu, 'client_id', null, 'client', v.client, 'categorie', v.categorie,
+    'lignes', (select coalesce(jsonb_agg(x - 'achat'), '[]') from jsonb_array_elements(v.lignes) x),
+    'ht', v.total_ht, 'tva', v.total_tva, 'ttc', v.total_ttc, 'details', v.details, 'objet', v.objet, 'notes', v.notes, 'vendeur', v.vendeur,
+    'source', null, 'location', null, 'accepte', v.accepte_le, 'signe', v.signature is not null, 'cree', v.cree_le, 'conditions', v.conditions,
+    'reponse_nom', v.reponse_nom, 'structure', n);
+end $$;
+
+-- Le client pose une question ou signale un problème, avec une photo s'il veut. 10 par jour au plus.
+create or replace function public.pro_espace_demande(p_lien text, p_texte text, p_photo text default null, p_vente uuid default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c carbu.clients; img bytea;
+begin
+  if coalesce(length(p_lien), 0) <> 64 then raise exception 'Ce lien n''est pas valable.'; end if;
+  select * into c from carbu.clients where lien = p_lien;
+  if not found then raise exception 'Ce lien n''est pas valable, ou il a été remplacé.'; end if;
+  if length(trim(coalesce(p_texte, ''))) < 2 then raise exception 'Écrivez votre question.'; end if;
+  if (select count(*) from carbu.demandes_client where client_id = c.id and cree_le > now() - interval '1 day') >= 10 then
+    raise exception 'Vous avez déjà envoyé beaucoup de messages aujourd''hui. Appelez l''entreprise si c''est urgent.';
+  end if;
+  if p_vente is not null and not exists (select 1 from carbu.ventes where id = p_vente and client_id = c.id) then raise exception 'Ce document n''est plus disponible.'; end if;
+  if coalesce(p_photo, '') <> '' then
+    select donnees into img from carbu.decoder(p_photo, false);
+    perform carbu.verifier_place(c.structure_id, length(img));
+  end if;
+  insert into carbu.demandes_client (structure_id, client_id, vente_id, texte, photo) values (c.structure_id, c.id, p_vente, left(trim(p_texte), 1000), img);
+end $$;
+
+-- L'entreprise répond (le client voit la réponse dans son espace) ou marque la demande comme traitée.
+create or replace function public.pro_repondre_demande(p_id uuid, p_reponse text default null, p_traitee boolean default true) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d carbu.demandes_client; moi carbu.membres;
+begin
+  select * into d from carbu.demandes_client where id = p_id;
+  if not found then raise exception 'Cette demande n''existe plus.'; end if;
+  moi := carbu.moi(d.structure_id);
+  if not (carbu.peut(moi, 'comptabilite') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  update carbu.demandes_client set
+    reponse = case when p_reponse is null then reponse else left(trim(p_reponse), 1000) end,
+    repondu_par = case when coalesce(trim(p_reponse), '') <> '' then moi.id else repondu_par end,
+    repondu_le = case when coalesce(trim(p_reponse), '') <> '' then now() else repondu_le end,
+    traitee = coalesce(p_traitee, true) where id = d.id;
+end $$;
+
+-- La photo d'une demande, pour l'équipe.
+create or replace function public.pro_photo_demande(p_id uuid) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare d carbu.demandes_client; moi carbu.membres;
+begin
+  select * into d from carbu.demandes_client where id = p_id;
+  if not found or d.photo is null then return null; end if;
+  moi := carbu.moi(d.structure_id);
+  if not (carbu.peut(moi, 'comptabilite') or carbu.peut(moi, 'equipe')) then raise exception 'Vous n''avez pas le droit de faire cette action.'; end if;
+  return 'data:image/jpeg;base64,' || replace(encode(d.photo, 'base64'), E'\n', '');
+end $$;
+
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig, n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'carbu' or (n.nspname = 'public' and (p.proname like 'pro\_%' or p.proname like 'fx\_%')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.nspname = 'public' then
       execute format('grant execute on function %s to authenticated', f.sig);
-      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire', 'pro_devis_public', 'pro_devis_signer', 'pro_chantier_public', 'pro_chantier_tache') then execute format('grant execute on function %s to anon', f.sig); end if;
+      if f.proname in ('pro_voir_invitation', 'fx_signaler', 'fx_lire', 'pro_devis_public', 'pro_devis_signer', 'pro_chantier_public', 'pro_chantier_tache', 'pro_espace_client', 'pro_espace_document', 'pro_espace_demande') then execute format('grant execute on function %s to anon', f.sig); end if;
     end if;
   end loop;
 end $$;

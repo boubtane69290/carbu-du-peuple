@@ -113,6 +113,7 @@ function InfosFacturation({ t, faire, fermer }: PropsPro & { fermer?: () => void
       {champ("iban", T("IBAN pour le virement (facultatif)"), { maxLength: 40 })}
       {champ("moyens", T("Moyens de paiement acceptés"), { placeholder: T("Virement, chèque, carte bancaire"), maxLength: 160 })}
       {champ("avis", T("Lien pour laisser un avis (Google ou autre)"), { placeholder: "https://g.page/r/…", maxLength: 300, inputMode: "url" })}
+      {champ("paiement", T("Lien de paiement en ligne (Stripe, SumUp, PayPal…)"), { placeholder: "https://…", maxLength: 300, inputMode: "url", aide: T("Votre propre lien : le client paie chez vous, FULLX ne prend aucun frais. Il apparaît sur les factures dans l'espace client.") })}
       <div className="space-y-2">
         <p className="font-semibold">{T("Logo (facultatif)")}</p>
         {x.logo && <img src={x.logo} alt={T("Logo")} className="h-16 w-auto rounded border border-trait bg-white object-contain" />}

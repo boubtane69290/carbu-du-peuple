@@ -27,6 +27,7 @@ export function notifications(t: Tableau, droit: (d: Droit) => boolean): Notif[]
     for (const v of (t.ventes ?? []).filter((x) => x.type === "devis" && x.statut === "accepte" && x.accepte && Date.now() - Date.parse(x.accepte) < 14 * 86_400_000)) l.push({ id: `d:${v.id}`, texte: T("Devis accepté"), detail: `${v.numero ?? ""} · ${v.client.nom ?? ""} · ${argent(v.ttc)}`, famille: "argent", urgent: false, onglet: "devis", etapes: [] });
     for (const v of (t.ventes ?? []).filter((x) => x.type === "facture" && x.statut === "emis" && x.echeance && x.echeance < auj)) l.push({ id: `f:${v.id}`, texte: T("Facture en retard de paiement"), detail: `${v.numero ?? ""} · ${v.client.nom ?? ""} · ${argent(v.ttc)}`, famille: "argent", urgent: true, onglet: "devis", etapes: [] });
   }
+  for (const d of (t.demandes_client ?? []).filter((x) => !x.traitee)) l.push({ id: `q:${d.id}`, texte: T("Question d'un client"), detail: `${d.nom} : ${d.texte.slice(0, 70)}`, famille: "argent", urgent: false, onglet: "gestion", etapes: ["Clients", "Questions des clients"] });
   for (const a of t.logistique?.articles ?? []) {
     const n = niveauStock(a);
     if (n) l.push({ id: `s:${a.id}:${n}:${totalArticle(a)}`, texte: n === "rupture" ? T("Rupture de stock") : T("À commander"), detail: `${a.nom} : ${totalArticle(a).toLocaleString(locale())}${a.unite ? ` ${a.unite}` : ""}`, famille: "materiel", urgent: n === "rupture", onglet: "gestion", etapes: ["Stock et entrepôts", "Commandes"] });
