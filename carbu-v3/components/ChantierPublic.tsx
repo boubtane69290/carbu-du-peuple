@@ -50,7 +50,7 @@ export default function ChantierPublic() {
         <ChoixLangue valeur={langue} changer={setLangue} style="border border-gris/40 bg-white" />
       </header>
       <main className="space-y-4 p-5">
-        {erreur && <p role="alert" className="rounded-lg border-s-8 border-perte bg-brume p-4 font-semibold">{S(erreur)}</p>}
+        {erreur && <p role="alert" className={c ? "fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] mx-auto max-w-xl rounded-xl border-2 border-s-8 border-perte bg-white p-4 font-semibold shadow-lg" : "rounded-lg border-s-8 border-perte bg-brume p-4 font-semibold"}>{S(erreur)}</p>}
         {!c && !erreur && <p role="status" className="py-10 text-center text-lg">{T("Chargement…")}</p>}
         {c && (
           <>

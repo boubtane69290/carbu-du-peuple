@@ -71,6 +71,12 @@ export default function EspacePro() {
   const [invitation, setInvitation] = useState<{ structure: string; nom: string } | null>(null);
   const [essai, setEssai] = useState(0);
   const [info, setInfo] = useState<{ texte: string; erreur: boolean } | null>(null);
+  // Un message de réussite part tout seul après 6 secondes. Une erreur reste jusqu'à ce qu'on la ferme.
+  useEffect(() => {
+    if (!info || info.erreur) return;
+    const minuteur = setTimeout(() => setInfo(null), 6000);
+    return () => clearTimeout(minuteur);
+  }, [info]);
 
   const echec = useCallback((e: unknown) => {
     setInfo({ texte: e instanceof Error ? S(e.message) : T("L'action n'a pas abouti."), erreur: true });
@@ -315,14 +321,19 @@ export default function EspacePro() {
         <h1 className="mt-2 text-3xl leading-tight font-extrabold">{t && ecran === "tableau" ? t.structure.nom : T("Espace Pro, Flottes & Locations")}</h1>
       </header>
 
-      <div role={info?.erreur ? "alert" : "status"} className={info ? `flex items-start gap-3 border-b border-trait border-s-8 bg-white px-4 py-3 ${info.erreur ? "border-s-perte" : "border-s-gain"}` : ""}>
+      {/* Le message reste collé en bas de l'écran, au-dessus des onglets : on le voit même quand la page a défilé. */}
+      <div
+        role={info?.erreur ? "alert" : "status"}
+        className={`pointer-events-none fixed inset-x-0 z-[60] px-3 ${ecran === "tableau" ? "bottom-[calc(5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(1rem+env(safe-area-inset-bottom))]"}`}
+      >
         {info && (
-          <>
-            <p className="flex-1 pt-2">{info.texte}</p>
-            <button type="button" aria-label={T("Fermer le message")} onClick={() => setInfo(null)} className="grid size-11 place-items-center text-2xl text-gris">
+          <div className={`pointer-events-auto mx-auto flex max-w-xl items-start gap-3 rounded-xl border-2 border-s-8 bg-white px-4 py-3 shadow-lg ${info.erreur ? "border-perte" : "border-gain"}`}>
+            <span aria-hidden="true" className={`pt-2 text-xl font-extrabold ${info.erreur ? "text-perte" : "text-gain"}`}>{info.erreur ? "!" : "✓"}</span>
+            <p className="flex-1 pt-2 font-semibold">{info.texte}</p>
+            <button type="button" aria-label={T("Fermer le message")} onClick={() => setInfo(null)} className="grid size-11 shrink-0 place-items-center text-2xl text-gris">
               <span aria-hidden="true">×</span>
             </button>
-          </>
+          </div>
         )}
       </div>
 
