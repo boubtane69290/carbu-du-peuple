@@ -19,4 +19,5 @@ export const TEXTES_PRO = {
   sq: () => import("@/lib/textes/pro/sq"),
   bg: () => import("@/lib/textes/pro/bg"),
   vi: () => import("@/lib/textes/pro/vi"),
+  hi: () => import("@/lib/textes/pro/hi"),
 };
