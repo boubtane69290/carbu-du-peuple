@@ -24,4 +24,8 @@ export const TEXTES_PAGES = {
   cs: () => import("@/lib/textes/pages/cs"),
   hu: () => import("@/lib/textes/pages/hu"),
   sv: () => import("@/lib/textes/pages/sv"),
+  sk: () => import("@/lib/textes/pages/sk"),
+  da: () => import("@/lib/textes/pages/da"),
+  fi: () => import("@/lib/textes/pages/fi"),
+  nb: () => import("@/lib/textes/pages/nb"),
 };

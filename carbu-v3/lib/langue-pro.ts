@@ -24,4 +24,8 @@ export const TEXTES_PRO = {
   cs: () => import("@/lib/textes/pro/cs"),
   hu: () => import("@/lib/textes/pro/hu"),
   sv: () => import("@/lib/textes/pro/sv"),
+  sk: () => import("@/lib/textes/pro/sk"),
+  da: () => import("@/lib/textes/pro/da"),
+  fi: () => import("@/lib/textes/pro/fi"),
+  nb: () => import("@/lib/textes/pro/nb"),
 };
