@@ -20,4 +20,8 @@ export const TEXTES_PAGES = {
   bg: () => import("@/lib/textes/pages/bg"),
   vi: () => import("@/lib/textes/pages/vi"),
   hi: () => import("@/lib/textes/pages/hi"),
+  el: () => import("@/lib/textes/pages/el"),
+  cs: () => import("@/lib/textes/pages/cs"),
+  hu: () => import("@/lib/textes/pages/hu"),
+  sv: () => import("@/lib/textes/pages/sv"),
 };
