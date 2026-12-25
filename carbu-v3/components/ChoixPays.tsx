@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import CadreChoix from "@/components/CadreChoix";
 import { langueCourante, locale, nomIntl, t } from "@/lib/langue";
 import { PAYS, PAYS_MONDE, PAYS_MOYENNE, statutPrix } from "@/lib/pays";
 import type { Tendance } from "@/lib/types";
@@ -42,7 +43,8 @@ export default function ChoixPays({ valeur, changer, style, id }: { valeur: stri
     [langue],
   );
   return (
-    <select id={id} aria-label={id ? undefined : t("Pays")} value={valeur} onChange={(e) => changer(e.currentTarget.value)} className={`h-11 min-w-0 rounded-lg px-2 font-semibold ${style}`}>
+    <CadreChoix icone="pays" nom={t("Pays")} style={style}>
+    <select id={id} aria-label={id ? undefined : t("Pays")} value={valeur} onChange={(e) => changer(e.currentTarget.value)} className="h-full w-full min-w-0 rounded-lg bg-transparent ps-8 pe-1 pt-3 font-semibold">
       {!pret && <option value={valeur} suppressHydrationWarning>{nomPays(valeur)}</option>}
       {pret && (
         <>
@@ -65,5 +67,6 @@ export default function ChoixPays({ valeur, changer, style, id }: { valeur: stri
         </>
       )}
     </select>
+    </CadreChoix>
   );
 }
