@@ -984,7 +984,7 @@ const textes: Record<string, string> = {
   "Entretien, rappels, place de parking.": "保养、提醒、停车位置。",
   "Ouvrir l'Espace Pro": "打开专业空间",
   "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "您的车辆、团队、小票和保养。",
-  "Le carburant le moins cher et la gestion de véhicule": "最便宜的燃油和车辆管理",
+  "Le carburant le moins cher et la gestion d'entreprise": "最便宜的燃油与企业管理",
   "Prix de chaque jour": "每日价格",
   "Aujourd'hui": "今天",
   "Hier": "昨天",

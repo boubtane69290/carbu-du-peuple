@@ -269,7 +269,7 @@ export default function Accueil() {
           <h1 className="text-6xl leading-none font-extrabold tracking-tighter">{config.nom}</h1>
           <Urgence />
         </div>
-        <p className="mt-3 text-2xl leading-tight font-semibold tracking-tight text-gris">{t("Le carburant le moins cher et la gestion de véhicule")}</p>
+        <p className="mt-3 text-2xl leading-tight font-semibold tracking-tight text-gris">{t("Le carburant le moins cher et la gestion d'entreprise")}</p>
 
         <fieldset className="mt-7">
           <legend className="font-semibold">{t("Vous êtes :")}</legend>

@@ -984,7 +984,7 @@ const textes: Record<string, string> = {
   "Entretien, rappels, place de parking.": "सर्विसिंग, रिमाइंडर, पार्किंग।",
   "Ouvrir l'Espace Pro": "Pro स्पेस खोलें",
   "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "आपके वाहन, टीम, बिल और सर्विसिंग।",
-  "Le carburant le moins cher et la gestion de véhicule": "सबसे सस्ता ईंधन और वाहन प्रबंधन",
+  "Le carburant le moins cher et la gestion d'entreprise": "सबसे सस्ता ईंधन और व्यवसाय प्रबंधन",
   "Prix de chaque jour": "हर दिन की कीमत",
   "Aujourd'hui": "आज",
   "Hier": "कल",

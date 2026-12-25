@@ -984,7 +984,7 @@ const textes: Record<string, string> = {
   "Entretien, rappels, place de parking.": "Viðhald, áminningar, bílastæði.",
   "Ouvrir l'Espace Pro": "Opna Espace Pro",
   "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "Ökutækin þín, teymið, kvittanirnar og viðhaldið.",
-  "Le carburant le moins cher et la gestion de véhicule": "Ódýrasta eldsneytið og umsjón ökutækja",
+  "Le carburant le moins cher et la gestion d'entreprise": "Ódýrasta eldsneytið og rekstur fyrirtækisins",
   "Prix de chaque jour": "Verð hvers dags",
   "Aujourd'hui": "Í dag",
   "Hier": "Í gær",

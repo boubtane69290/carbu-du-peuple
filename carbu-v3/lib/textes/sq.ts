@@ -984,7 +984,7 @@ const textes: Record<string, string> = {
   "Entretien, rappels, place de parking.": "Mirëmbajtje, kujtesa, vendi i parkimit.",
   "Ouvrir l'Espace Pro": "Hap Hapësirën Pro",
   "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "Automjetet, ekipi, kuponët dhe mirëmbajtjet tuaja.",
-  "Le carburant le moins cher et la gestion de véhicule": "Karburanti më i lirë dhe menaxhimi i automjetit",
+  "Le carburant le moins cher et la gestion d'entreprise": "Karburanti më i lirë dhe menaxhimi i biznesit",
   "Prix de chaque jour": "Çmimi i çdo dite",
   "Aujourd'hui": "Sot",
   "Hier": "Dje",

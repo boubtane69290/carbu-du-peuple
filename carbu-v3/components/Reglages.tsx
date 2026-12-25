@@ -58,7 +58,7 @@ export default function Reglages({ langue, setLangue }: { langue: Langue; setLan
         </label>
         <Link className={lien} href="/rapide">{t("Écran simple : seulement la station la moins chère")}</Link>
       </div>
-      <Partager large nom={t("Partager {app} à un proche", { app: config.nom })} texte={() => [t("Le carburant le moins cher et la gestion de véhicule"), `${config.nom} : ${location.origin}`]} />
+      <Partager large nom={t("Partager {app} à un proche", { app: config.nom })} texte={() => [t("Le carburant le moins cher et la gestion d'entreprise"), `${config.nom} : ${location.origin}`]} />
       <Installer />
       {proConfigure && <Suspense fallback={<p role="status">{t("Un instant…")}</p>}><Compte /></Suspense>}
       <Sauvegarde />

@@ -984,7 +984,7 @@ const textes: Record<string, string> = {
   "Entretien, rappels, place de parking.": "Bakım, geri çağırmalar, park yeri.",
   "Ouvrir l'Espace Pro": "Pro Alanı'nı açın",
   "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "Araçlarınız, ekibiniz, fişleriniz ve bakımlarınız.",
-  "Le carburant le moins cher et la gestion de véhicule": "En ucuz yakıt ve araç yönetimi",
+  "Le carburant le moins cher et la gestion d'entreprise": "En ucuz yakıt ve işletme yönetimi",
   "Prix de chaque jour": "Her günün fiyatı",
   "Aujourd'hui": "Bugün",
   "Hier": "Dün",

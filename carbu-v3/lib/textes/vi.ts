@@ -984,7 +984,7 @@ const textes: Record<string, string> = {
   "Entretien, rappels, place de parking.": "Bảo dưỡng, nhắc nhở, chỗ đỗ xe.",
   "Ouvrir l'Espace Pro": "Mở Không gian Pro",
   "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "Xe, đội ngũ, hóa đơn và bảo dưỡng của bạn.",
-  "Le carburant le moins cher et la gestion de véhicule": "Nhiên liệu rẻ nhất và quản lý xe",
+  "Le carburant le moins cher et la gestion d'entreprise": "Nhiên liệu rẻ nhất và quản lý doanh nghiệp",
   "Prix de chaque jour": "Giá từng ngày",
   "Aujourd'hui": "Hôm nay",
   "Hier": "Hôm qua",

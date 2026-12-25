@@ -984,7 +984,7 @@ const textes: Record<string, string> = {
   "Entretien, rappels, place de parking.": "Obsługa, akcje serwisowe, miejsce parkingowe.",
   "Ouvrir l'Espace Pro": "Otwórz Strefę Pro",
   "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "Twoje pojazdy, zespół, paragony i przeglądy.",
-  "Le carburant le moins cher et la gestion de véhicule": "Najtańsze paliwo i zarządzanie pojazdem",
+  "Le carburant le moins cher et la gestion d'entreprise": "Najtańsze paliwo i zarządzanie firmą",
   "Prix de chaque jour": "Cena z każdego dnia",
   "Aujourd'hui": "Dzisiaj",
   "Hier": "Wczoraj",

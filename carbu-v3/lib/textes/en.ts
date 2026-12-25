@@ -984,7 +984,7 @@ const textes: Record<string, string> = {
   "Entretien, rappels, place de parking.": "Servicing, recalls, parking spot.",
   "Ouvrir l'Espace Pro": "Open the Pro area",
   "Vos véhicules, votre équipe, vos tickets et vos entretiens.": "Your vehicles, team, receipts and servicing.",
-  "Le carburant le moins cher et la gestion de véhicule": "The cheapest fuel and vehicle management",
+  "Le carburant le moins cher et la gestion d'entreprise": "The cheapest fuel and business management",
   "Prix de chaque jour": "Price for each day",
   "Aujourd'hui": "Today",
   "Hier": "Yesterday",
