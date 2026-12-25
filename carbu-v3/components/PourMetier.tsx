@@ -270,8 +270,8 @@ export default function PourMetier({ metier }: { metier: Metier }) {
         <Risques />
 
         <section className="mt-10 rounded-lg bg-brume p-5">
-          <h2 className="text-2xl font-extrabold">{T("Pourquoi 150 € par mois, c'est peu")}</h2>
-          <p className="mt-2">{T("Un seul de ces cas par mois paie l'abonnement :")}</p>
+          <h2 className="text-2xl font-extrabold">{T("Ce que l'Espace Pro vous fait gagner")}</h2>
+          <p className="mt-2">{T("Un seul de ces cas par mois vous fait déjà gagner de l'argent :")}</p>
           <dl className="mt-4 space-y-3">
             {c.valeur.map(([quoi, combien]) => (
               <div key={quoi} className="rounded-lg border border-trait bg-white p-4">
@@ -281,7 +281,7 @@ export default function PourMetier({ metier }: { metier: Metier }) {
             ))}
           </dl>
           <p className="mt-4 text-sm text-gris">{T("Exemples moyens, pas une promesse : le résultat dépend de votre activité.")}</p>
-          <p className="mt-4 font-semibold">{T("Prix prévu après le lancement : 150 € par mois pour toute l'entreprise, avec tous les véhicules et toute l'équipe. Aujourd'hui, c'est gratuit. Le prix sera annoncé par email au moins 30 jours avant.")}</p>
+          <p className="mt-4 font-semibold">{T("L'Espace Pro est gratuit pour toute l'entreprise, avec tous les véhicules et toute l'équipe.")}</p>
         </section>
 
         <section className="pt-10">
