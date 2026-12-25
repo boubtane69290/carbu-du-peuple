@@ -156,3 +156,11 @@ export function useLangue(plus?: typeof CHARGER): [Langue, (l: Langue) => void] 
   }, [choix, plus]);
   return [courante, setChoix];
 }
+
+/** Une durée en minutes, écrite dans la langue choisie : « 1 h 30 min », « 1 hr 30 min », « 1 घं॰ 30 मि॰ »… */
+export function duree(minutes: number): string {
+  const f = (n: number, unit: "hour" | "minute") => new Intl.NumberFormat(locale(), { style: "unit", unit, unitDisplay: "short" }).format(n);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? f(h, "hour") + (m ? " " + f(m, "minute") : "") : f(m, "minute");
+}

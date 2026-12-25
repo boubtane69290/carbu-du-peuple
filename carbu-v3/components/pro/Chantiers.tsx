@@ -10,7 +10,7 @@ import { DocumentsChantier, PhotosChantier } from "@/components/pro/DocsChantier
 import { useEffect, useState } from "react";
 import { Coche } from "@/components/pro/Accueil";
 import { Bloc, Bouton, carte, Choix, Formulaire, SousOnglets, Texte } from "@/components/pro/ui";
-import { locale, t as T } from "@/lib/langue";
+import { duree as D, locale, t as T } from "@/lib/langue";
 import { partager } from "@/lib/partage";
 import { lienSms, lienWhatsApp, telValable } from "@/lib/contact";
 import { argent } from "@/lib/monnaie-pro";
@@ -549,7 +549,7 @@ function EnRoute({ t, tel }: { t: Tableau; tel: string }) {
   return (
     <div className="flex flex-wrap items-end gap-2 rounded-lg bg-brume p-3">
       <div className="min-w-40 flex-1">
-        <Choix nom={T("Prévenir le client : j'arrive dans")} valeur={dans} changer={setDans} options={[["15", T("15 minutes")], ["30", T("30 minutes")], ["45", T("45 minutes")], ["60", T("1 heure")], ["90", T("1 h 30")]]} />
+        <Choix nom={T("Prévenir le client : j'arrive dans")} valeur={dans} changer={setDans} options={[["15", D(15)], ["30", D(30)], ["45", D(45)], ["60", D(60)], ["90", D(90)]]} />
       </div>
       <a href={lienSms(tel, texte())} className="inline-flex min-h-11 items-center rounded-3xl bg-route px-4 font-semibold text-white">{T("SMS")}</a>
       <a href={lienWhatsApp(tel, texte())} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-3xl border border-asphalte px-4 font-semibold">WhatsApp</a>

@@ -5,11 +5,11 @@ import { useState } from "react";
 import { Choix } from "@/components/pro/ui";
 import { ListeLibre } from "@/components/pro/Ventes";
 import { lienSms, lienWhatsApp, telValable } from "@/lib/contact";
-import { locale, t as T } from "@/lib/langue";
+import { duree, locale, t as T } from "@/lib/langue";
 import type { Mission, Tableau } from "@/lib/pro";
 
 type Sorte = "route" | "retard" | "confirme" | "fini";
-const DELAIS: [string, string][] = [["15", "15 minutes"], ["30", "30 minutes"], ["45", "45 minutes"], ["60", "1 heure"], ["90", "1 h 30"]];
+const DELAIS = ["15", "30", "45", "60", "90"];
 
 export function texteClient(t: Tableau, m: Mission, sorte: Sorte, minutes: number, maintenant = Date.now()) {
   const qui = t.moi.nom.split(" ")[0], ent = t.facturation?.raison || t.structure.nom;
@@ -31,7 +31,7 @@ export function PrevenirClient({ t, m }: { t: Tableau; m: Mission }) {
     <div className="space-y-2 rounded-lg bg-brume p-3">
       <Choix nom={T("Prévenir le client")} valeur={sorte} changer={(v) => setSorte(v as Sorte)}
         options={[["route", T("J'arrive")], ["retard", T("Je suis en retard")], ["confirme", T("Rendez-vous confirmé")], ["fini", T("Intervention terminée")]]} />
-      {(sorte === "route" || sorte === "retard") && <ListeLibre memoire="delais" nombre nom={T("J'arrive dans (minutes)")} valeur={dans} changer={setDans} options={DELAIS.map(([v, n]) => [v, T(n)])} autre={T("Autre délai")} placeholder="20" max={3} />}
+      {(sorte === "route" || sorte === "retard") && <ListeLibre memoire="delais" nombre nom={T("J'arrive dans (minutes)")} valeur={dans} changer={setDans} options={DELAIS.map((v): [string, string] => [v, duree(Number(v))])} autre={T("Autre délai")} placeholder="20" max={3} />}
       <p className="rounded-lg bg-white p-2 text-sm">{texte}</p>
       <div className="flex flex-wrap gap-2">
         <a href={lienSms(c.telephone, texte)} className="inline-flex min-h-11 items-center rounded-3xl bg-route px-4 font-semibold text-white">{T("SMS")}</a>

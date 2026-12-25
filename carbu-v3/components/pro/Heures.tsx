@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Bloc, Bouton, carte, Choix, Formulaire, SousOnglets, Texte } from "@/components/pro/ui";
 import { ChoixLibre } from "@/components/pro/Ventes";
 import { telecharger, versTableur } from "@/lib/export-pro";
-import { locale, t as T } from "@/lib/langue";
+import { duree, locale, t as T } from "@/lib/langue";
 import { affiche, type Pointage, type PropsPro, type Tableau } from "@/lib/pro";
 
 const minutes = (p: Pointage, maintenant = Date.now()) => Math.max(0, Math.round(((p.fin ? Date.parse(p.fin) : maintenant) - Date.parse(p.debut)) / 60000) - p.pause);
@@ -59,7 +59,7 @@ export function MaJourneeTravail({ t, faire }: PropsPro) {
           if (!Number.isFinite(n) || n < 0 || n > 600) return T("Écrivez la pause en minutes.");
           if (await faire("pointer", { p_structure: t.structure.id, p_pause: Math.round(n), p_quand: new Date().toISOString() }, T("Journée finie. Bonne soirée."))) setFinir(false);
         }}>
-          <ChoixLibre nom={T("Pause (minutes)")} valeur={pause} changer={setPause} type="nombre" max={600} options={[["0", T("Pas de pause")], ["30", "30 min"], ["45", "45 min"], ["60", "1 h"], ["90", "1 h 30"]]} />
+          <ChoixLibre nom={T("Pause (minutes)")} valeur={pause} changer={setPause} type="nombre" max={600} options={[["0", T("Pas de pause")], ["30", duree(30)], ["45", duree(45)], ["60", duree(60)], ["90", duree(90)]]} />
         </Formulaire>
       )}
       <p className="text-sm text-gris">{T("Seules l'heure de début et l'heure de fin sont notées. Votre position n'est pas lue.")}</p>

@@ -5,13 +5,13 @@
 import { useEffect, useState } from "react";
 import { Bloc, Bouton, Formulaire, Texte } from "@/components/pro/ui";
 import { ListeLibre } from "@/components/pro/Ventes";
-import { locale, serveur as S, t as T } from "@/lib/langue";
+import { duree as D, locale, serveur as S, t as T } from "@/lib/langue";
 import { base, type PropsPro, type Tableau } from "@/lib/pro";
 
 export type Creneau = NonNullable<Tableau["creneaux"]>[number];
 const jourLong = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
 const auj = () => new Date().toLocaleDateString("sv-SE");
-const DUREES: [string, string][] = [["30", "30 min"], ["60", "1 h"], ["90", "1 h 30"], ["120", "2 h"], ["180", "3 h"], ["240", "4 h"]];
+const DUREES = ["30", "60", "90", "120", "180", "240"];
 
 /** Les demandes de rendez-vous pas encore confirmées. */
 export const rdvADemander = (t: Tableau) => (t.creneaux ?? []).filter((c) => c.client && !c.confirme && c.jour >= auj());
@@ -66,7 +66,7 @@ export function RendezVousEnLigne({ t, faire }: PropsPro) {
       }}>
         <Texte nom={T("Jour")} type="date" min={demain} valeur={jour} changer={setJour} />
         <Texte nom={T("Heures de début")} aide={T("Plusieurs à la fois : 9h 14h 16h30")} valeur={heures} changer={setHeures} inputMode="text" />
-        <ListeLibre memoire="durees" nombre nom={T("Durée (minutes)")} valeur={duree} changer={setDuree} options={DUREES} autre={T("Autre durée")} placeholder="45" max={3} />
+        <ListeLibre memoire="durees" nombre nom={T("Durée (minutes)")} valeur={duree} changer={setDuree} options={DUREES.map((v): [string, string] => [v, D(Number(v))])} autre={T("Autre durée")} placeholder="45" max={3} />
       </Formulaire>
       <div className="space-y-1">
         <h3 className="font-extrabold">{T("Créneaux libres")}</h3>

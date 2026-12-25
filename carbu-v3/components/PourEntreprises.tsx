@@ -24,7 +24,7 @@ const CONFIANCE = [
   "Les données sont hébergées dans l'Union européenne, en Irlande.",
   "Vos données restent à vous : elles ne sont ni vendues ni publiées. Vous pouvez tout télécharger et tout supprimer à tout moment.",
   "Marche sans réseau : un plein noté dans un parking part tout seul quand le réseau revient.",
-  "En 14 langues, sur téléphone et ordinateur, sans rien installer.",
+  "En 21 langues, sur téléphone et ordinateur, sans rien installer.",
 ];
 
 export default function PourEntreprises() {
