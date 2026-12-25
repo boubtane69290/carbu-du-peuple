@@ -28,4 +28,7 @@ export const TEXTES_PRO = {
   da: () => import("@/lib/textes/pro/da"),
   fi: () => import("@/lib/textes/pro/fi"),
   nb: () => import("@/lib/textes/pro/nb"),
+  lt: () => import("@/lib/textes/pro/lt"),
+  lv: () => import("@/lib/textes/pro/lv"),
+  et: () => import("@/lib/textes/pro/et"),
 };

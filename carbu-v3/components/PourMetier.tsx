@@ -109,7 +109,7 @@ function contenu(m: Metier): Contenu {
           T("Les messages de l'équipe, avec photos, restent dans l'application."),
           T("Les véhicules du garage ont leurs rappels de contrôle technique et d'assurance."),
           T("Ça marche sans réseau, au fond de l'atelier."),
-          T("En 21 langues, pour toute l'équipe."),
+          T("En 32 langues, pour toute l'équipe."),
         ]],
       ],
       valeur: [
@@ -207,7 +207,7 @@ function contenu(m: Metier): Contenu {
         T("Les cartes carburant et les badges d'un salarié qui part sont à désactiver."),
       ]],
       [T("L'équipe"), [
-        T("Chaque conducteur utilise l'application dans sa langue, parmi 21."),
+        T("Chaque conducteur utilise l'application dans sa langue, parmi 32."),
         T("Aucun suivi GPS : le conducteur n'est pas surveillé pendant le trajet."),
         T("Le retour au dépôt est vérifié une seule fois, au moment du dépôt."),
         T("Les absences sont notées dans le planning."),
@@ -291,7 +291,7 @@ export default function PourMetier({ metier }: { metier: Metier }) {
               T("Aucun suivi GPS des salariés : la position est lue une seule fois, à la prise et au retour, et n'est pas enregistrée."),
               T("Les données sont hébergées dans l'Union européenne, en Irlande."),
               T("Vos données restent à vous : elles ne sont ni vendues ni publiées. Vous pouvez tout télécharger et tout supprimer à tout moment."),
-              T("En 21 langues, sur téléphone et ordinateur, sans rien installer."),
+              T("En 32 langues, sur téléphone et ordinateur, sans rien installer."),
             ].map((x) => (
               <li key={x} className="flex gap-3">
                 <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-route" />
